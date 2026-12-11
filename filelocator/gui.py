@@ -96,17 +96,49 @@ class App:
         if drop_type:
             self.path_entry.drop_target_register(drop_type)
             self.path_entry.dnd_bind("<<Drop>>", self.drop)
-        root.bind("<Control-f>", lambda _: self.query_entry.focus_set())
-        root.bind("<Control-l>", lambda _: self.path_entry.focus_set())
-        root.bind("<Control-o>", lambda _: self.choose(False))
-        root.bind("<Control-Shift-O>", lambda _: self.choose(True))
-        root.bind("<Escape>", lambda _: self.stop_search())
-        root.bind("<Alt-Left>", lambda _: self.navigate(-1))
-        root.bind("<Alt-Right>", lambda _: self.navigate(1))
-        root.bind("<F1>", lambda _: self.help())
+        self.bind_shortcuts()
         self.poll_id = root.after(60, self.poll)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<FocusIn>", self.refresh_system_theme, add="+")
+
+    def bind_shortcuts(self):
+        tag = "FileLocatorShortcuts"
+
+        def attach(widget):
+            widget.bindtags((tag, *widget.bindtags()))
+            for child in widget.winfo_children():
+                attach(child)
+
+        # Tk entry widgets handle some Ctrl keys before their toplevel sees them.
+        shortcuts = {
+            "<Control-f>": self.query_entry.focus_set,
+            "<Control-l>": self.path_entry.focus_set,
+            "<Control-o>": lambda: self.choose(False),
+            "<Control-Shift-O>": lambda: self.choose(True),
+            "<Escape>": self.stop_search,
+            "<Alt-Left>": lambda: self.navigate(-1),
+            "<Alt-Right>": lambda: self.navigate(1),
+            "<F1>": self.help,
+        }
+        for sequence, action in shortcuts.items():
+            def invoke(_event, command=action):
+                command()
+                return "break"
+
+            self.root.bind_class(tag, sequence, invoke)
+        if sys.platform == "win32":
+            def windows_control(event):
+                # Some keyboard layouts leave Tk without a Latin keysym for these virtual keys.
+                keys = {0x46: "<Control-f>", 0x4C: "<Control-l>", 0x4F: "<Control-o>"}
+                key = keys.get(event.keycode)
+                if event.keycode == 0x4F and event.state & 1:
+                    key = "<Control-Shift-O>"
+                if key:
+                    shortcuts[key]()
+                    return "break"
+
+            self.root.bind_class(tag, "<Control-KeyPress>", windows_control)
+        attach(self.root)
 
     def text(self, key, **values):
         return translate(self.lang, key, **values)

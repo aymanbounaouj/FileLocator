@@ -43,6 +43,15 @@ def main():
         app = App(root, drop_type=drop_type)
         try:
             root.update()
+            app.path_entry.focus_force()
+            root.update()
+            key = {"keycode": 0x46} if sys.platform == "win32" else {"keysym": "f"}
+            app.path_entry.event_generate("<KeyPress>", state=4, when="tail", **key)
+            root.update()
+            assert root.focus_get() == app.query_entry
+            app.query_entry.event_generate("<KeyPress>", keysym="Return", when="tail")
+            root.update()
+            assert app.status_state[0] == "missing_source"
             assert app.drop(SimpleNamespace(data="{" + str(file) + "}")) == "copy"
             assert app.path.get() == str(file)
             app.query.set("target")
