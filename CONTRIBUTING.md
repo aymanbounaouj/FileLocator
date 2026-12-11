@@ -1,0 +1,22 @@
+# Contributing
+
+Work on a local branch and use generated documents for fixtures. Check the staged file list before committing. Keep archives, cached extracts, reports, personal files, and virtual environments outside tracked source.
+
+From a fresh Python environment, run:
+
+~~~text
+python -m pip install -r requirements-build.lock
+python -m pip install --no-build-isolation -c requirements-dev.lock -e ".[dev,ocr,drag]"
+python -m pip check
+python -m pytest -q -ra
+python -m compileall -q filelocator
+python -m filelocator.cli --version
+python tests/gui_smoke.py
+python tests/desktop_smoke.py
+python scripts/benchmark.py --files 8 --rounds 3
+gitleaks git --staged --redact=100 --no-banner .
+~~~
+
+The Tk smoke scripts require a graphical desktop. OCR tests require Python 3.11 or newer, Pillow 13, local Tesseract and, for scanned PDFs, Poppler. Dependency auditing uses a separate environment containing pip-audit 2.10.1. Pass the isolated environment's interpreter to scripts/audit_dependencies.py.
+
+Build native packages on their target OS with a clean release environment. Install requirements-release.lock and the package extras for OCR and drag and drop using the development constraints. Select a new output directory for scripts/build_native.py, smoke-test the exact archive with tests/packed_smoke.py, and generate its checksum with scripts/checksums.py. The release candidate workflow prepares downloadable CI artifacts once run on GitHub.
