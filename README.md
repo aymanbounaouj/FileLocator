@@ -1,8 +1,10 @@
 # FileLocator
 
-**Find anything. Know exactly where.**
-
 FileLocator searches local documents from a desktop app or CLI. Choose a file or folder, enter a phrase, and inspect matches at their original source locations. Searching uses the files on your device.
+
+![FileLocator showing four matches across synthetic TXT, Markdown, and PDF documents, with the selected match highlighted in the source preview](docs/images/filelocator-search.png)
+
+[Dark theme screenshot](docs/images/filelocator-dark.png) · [Downloads](https://github.com/aymanbounaouj/FileLocator/releases) · [Release notes](docs/RELEASE_NOTES.md)
 
 ## Start on Windows
 
@@ -18,6 +20,13 @@ python -m venv .venv
 ~~~
 
 On Linux and macOS use .venv/bin/python. Install your distribution's Tk support if needed. After Windows setup, start-windows.bat launches the desktop app.
+
+| Capability | Requirements |
+| --- | --- |
+| Desktop and CLI search | Python 3.10 or later on Windows, macOS, or Linux. The desktop also requires Tk. |
+| Windows portable desktop | x86-64 Windows. The extracted package includes Python and Tk. |
+| Local OCR for images and scanned PDFs | Python 3.11 or later with the OCR extra, Tesseract, and installed language data. Scanned PDFs also need Poppler. |
+| Drag-and-drop | The optional drag extra and a compatible native Tk extension. |
 
 ## Search and preview
 

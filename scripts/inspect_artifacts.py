@@ -17,8 +17,11 @@ def safe_names(names):
 
 def compare_commit(name, content):
     expected = subprocess.check_output(["git", "show", f"HEAD:{name}"])
-    # The source manifest allows the platform's checkout line endings.
-    if expected.replace(b"\r\n", b"\n") != content.replace(b"\r\n", b"\n"):
+    # Normalize checkout line endings for text. Screenshots must match byte for byte.
+    if Path(name).suffix.lower() != ".png":
+        expected = expected.replace(b"\r\n", b"\n")
+        content = content.replace(b"\r\n", b"\n")
+    if expected != content:
         raise ValueError(f"Archive differs from the committed source: {name}")
 
 

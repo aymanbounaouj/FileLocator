@@ -57,6 +57,15 @@ def test_filters_and_file_cap(tmp_path):
     assert not search(tmp_path, "needle", options=SearchOptions(modified_after=10**12)).hits
 
 
+def test_blank_ocr_explicitly_reports_no_readable_text(tmp_path, monkeypatch):
+    import filelocator.engine as engine
+
+    monkeypatch.setattr(engine, "read_text", lambda *args, **kwargs: "\n")
+    warnings = []
+    assert list(engine.units(tmp_path / "blank.png", warnings.append, ocr=object())) == []
+    assert warnings == ["Image: OCR found no readable text"]
+
+
 @pytest.mark.skipif(sys.version_info < (3, 11) or not shutil.which("tesseract"),
                     reason="OCR requires Python 3.11+ and local Tesseract")
 def test_real_image_ocr(tmp_path):

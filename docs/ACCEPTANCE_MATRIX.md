@@ -21,3 +21,11 @@
 | Remote GitHub Actions and publication | NOT RUN | Publication remains on hold in this local-only stage. |
 
 Local recommendation is **GO-RELEASE-CANDIDATE** for a separately authorized remote-validation stage.
+
+## R6 public prerelease gates
+
+The Windows preflight passed all 44 tests, including the six combinations of English, French, and Arabic with raster images and scanned PDFs. The existing portable bundle passed an independent smoke test and its original SHA-256 manifest matched. If OCR finds no readable text, FileLocator now records a warning. The README screenshots show the running application on generated sample documents.
+
+Before publishing the release, verify GitHub's required FileLocator CI gate on the pull request and the merged revision. It covers Windows, Ubuntu, and macOS on Python 3.10, 3.12, and 3.14, plus an Ubuntu OCR job that requires English, French, and Arabic on both images and scanned PDFs. The security job checks the dependency inventory and Git history.
+
+Build artifacts from the merged revision. Run the Windows packed smoke test, compare the distributions with the committed source, and publish SHA-256 sums with the prerelease. Verify the downloaded release assets against those sums. The prerelease notes link the exact commit and hosted checks and identify checks that could not run.

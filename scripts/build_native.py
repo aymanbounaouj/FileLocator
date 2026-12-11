@@ -24,6 +24,7 @@ def notices(destination):
     destination.mkdir()
     for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
         shutil.copyfile(ROOT / name, destination / name)
+    shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
     for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"

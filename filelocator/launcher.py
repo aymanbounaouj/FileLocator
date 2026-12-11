@@ -9,7 +9,7 @@ from .worker import WORKER_FLAG
 SMOKE_FLAG = "--filelocator-desktop-smoke"
 
 
-def _desktop_smoke(folder, output):
+def _desktop_smoke(folder, output, *, ocr=False):
     # Invoked by packaging verification with a generated corpus.
     from .gui import App, create_root
     import tkinter as tk
@@ -19,6 +19,7 @@ def _desktop_smoke(folder, output):
     deadline = monotonic() + 35
     app.path.set(folder)
     app.query.set("portable marker")
+    app.ocr.set(ocr)
     app.start()
 
     def check():
@@ -51,7 +52,7 @@ def main():
     if args[:1] == [WORKER_FLAG]:
         from .worker import main as parse
         return parse(args[1:])
-    if args[:1] == [SMOKE_FLAG] and len(args) == 3:
-        return _desktop_smoke(*args[1:])
+    if args[:1] == [SMOKE_FLAG] and (len(args) == 3 or args[3:] == ["--ocr"]):
+        return _desktop_smoke(*args[1:3], ocr=len(args) == 4)
     from .gui import main as gui
     return gui()

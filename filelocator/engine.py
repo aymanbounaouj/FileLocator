@@ -144,6 +144,8 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
                         continue
                 if text.strip():
                     yield Unit(text, f"Page {number}", number, True, method)
+                elif method == "ocr":
+                    warn(f"Page {number}: OCR found no readable text")
                 else:
                     warn(f"Page {number}: no extractable text; OCR may be required")
             if skipped_ocr:
@@ -181,7 +183,11 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
         finally:
             workbook.close()
     elif ext in IMAGE_TYPES:
-        yield Unit(read_text(path, ocr, cancelled), "Image", lines=True, method="ocr")
+        text = read_text(path, ocr, cancelled)
+        if text.strip():
+            yield Unit(text, "Image", lines=True, method="ocr")
+        else:
+            warn("Image: OCR found no readable text")
     else:
         with path.open("rb") as source:
             raw = source.read(MAX_FILE + 1)
