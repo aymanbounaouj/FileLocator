@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import tkinter
+from uuid import NAMESPACE_URL, uuid5
 
 from build_native import BUNDLED_DISTRIBUTIONS
 from filelocator import __version__
@@ -54,8 +55,10 @@ def inventory(commit):
     application = {"type": "application", "bom-ref": f"FileLocator@{commit}", "name": "FileLocator",
                    "version": __version__, "licenses": [{"license": {"id": "MIT"}}],
                    "externalReferences": [{"type": "vcs", "url": f"https://github.com/aymanbounaouj/FileLocator/tree/{commit}"}]}
+    platform_id = f"{platform.system()}-{platform.machine()}"
+    serial = uuid5(NAMESPACE_URL, f"https://github.com/aymanbounaouj/FileLocator/{commit}/{platform_id}")
     return {
-        "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": serial.urn, "version": 1,
         "metadata": {"component": application, "properties": [
             {"name": "filelocator:source-commit", "value": commit},
             {"name": "filelocator:platform", "value": f"{platform.system()} {platform.machine()}"},
