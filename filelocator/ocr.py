@@ -10,6 +10,7 @@ from time import monotonic
 
 IMAGE_TYPES = frozenset({".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"})
 MAX_OCR_PAGES = 30
+PDF_RASTER_LONG_EDGE = 2400
 TOOL_TIMEOUT = 20
 
 
@@ -71,7 +72,7 @@ def read_text(path, settings, cancelled, *, page=None):
         if page is not None:
             raster = directory / "page"
             number = str(page)
-            _run([_tool("pdftoppm"), "-f", number, "-l", number, "-scale-to", "1800",
+            _run([_tool("pdftoppm"), "-f", number, "-l", number, "-scale-to", str(PDF_RASTER_LONG_EDGE),
                   "-singlefile", "-png", str(path), str(raster)],
                  cancelled, directory, directory / "raster.log")
             path = raster.with_suffix(".png")

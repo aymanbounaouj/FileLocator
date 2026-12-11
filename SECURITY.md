@@ -12,7 +12,7 @@ The local cache is disabled by default. Enabling it stores extracted text and ab
 
 Text files are capped at 50 MiB. PDF, Office, and OCR inputs run in a separate parser process with an output cap and a wall-clock deadline. Windows uses a Job Object for memory limits and child cleanup. Linux applies a memory limit and uses a separate process group. macOS uses CPU, output and wall-clock limits. This process boundary provides resource containment. The worker still runs with your user privileges.
 
-Optional OCR invokes local Tesseract and, for scanned PDF pages, Poppler pdftoppm. Use trusted, supported installations and keep them patched independently. Opening a source delegates to an external application. Review unknown files in an isolated OS environment.
+Optional OCR invokes local Tesseract and, for scanned PDF pages, Poppler pdftoppm. The PDF raster is capped at 2,400 pixels on its longest edge. Use trusted, supported installations and keep them patched independently. Opening a source delegates to an external application. Review unknown files in an isolated OS environment.
 
 Please [report vulnerabilities privately](https://github.com/aymanbounaouj/FileLocator/security/advisories/new). Include the FileLocator and OS versions and use a synthetic fixture or redacted description.
 
