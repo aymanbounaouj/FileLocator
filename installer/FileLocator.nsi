@@ -29,6 +29,18 @@ VIAddVersionKey "LegalCopyright" "FileLocator contributors"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+!macro RequireClosedApplication
+  ${If} ${FileExists} "$INSTDIR\FileLocator.exe"
+    System::Call 'kernel32::CreateFileW(w "$INSTDIR\FileLocator.exe", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
+    ${If} $3 == -1
+      MessageBox MB_OK|MB_ICONSTOP "Close FileLocator and check that you have access to its installation folder, then try again." /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+    System::Call 'kernel32::CloseHandle(p r3)'
+  ${EndIf}
+!macroend
+
 Section "FileLocator (required)" App
   SectionIn RO
   SetShellVarContext current
@@ -50,6 +62,7 @@ Section "FileLocator (required)" App
     ${Loop}
     FindClose $1
   ${EndUnless}
+  !insertmacro RequireClosedApplication
   ClearErrors
   !include "${INSTALL_FILES}"
   IfErrors install_error
@@ -84,7 +97,10 @@ Section "Uninstall"
     SetErrorLevel 2
     Quit
   ${EndIf}
+  !insertmacro RequireClosedApplication
+  ClearErrors
   !include "${UNINSTALL_FILES}"
+  IfFileExists "$INSTDIR\FileLocator.exe" uninstall_error
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\FileLocator.lnk"
@@ -92,4 +108,9 @@ Section "Uninstall"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
   DeleteRegValue HKCU "Software\FileLocator" "InstallLocation"
   DeleteRegKey /ifempty HKCU "Software\FileLocator"
+  Goto uninstalled
+  uninstall_error:
+    MessageBox MB_OK|MB_ICONSTOP "FileLocator could not remove its executable. Check permissions and try again." /SD IDOK
+    SetErrorLevel 2
+  uninstalled:
 SectionEnd

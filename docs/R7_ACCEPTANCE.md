@@ -14,7 +14,7 @@ The table records the local engineering checkpoint. The public v0.2.0-rc.1 remai
 | OCR bundle and rendered PDF overlay | DEFERRED | OCR uses separately installed local tools. PDF preview highlights the extracted text without visual coordinates. |
 | Offline behavior | PASS | WSL network namespace denied external connections. Cache, GUI preview, diagnostics and real OCR worked within it. Windows UNC and mapped network paths are rejected by the application. |
 | Performance | PASS | Reproducible 100- and 1,000-document synthetic workloads. See [performance](R7_PERFORMANCE.md). |
-| Windows installer and portable | PASS | Setup install, launch with a restricted system-only PATH, report search, repair, uninstall, reinstall and preservation tested with an independent synthetic corpus and a Unicode path. Portable search with local OCR passed. |
+| Windows installer and portable | PASS | Setup install, launch with a restricted system-only PATH, search, file-lock refusal, repair, uninstall, reinstall and document preservation tested with a synthetic corpus and a Unicode path. Portable search with local OCR passed. |
 | Fresh Windows system with no interpreter installed | NOT RUN | This host has Python. The frozen application passed with Python unavailable on PATH. |
 | Upgrade from earlier installed version | NOT APPLICABLE | The public RC1 was portable. Reinstall/repair at the same installer version was tested. |
 | Dependency and license review | PASS | The complete installed dev and build package inventories passed pip-audit without advisory ignores. See [third-party notices](../THIRD_PARTY_NOTICES.md). |

@@ -84,6 +84,13 @@ def smoke(artifact, zip_path):
         try:
             install()
             verify_app(installed / "FileLocator.exe", corpus, area / "first.json")
+            with (installed / "FileLocator.exe").open("rb"):
+                assert run_setup(installed).returncode == 2
+                attempt = run(f'"{installed / "Uninstall.exe"}" /S _?={installed}',
+                              executable=str(installed / "Uninstall.exe"), timeout=55)
+                assert attempt.returncode == 2
+                assert registry_value(KEY, "InstallLocation") == str(installed)
+                assert all((installed / name).is_file() for name in payload)
             unrelated = installed / "Owner document.txt"
             unrelated.write_bytes(b"synthetic user file")
             install()
@@ -99,7 +106,7 @@ def smoke(artifact, zip_path):
         finally:
             if registry_value(KEY, "InstallLocation") == str(installed):
                 uninstall()
-    print("Installer PASS (nonempty path refusal, installation, search, repair, uninstallation, reinstallation, data preservation)")
+    print("Installer PASS (nonempty path refusal, installation, search, lock protection, repair, uninstallation, reinstallation, data preservation)")
 
 
 if __name__ == "__main__":
