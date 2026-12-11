@@ -286,12 +286,24 @@ def _extracted(path, warn, options, cancelled):
 @lru_cache(maxsize=1)
 def _extraction_signature():
     packages = ("pypdf", "python-docx", "openpyxl", "lxml", "defusedxml")
-    return "1:" + ":".join(version(name) for name in packages)
+    return "2:" + ":".join(version(name) for name in packages)
+
+
+def _source_units(path, warn, options, cancelled):
+    if path.suffix.lower() in {".pdf", ".docx", ".xlsx"} | IMAGE_TYPES:
+        from .worker import extract
+        records, warnings = extract(path, options, cancelled)
+        for message in warnings:
+            warn(message)
+        for record in records:
+            yield Unit(**record)
+    else:
+        yield from _extracted(path, warn, options, cancelled)
 
 
 def _cached_units(path, warn, options, cancelled, cache, report):
     if cache is None:
-        yield from _extracted(path, warn, options, cancelled)
+        yield from _source_units(path, warn, options, cancelled)
         return
     digest = None
     touched = False
@@ -316,7 +328,7 @@ def _cached_units(path, warn, options, cancelled, cache, report):
         warn(message)
 
     records = []
-    for unit in _extracted(path, extraction_warning, options, cancelled):
+    for unit in _source_units(path, extraction_warning, options, cancelled):
         if digest:
             records.append(asdict(unit))
         yield unit

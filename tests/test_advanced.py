@@ -1,5 +1,6 @@
 from pathlib import Path
 import shutil
+import sys
 
 import pytest
 
@@ -56,7 +57,8 @@ def test_filters_and_file_cap(tmp_path):
     assert not search(tmp_path, "needle", options=SearchOptions(modified_after=10**12)).hits
 
 
-@pytest.mark.skipif(not shutil.which("tesseract"), reason="Tesseract is not installed")
+@pytest.mark.skipif(sys.version_info < (3, 11) or not shutil.which("tesseract"),
+                    reason="OCR requires Python 3.11+ and local Tesseract")
 def test_real_image_ocr(tmp_path):
     from PIL import Image, ImageDraw, ImageFont
 
@@ -71,18 +73,15 @@ def test_real_image_ocr(tmp_path):
     assert not report.issues and path.read_bytes() == original
 
 
-@pytest.mark.skipif(not all(shutil.which(t) for t in ("tesseract", "pdftoppm")), reason="OCR tools not installed")
+@pytest.mark.skipif(sys.version_info < (3, 11) or not all(shutil.which(t) for t in ("tesseract", "pdftoppm")),
+                    reason="PDF OCR requires Python 3.11+, Tesseract, and Poppler")
 def test_real_scanned_pdf_ocr(tmp_path):
     from PIL import Image, ImageDraw, ImageFont
-    from reportlab.lib.utils import ImageReader
-    from reportlab.pdfgen import canvas
 
     image = Image.new("RGB", (560, 120), "white")
     ImageDraw.Draw(image).text((24, 26), "TARGET LOCATOR", font=ImageFont.load_default(size=48), fill="black")
     path = tmp_path / "scanned.pdf"
-    document = canvas.Canvas(str(path), pagesize=(560, 140))
-    document.drawImage(ImageReader(image), 0, 10)
-    document.save()
+    image.save(path)
     original = path.read_bytes()
     assert not search(path, "target locator").hits
     report = search(path, "target locator", options=SearchOptions(ocr=OCR()))

@@ -4,7 +4,7 @@ import sqlite3
 
 from . import __version__
 from .engine import MAX_FILES, MAX_RESULTS, SearchOptions, export, search
-from .matching import MODES
+from .matching import MODES, prepare
 from .ocr import OCR
 from .cache import clear_cache, default_cache_path
 
@@ -38,14 +38,15 @@ def main(argv=None):
             parser.error("path and query are required for search")
         if args.rebuild_cache and (not args.cache or args.ocr):
             parser.error("--rebuild-cache requires --cache and a non-OCR search")
-        if args.rebuild_cache:
-            clear_cache()
         modified_after = datetime.fromisoformat(args.modified_after).timestamp() if args.modified_after else None
         options = SearchOptions(
             frozenset(args.type), args.name, modified_after, args.max_files, args.max_results,
             OCR(args.ocr_language) if args.ocr else None,
             default_cache_path() if args.cache else None,
         )
+        if args.rebuild_cache:
+            prepare(args.query, args.mode, args.threshold)
+            clear_cache()
         report = search(args.path, args.query, args.mode, args.threshold, options=options)
         if args.output:
             export(report, args.output)

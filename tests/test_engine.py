@@ -1,6 +1,7 @@
 import json
 import pytest
 from filelocator.engine import search, export, spans
+from pdf_fixtures import write_pdf
 
 
 @pytest.mark.parametrize('newline', ['\n', '\r\n'], ids=['lf', 'crlf'])
@@ -52,8 +53,7 @@ def test_fuzzy(tmp_path):
 
 
 def test_pdf(tmp_path):
-    from reportlab.pdfgen import canvas
-    p=tmp_path/'doc.PDF'; c=canvas.Canvas(str(p)); c.drawString(50,700,'Other'); c.showPage(); c.drawString(50,700,'Target phrase'); c.showPage(); c.showPage(); c.save()
+    p=tmp_path/'doc.PDF'; write_pdf(p, [['Other'], ['Target phrase'], []])
     r=search(tmp_path,'target phrase')
     assert len(r.hits)==1 and r.hits[0].page==2
     assert r.hits[0].location.startswith('Page 2, Line')
@@ -62,12 +62,9 @@ def test_pdf(tmp_path):
 
 def test_pdf_incremental_cross_reference(tmp_path):
     from pypdf import PdfWriter
-    from reportlab.pdfgen import canvas
 
     source = tmp_path / 'original.pdf'
-    document = canvas.Canvas(str(source))
-    document.drawString(50, 700, 'Searchable original page')
-    document.save()
+    write_pdf(source, [['Searchable original page']])
     original = source.read_bytes()
     edited = tmp_path / 'incremental.pdf'
     with PdfWriter(source, incremental=True) as writer:

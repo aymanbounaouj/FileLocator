@@ -1,0 +1,6 @@
+include LICENSE README.md SECURITY.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md
+include start-windows.bat requirements-build.lock requirements-dev.lock requirements-release.lock
+include docs/ENGINEERING_PLAN.md docs/ACCEPTANCE_MATRIX.md docs/VERIFICATION_REPORT.md docs/THREAT_MODEL.md docs/RELEASE_NOTES.md
+include scripts/*.py
+include tests/*.py
+include .github/workflows/*.yml

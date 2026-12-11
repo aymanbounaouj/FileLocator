@@ -1,2 +1,2 @@
-from .gui import main
-main()
+from .launcher import main
+raise SystemExit(main())

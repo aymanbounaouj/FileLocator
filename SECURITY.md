@@ -1,0 +1,19 @@
+# Security and privacy
+
+FileLocator searches the file or directory you select. Text, document paths, matches, and previews are processed locally. The app has no account, telemetry, cloud OCR, or update client. Installing dependencies and running the dependency audit use network services.
+
+## Local content and reports
+
+The default search reads source files and keeps results in memory. Exports create a new file at the chosen location. JSON and CSV can expose source paths and match text. Store exports in a private directory and keep them out of source control.
+
+The local cache is disabled by default. Enabling it stores extracted text and absolute paths in the current user's application data directory, without application-level encryption. The UI asks for consent each session. The CLI requires the explicit flag. Clear the cache before sharing an account or device. Clearing removes the entries and invalidates active writers. Operating-system snapshots, backups, and prior exports can retain copies.
+
+## Document parsing
+
+Text files are capped at 50 MiB. PDF, Office, and OCR inputs run in a separate parser process with an output cap and a wall-clock deadline. Windows uses a Job Object for memory limits and child cleanup. Linux applies a memory limit and uses a separate process group. macOS uses CPU, output and wall-clock limits. This process boundary provides resource containment. The worker still runs with your user privileges.
+
+Optional OCR invokes local Tesseract and, for scanned PDF pages, Poppler pdftoppm. Use trusted, supported installations and keep them patched independently. Opening a source delegates to an external application. Review unknown files in an isolated OS environment.
+
+Please report vulnerabilities privately through the maintainer's private security channel when available. Include the FileLocator and OS versions and use a synthetic fixture or redacted description.
+
+See [the threat model](docs/THREAT_MODEL.md) for trust boundaries and remaining risks.

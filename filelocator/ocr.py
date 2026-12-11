@@ -1,9 +1,10 @@
 """Optional local OCR through separately installed executables."""
 from dataclasses import dataclass
 from pathlib import Path
+import os
 import re
-import shutil
 import subprocess
+import sys
 import tempfile
 from time import monotonic
 
@@ -21,15 +22,21 @@ class OCR:
     language: str = "eng"
 
     def __post_init__(self):
+        if sys.version_info < (3, 11):
+            raise ValueError("Local OCR requires Python 3.11 or newer and Pillow 13")
         if not re.fullmatch(r"[a-zA-Z0-9_]{1,24}(?:\+[a-zA-Z0-9_]{1,24}){0,3}", self.language):
             raise ValueError("Enter up to four Tesseract language codes joined with +")
 
 
 def _tool(name):
-    executable = shutil.which(name)
-    if not executable:
-        raise ValueError(f"Local OCR needs {name} on PATH")
-    return executable
+    executable = name + ".exe" if os.name == "nt" else name
+    for item in os.get_exec_path():
+        folder = Path(item)
+        if folder.is_absolute():
+            candidate = folder / executable
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                return str(candidate)
+    raise ValueError(f"Local OCR needs {name} on PATH")
 
 
 def _run(arguments, cancelled, workdir, output):
@@ -69,7 +76,10 @@ def read_text(path, settings, cancelled, *, page=None):
                  cancelled, directory, directory / "raster.log")
             path = raster.with_suffix(".png")
         if path.suffix.lower() in IMAGE_TYPES:
-            from PIL import Image
+            try:
+                from PIL import Image
+            except ImportError as exc:
+                raise ValueError("Install FileLocator with the OCR extra") from exc
             with Image.open(path) as image:
                 if image.width * image.height > 24_000_000 or getattr(image, "n_frames", 1) > 1:
                     raise ValueError("OCR requires a single image of at most 24 million pixels")

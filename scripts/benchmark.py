@@ -8,10 +8,29 @@ import statistics
 import tempfile
 from time import perf_counter
 
-from reportlab.pdfgen import canvas
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from filelocator.cache import clear_cache
 from filelocator.engine import SearchOptions, search
+
+
+def make_document(path):
+    with PdfWriter() as document:
+        page = document.add_blank_page(width=560, height=760)
+        font = DictionaryObject({
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        })
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F"): font}),
+        })
+        stream = DecodedStreamObject()
+        rows = "\n".join(f"(Example line {i}: Cobalt target) Tj T*" for i in range(20))
+        stream.set_data(f"BT /F 12 Tf 20 720 Td 22 TL\n{rows}\nET".encode("ascii"))
+        page.replace_contents(stream)
+        document.write(path)
 
 
 def main():
@@ -27,10 +46,7 @@ def main():
         corpus.mkdir()
         cache = base / "data" / "extractions.sqlite3"
         for number in range(options.files):
-            document = canvas.Canvas(str(corpus / f"generated-{number:03}.pdf"), invariant=True)
-            for line in range(20):
-                document.drawString(60, 720 - line * 20, f"Example line {line}: Cobalt target")
-            document.save()
+            make_document(corpus / f"generated-{number:03}.pdf")
         timings = {"direct": [], "cold_cache": [], "warm_cache": []}
         for _ in range(options.rounds):
             clear_cache(cache)

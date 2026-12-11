@@ -1,0 +1,17 @@
+# Third-party notices
+
+FileLocator project source is MIT. Python packages installed separately or included in a portable bundle keep their original notices. The native build copies installed distribution licenses into the archive's notices directory.
+
+| Component | Upstream terms |
+| --- | --- |
+| CPython and typing-extensions | Python Software Foundation License |
+| Tcl, Tk, and tkdnd | Upstream Tcl/Tk or BSD-style terms |
+| pypdf and lxml | BSD-3-Clause. lxml wheels include additional native component notices. |
+| python-docx, openpyxl, and et-xmlfile | MIT |
+| defusedxml | Python Software Foundation License |
+| regex | Apache-2.0 and CNRI-Python terms |
+| Pillow | MIT-CMU, with additional terms for bundled libraries |
+| tkinterdnd2 | MIT wrapper. The bundled tkdnd Tcl files retain the upstream permission notices. |
+| PyInstaller bootloader | GPL with PyInstaller's special exception for generated bundles |
+
+Tesseract and Poppler are separately installed tools. FileLocator invokes them only when OCR is selected. Their binaries and language packs are not shipped in FileLocator artifacts.

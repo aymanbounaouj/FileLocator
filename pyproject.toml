@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "filelocator-desktop"
-version = "0.1.0"
+version = "0.2.0rc1"
 description = "Local document content search with precise source locations"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,12 +18,12 @@ dependencies = [
     "regex>=2026.12.10,<2027; python_version >= '3.11'",
 ]
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "reportlab>=4,<5"]
-ocr = ["Pillow>=12.3,<14"]
+dev = ["pytest>=9.2,<10"]
+ocr = ["Pillow>=13,<14; python_version >= '3.11'"]
 drag = ["tkinterdnd2>=0.7,<0.8"]
 [project.scripts]
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]
-filelocator-gui = "filelocator.gui:main"
+filelocator-gui = "filelocator.launcher:main"
 [tool.setuptools.packages.find]
 include = ["filelocator*"]

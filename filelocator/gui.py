@@ -511,7 +511,7 @@ class App:
         self.root.destroy()
 
 
-def main():
+def create_root():
     root = tk.Tk()
     drop_type = None
     try:
@@ -520,5 +520,10 @@ def main():
         drop_type = DND_FILES
     except (ImportError, RuntimeError, tk.TclError):
         pass
+    return root, drop_type
+
+
+def main():
+    root, drop_type = create_root()
     App(root, drop_type=drop_type)
     root.mainloop()

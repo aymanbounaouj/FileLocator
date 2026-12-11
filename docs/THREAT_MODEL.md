@@ -1,0 +1,19 @@
+# FileLocator threat model
+
+## Surface and assets
+
+FileLocator is an offline search tool with a Tk window and a Python CLI. The operator selects local inputs and chooses whether to export or cache results. Assets include the original documents, their paths, extracted or OCR text, the integrity of generated artifacts, and responsiveness of the desktop.
+
+| Boundary | Risk | Implemented control |
+| --- | --- | --- |
+| Selected filesystem to discovery | Unexpected traversal through links, giant recursion, or inappropriate file types | Extension allowlist, filters, symbolic-link and junction checks, regular-file checks, and file and result limits. |
+| PDF, Office, or image to parser | Excess memory, CPU, scratch files, or malformed input | Separate worker, Windows Job Object or POSIX process group and resource limits, parent deadline, bounded output, bounded Office archives and PDF pages, and warnings on failure. |
+| Query to matcher | Unbounded execution or a misleading location | Query length and repetition caps, regular-expression timeout, original grapheme offsets, extraction unit limits, and bounded result output. |
+| OCR worker to installed tools | Unexpected executable, excess work, or sensitive scratch content | Tool lookup in absolute PATH entries, separate arguments without a shell, private scratch directories, raster pixel and page limits, deadlines, and process-tree cleanup. |
+| Search to persistent storage | Exposure of private text and paths | Default in-memory operation, cache opt-in, user-owned location, content hashing for invalidation, explicit clearing, and source-only fallback on cache errors. |
+| Results to destination or associated app | Source overwrite, spreadsheet formulas, or external execution | Exclusive report creation, CSV formula neutralization, file-open allowlist, and operator-triggered opening. |
+| Source and dependencies to portable build | Vulnerable packages, wrong artifact, or unintended files | Separate pinned environments, dependency audit, exact staged manifest and history scans, native smoke tests, notices, provenance review, and SHA-256 checksums. |
+
+## Residual risks
+
+The parser worker shares the user's authority to read files. Concurrent filesystem reconfiguration can race path checks. A malformed document can fail extraction or exhaust resources below the configured caps. External applications and OCR executables have their own security posture. Run unknown documents in an isolated OS account or virtual machine. Cache clearing is logical removal and does not guarantee forensic erasure.
