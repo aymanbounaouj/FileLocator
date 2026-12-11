@@ -30,7 +30,11 @@ def main():
     args = parser.parse_args()
     system = platform.system()
     with TemporaryDirectory(prefix="filelocator-portable-smoke-") as folder:
-        staging = Path(folder)
+        # macOS may return a test directory under /var, which is a system symlink.
+        # Use the actual test-owned directory so the app's no-symlink policy still applies.
+        staging = Path(folder).resolve(strict=True)
+        if staging != Path(folder):
+            print("Resolved a system temporary directory alias for the smoke fixture")
         unpack = staging / "package"
         unpack.mkdir()
         if system == "Windows":
