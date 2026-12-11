@@ -30,14 +30,18 @@ def main():
     args = parser.parse_args()
     system = platform.system()
     with TemporaryDirectory(prefix="filelocator-portable-smoke-") as folder:
-        staging = Path(folder)
+        # macOS may return a test directory under /var, which is a system symlink.
+        # Use the actual test-owned directory so the app's no-symlink policy still applies.
+        staging = Path(folder).resolve(strict=True)
+        if staging != Path(folder):
+            print("Resolved a system temporary directory alias for the smoke fixture")
         unpack = staging / "package"
         unpack.mkdir()
         if system == "Windows":
             with ZipFile(args.artifact) as archive:
                 assert archive.testzip() is None
                 archive.extractall(unpack)
-            binary, = unpack.glob("*/FileLocator/FileLocator.exe")
+            binary, = [*unpack.glob("FileLocator.exe"), *unpack.glob("*/FileLocator/FileLocator.exe")]
         else:
             with tarfile.open(args.artifact) as archive:
                 archive.extractall(unpack, filter="data")

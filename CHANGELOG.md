@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.3.0rc1 · proposed
+
+- Search results show the first match and mark its original text. Sort and filter results and use keyboard navigation.
+- The desktop distinguishes complete searches, warnings, cancellation, and incomplete coverage. Help and recovery guidance are available in English, French and Arabic.
+- Settings adds private sessions, session reset, and cache inspection. Desktop exports can omit excerpts and reduce paths to filenames.
+- Built-in OCR diagnostics display local tools and installed recognition languages.
+- Windows builds provide a per-user installer and a flat portable ZIP. Candidate builds include a CycloneDX inventory and checksum manifest.
+
+## 0.2.0rc1 · published prerelease
+
+Local document search, PDF and Office extraction, multilingual OCR with external local tools, fuzzy matching, optional caching and a Windows portable package. See the [published release](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1).

@@ -66,7 +66,10 @@ def test_ocr_locale(tmp_path, installed_languages, language, phrase, format):
     else:
         picture.save(source)
     before = source.read_bytes()
-    report = search(source, phrase, options=SearchOptions(ocr=OCR(language)))
+    progress = []
+    report = search(source, phrase, options=SearchOptions(ocr=OCR(language)),
+                    ocr_progress=lambda count, total, path: progress.append((count, total, path)))
+    assert progress == [(1, 1, str(source))]
     assert not report.issues
     hit, = report.hits
     assert hit.method == "ocr" and hit.page == (1 if format == "pdf" else None)

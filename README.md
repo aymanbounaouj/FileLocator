@@ -1,14 +1,18 @@
 # FileLocator
 
-FileLocator searches local documents from a desktop app or CLI. Choose a file or folder, enter a phrase, and inspect matches at their original source locations. Searching uses the files on your device.
+FileLocator finds words and phrases inside documents on your computer. Use it to locate a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Search and optional OCR run on your device.
 
-![FileLocator showing four matches across synthetic TXT, Markdown, and PDF documents, with the selected match highlighted in the source preview](docs/images/filelocator-search.png)
+[![Tests](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml)
 
-[Dark theme screenshot](docs/images/filelocator-dark.png) · [Downloads](https://github.com/aymanbounaouj/FileLocator/releases) · [Release notes](docs/RELEASE_NOTES.md)
+## Download
 
-## Start on Windows
+[Download the published Windows x64 portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.2.0-rc.1/FileLocator-0.2.0rc1-windows-x86_64.zip). Extract the ZIP and open `FileLocator.exe` inside its `FileLocator` folder. The current public prerelease is v0.2.0-rc.1. It is unsigned and Windows SmartScreen warnings may appear. See the [release page](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1) and the [verification guide](docs/RELEASE_VERIFICATION.md).
 
-Extract the Windows portable ZIP and run the FileLocator executable inside its FileLocator folder. Keep that folder and its runtime files together. The portable candidate is unsigned.
+![FileLocator showing a highlighted match in a synthetic document](docs/images/filelocator-search.png)
+
+[Dark theme](docs/images/filelocator-dark.png) · [No-match state](docs/images/filelocator-empty.png) · [User guide · English, Français, العربية](docs/USER_GUIDE.md) · [Support](SUPPORT.md) · [Code signing policy](docs/CODE_SIGNING.md)
+
+## Run this development checkout
 
 For a source checkout, install CPython with Tk. The current Windows build uses Python 3.14.11.
 
@@ -31,9 +35,9 @@ On Linux and macOS use .venv/bin/python. Install your distribution's Tk support 
 ## Search and preview
 
 1. Choose a file or folder. When the optional native drag-and-drop extension loads, you can also drop a path onto the source field.
-2. Enter a phrase and choose a search mode. Open **Filters** for extensions, filename glob, modification date, fuzzy score, or local OCR.
-3. Select a result to see its full path, location, and the highlighted original match. Use **Previous** and **Next** to move among matches. **Open source** delegates to the associated application.
-4. Review **Warnings** before treating results as complete. Export to a new JSON or CSV file if needed.
+2. Enter a phrase and select **Search**. Use **Advanced** to change search mode, file filters, or OCR settings.
+3. The first result opens automatically in the preview. Use **Previous**, **Next**, or the arrow keys to navigate. **Result actions** copies the match, location, or path and opens the containing folder.
+4. Review **Warnings** if the result is incomplete. When exporting, choose which text to include and whether to retain full source paths.
 
 | Format | Location |
 | --- | --- |
@@ -47,7 +51,7 @@ On Linux and macOS use .venv/bin/python. Install your distribution's Tk support 
 
 JSON exports include zero-based character offsets within the decoded source unit, with an exclusive end. The match and preview retain source newlines. The context field is a compact whitespace-folded excerpt. PDF and OCR positions describe the extracted text stream. They do not represent coordinates on a rendered page.
 
-Ctrl+F focuses the query. Ctrl+L focuses the path. Ctrl+O opens a file chooser. Escape cancels an active search. Alt+Left and Alt+Right move between matches. The app has light and dark palettes and English, French, and Arabic controls.
+Ctrl+F focuses the query. Ctrl+L focuses the path. Ctrl+O opens a file chooser. Escape cancels an active search. Alt+Left and Alt+Right move between matches. F1 opens offline help. Controls are available in English, French and Arabic.
 
 ## CLI
 
@@ -61,7 +65,7 @@ The installed entry point is filelocator. You can also run python -m filelocator
 
 ## OCR and caching
 
-OCR requires Python 3.11 or newer and the OCR extra with Pillow 13. Install Tesseract and the language data you want. For scanned PDF pages, also install Poppler with pdftoppm. Put the executables on PATH. OCR is opt-in and runs locally. An English example uses the language code eng. Arabic and French OCR require their respective language data. Core search remains available on Python 3.10.
+Open **Help → OCR setup** to check Tesseract, Poppler and the English, French and Arabic recognition models. Setup is optional. See the [OCR setup guide](docs/OCR.md).
 
 The optional cache uses SQLite to reuse successful extractions. The desktop prompts before enabling it for a session. Use --cache in the CLI to consent, --clear-cache to clear stored extracts, and --cache --rebuild-cache followed by a search to clear and refill it. OCR searches work directly from the source. See [security and privacy](SECURITY.md) for what the cache stores and how to clear it.
 

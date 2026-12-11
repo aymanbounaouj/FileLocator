@@ -1,4 +1,14 @@
-# FileLocator 0.2.0rc1
+# Release notes
+
+## Proposed v0.3.0-rc.1
+
+The desktop opens the first result in the source preview, distinguishes a completed zero-result search from incomplete coverage, and supports result filtering, sorting and clipboard actions. The UI includes English, French and Arabic recovery guidance and offline help.
+
+Private sessions disable persistent caching. Settings can show cached bytes and clear the cache or current session. Reports can use filenames instead of absolute paths and include only the selected text fields.
+
+Windows distribution adds a per-user setup and a flat portable ZIP. Both are unsigned, and SmartScreen warnings may appear. OCR uses locally installed Tesseract and Poppler. PDF highlighting locates text in the extracted preview. See the [acceptance record](R7_ACCEPTANCE.md) and [verification guide](RELEASE_VERIFICATION.md).
+
+## v0.2.0-rc.1
 
 This local release candidate adds Unicode-aware exact, normalized, flexible, fuzzy, and time-limited regex search. File type, filename and date filters apply before extraction. The desktop can highlight the original match, move between results, and show extracted document locations in English, French, and Arabic controls.
 

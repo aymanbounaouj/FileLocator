@@ -28,12 +28,20 @@ def _stop(process, close_job):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        except PermissionError as denied:
+            # Darwin can deny a group signal while its leader is already exiting.
+            try:
+                process.wait(timeout=.1)
+            except subprocess.TimeoutExpired as still_running:
+                process.kill()
+                process.wait()
+                raise denied from still_running
     elif process.poll() is None:
         process.kill()
     process.wait()
 
 
-def extract(path, options, cancelled, *, timeout=None):
+def extract(path, options, cancelled, *, timeout=None, on_ocr=None):
     if cancelled():
         raise Cancelled()
     if timeout is None:
@@ -44,6 +52,7 @@ def extract(path, options, cancelled, *, timeout=None):
     with TemporaryDirectory(prefix="filelocator-parser-") as folder:
         directory = Path(folder)
         result = directory / "result.json"
+        ocr_started = directory / "ocr-started"
         env = dict(os.environ, TMP=folder, TEMP=folder, TMPDIR=folder)
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
         process = subprocess.Popen(
@@ -53,11 +62,21 @@ def extract(path, options, cancelled, *, timeout=None):
         )
         close_job = None
         try:
+            deadline = monotonic() + timeout
             if os.name == "nt":
                 from .windows_job import attach_job
-                close_job = attach_job(process.pid, MEMORY_CAP)
+                # The venv launcher can run the interpreter as a separate process.
+                worker_pid = directory / "worker-pid"
+                while not worker_pid.is_file():
+                    if cancelled():
+                        raise Cancelled()
+                    if monotonic() >= deadline:
+                        raise TimeoutError("Document parsing exceeded its time limit")
+                    if process.poll() is not None:
+                        raise ValueError("Document parser stopped during startup")
+                    sleep(.025)
+                close_job = attach_job(int(worker_pid.read_text(encoding="ascii")), MEMORY_CAP)
             (directory / "ready").touch(exist_ok=False)
-            deadline = monotonic() + timeout
             while process.poll() is None:
                 if cancelled():
                     raise Cancelled()
@@ -65,9 +84,14 @@ def extract(path, options, cancelled, *, timeout=None):
                     raise TimeoutError("Document parsing exceeded its time limit")
                 if result.exists() and result.stat().st_size > OUTPUT_CAP:
                     raise ValueError("Document parser exceeded the output limit")
+                if on_ocr is not None and ocr_started.is_file():
+                    on_ocr()
+                    on_ocr = None
                 sleep(.025)
             if cancelled():
                 raise Cancelled()
+            if on_ocr is not None and ocr_started.is_file():
+                on_ocr()
             if process.returncode or not result.exists():
                 raise ValueError("Document parser stopped before producing a result")
             with result.open("rb") as content:
@@ -104,6 +128,10 @@ def main(argv=None):
     path_arg, scratch_arg, language = argv if argv is not None else sys.argv[1:]
     scratch = Path(scratch_arg)
     ready = scratch / "ready"
+    if os.name == "nt":
+        marker = scratch / "worker-pid.tmp"
+        marker.write_text(str(os.getpid()), encoding="ascii")
+        marker.replace(scratch / "worker-pid")
     deadline = monotonic() + 5
     while not ready.is_file():
         if monotonic() >= deadline:
@@ -115,8 +143,12 @@ def main(argv=None):
     output = {"units": [], "warnings": []}
     try:
         options = SearchOptions(ocr=OCR(language) if language else None)
+
+        def mark_ocr():
+            (scratch / "ocr-started").touch()
+
         output["units"] = [
-            asdict(unit) for unit in _extracted(Path(path_arg), output["warnings"].append, options, lambda: False)
+            asdict(unit) for unit in _extracted(Path(path_arg), output["warnings"].append, options, lambda: False, mark_ocr)
         ]
     except Exception as exc:
         output["error"] = f"{type(exc).__name__}: {exc}"

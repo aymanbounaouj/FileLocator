@@ -13,5 +13,8 @@ FileLocator project source is MIT. Python packages installed separately or inclu
 | Pillow | MIT-CMU, with additional terms for bundled libraries |
 | tkinterdnd2 | MIT wrapper. The bundled tkdnd Tcl files retain the upstream permission notices. |
 | PyInstaller bootloader | GPL with PyInstaller's special exception for generated bundles |
+| NSIS 3.13 Windows setup stub | zlib/libpng terms for the standard stub and zlib compression. The installer includes the upstream COPYING file. |
 
 Tesseract and Poppler are separately installed tools. FileLocator invokes them only when OCR is selected. Their binaries and language packs are not shipped in FileLocator artifacts.
+
+The FileLocator icon and generated demo documents are original project assets under the project MIT license. [NSIS upstream terms](https://nsis.sourceforge.io/License)

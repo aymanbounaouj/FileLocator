@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a reproducible problem with synthetic data
+body:
+  - type: markdown
+    attributes:
+      value: Keep private documents, reports, machine paths and unredacted logs out of this public issue.
+  - type: input
+    id: version
+    attributes:
+      label: FileLocator version and operating system
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps, actual result and expected result
+      description: Use synthetic documents or describe the issue without sharing their contents.
+    validations:
+      required: true
