@@ -20,3 +20,7 @@ gitleaks git --staged --redact=100 --no-banner .
 The Tk smoke scripts require a graphical desktop. OCR tests require Python 3.11 or newer, Pillow 13, local Tesseract and, for scanned PDFs, Poppler. Dependency auditing uses a separate environment containing pip-audit 2.10.1. Pass the isolated environment's interpreter to scripts/audit_dependencies.py.
 
 Build native packages on their target OS with a clean release environment. Install requirements-release.lock and the package extras for OCR and drag and drop using the development constraints. Select a new output directory for scripts/build_native.py, smoke-test the exact archive with tests/packed_smoke.py, and generate its checksum with scripts/checksums.py. The release candidate workflow prepares downloadable CI artifacts once run on GitHub.
+
+On Windows, use `scripts/get_installer_compiler.ps1` to fetch and verify the fixed NSIS compiler ZIP. Pass its reported executable and the portable ZIP to `scripts/build_installer.py`. Run `tests/installer_smoke.py` only under an account with no current FileLocator installer registration. It validates setup and uninstall with a synthetic document set.
+
+Run `scripts/release_sbom.py --commit FULL_SHA --output release-output/SBOM.cdx.json` from the clean checked-out commit. The hosted workflow separates read-only build jobs from attestation jobs. Use the [provenance verification guide](docs/RELEASE_VERIFICATION.md) to validate a hosted artifact.

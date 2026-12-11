@@ -1,0 +1,69 @@
+"""Write a CycloneDX inventory for one exact FileLocator native build."""
+import argparse
+from importlib.metadata import distribution
+import json
+import platform
+from pathlib import Path
+import re
+import subprocess
+import tkinter
+
+from build_native import BUNDLED_DISTRIBUTIONS
+from filelocator import __version__
+
+
+def pypi_component(name):
+    package = distribution(name)
+    slug = re.sub(r"[-_.]+", "-", package.metadata["Name"]).lower()
+    purl = f"pkg:pypi/{slug}@{package.version}"
+    component = {"type": "library", "bom-ref": purl, "name": package.metadata["Name"],
+                 "version": package.version, "purl": purl}
+    if license_expression := package.metadata.get("License-Expression"):
+        component["licenses"] = [{"expression": license_expression}]
+    return component
+
+
+def named_component(name, version, license_id=None):
+    component = {"type": "library", "bom-ref": f"{name}@{version}", "name": name, "version": version}
+    if license_id:
+        component["licenses"] = [{"license": {"id": license_id}}]
+    return component
+
+
+def inventory(commit):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("A full lowercase Git commit SHA is required")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if head != commit or subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
+        raise ValueError("Run the build from the clean requested commit")
+    tcl = tkinter.Tcl()
+    components = [pypi_component(name) for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller")]
+    components.extend([
+        named_component("CPython", platform.python_version(), "Python-2.0"),
+        named_component("Tcl", tcl.eval("info patchlevel"), "TCL"),
+        named_component("Tk", tcl.eval("package require Tk"), "TCL"),
+    ])
+    if platform.system() == "Windows":
+        components.append(named_component("NSIS (setup stub)", "3.13", "Zlib"))
+    application = {"type": "application", "bom-ref": f"FileLocator@{commit}", "name": "FileLocator",
+                   "version": __version__, "licenses": [{"license": {"id": "MIT"}}],
+                   "externalReferences": [{"type": "vcs", "url": f"https://github.com/aymanbounaouj/FileLocator/tree/{commit}"}]}
+    return {
+        "bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        "metadata": {"component": application, "properties": [
+            {"name": "filelocator:source-commit", "value": commit},
+            {"name": "filelocator:platform", "value": f"{platform.system()} {platform.machine()}"},
+            {"name": "filelocator:scope", "value": "Direct native release components and bundled Python distributions. Embedded native libraries are described in bundled upstream notices."},
+        ]},
+        "components": components,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    with args.output.open("x", encoding="utf-8") as output:
+        json.dump(inventory(args.commit), output, indent=2, ensure_ascii=False)
+        output.write("\n")

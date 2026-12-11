@@ -10,6 +10,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 import tkinter
 from zipfile import ZIP_DEFLATED, ZipFile
+from packaging.version import Version
 
 from filelocator import __version__
 
@@ -22,9 +23,11 @@ BUNDLED_DISTRIBUTIONS = (
 
 def notices(destination):
     destination.mkdir()
-    for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
+    for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md", "PRIVACY.md", "SUPPORT.md"):
         shutil.copyfile(ROOT / name, destination / name)
     shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
+    for guide in sorted((ROOT / "docs").glob("*.md")):
+        shutil.copyfile(guide, destination / "docs" / guide.name)
     for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
@@ -65,6 +68,21 @@ def _bundled_drag_data():
             yield f"{item}:tkinterdnd2/tkdnd/{item.name}"
 
 
+def windows_metadata(path):
+    numeric = (*Version(__version__).release, 0)
+    path.write_text(f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={numeric}, prodvers={numeric}, mask=0x3f,
+                    flags=0x02, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+    StringStruct('FileDescription', 'FileLocator desktop search'),
+    StringStruct('FileVersion', '{__version__}'),
+    StringStruct('OriginalFilename', 'FileLocator.exe'),
+    StringStruct('ProductName', 'FileLocator'),
+    StringStruct('ProductVersion', '{__version__}'),
+  ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])]
+)""", encoding="utf-8")
+
+
 def build(output):
     system = platform.system()
     platform_tag = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[system]
@@ -84,6 +102,11 @@ def build(output):
         ]
         if system in {"Windows", "Darwin"}:
             command.append("--windowed")
+        if system == "Windows":
+            metadata = work / "windows-version.txt"
+            windows_metadata(metadata)
+            command.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
+        command.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
         for name in BUNDLED_DISTRIBUTIONS:
             command.extend(("--copy-metadata", name))
         command.extend(_bundled_drag_data())
@@ -91,14 +114,18 @@ def build(output):
         subprocess.run(command, cwd=ROOT, check=True)
         binary = work / "bundle" / ("FileLocator.app" if system == "Darwin" else "FileLocator")
         package = work / base
-        package.mkdir()
-        binary.rename(package / binary.name)
+        if system == "Windows":
+            binary.rename(package)
+            shutil.copyfile(ROOT / "docs/PORTABLE_QUICK_START.txt", package / "Start Here.txt")
+        else:
+            package.mkdir()
+            binary.rename(package / binary.name)
         notices(package / "notices")
         if system == "Windows":
             with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in sorted(package.rglob("*")):
                     if path.is_file():
-                        archive.write(path, path.relative_to(work))
+                        archive.write(path, path.relative_to(package))
         else:
             # Keep the relative symlinks and executable modes produced by PyInstaller.
             with tarfile.open(target, "x:gz", dereference=False) as archive:

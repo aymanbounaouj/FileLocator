@@ -18,7 +18,7 @@ def safe_names(names):
 def compare_commit(name, content):
     expected = subprocess.check_output(["git", "show", f"HEAD:{name}"])
     # Normalize checkout line endings for text. Screenshots must match byte for byte.
-    if Path(name).suffix.lower() != ".png":
+    if Path(name).suffix.lower() not in {".png", ".ico"}:
         expected = expected.replace(b"\r\n", b"\n")
         content = content.replace(b"\r\n", b"\n")
     if expected != content:
@@ -61,9 +61,9 @@ def inspect(wheel, source, portable):
         safe_names(archive.namelist())
         assert archive.testzip() is None
         names = set(archive.namelist())
-        for suffix in ("/FileLocator/FileLocator.exe", "/notices/LICENSE", "/notices/CPython-LICENSE.txt",
-                       "/notices/THIRD_PARTY_NOTICES.md"):
-            assert sum(name.endswith(suffix) for name in names) == 1, suffix
+        for suffix in ("FileLocator.exe", "notices/LICENSE", "notices/CPython-LICENSE.txt",
+                       "notices/THIRD_PARTY_NOTICES.md"):
+            assert sum(name == suffix or name.endswith("/" + suffix) for name in names) == 1, suffix
         print(f"Windows native archive contains {len(names)} reviewed entries")
     print(f"Wheel and source archive match all {len(modules)} committed FileLocator modules")
 

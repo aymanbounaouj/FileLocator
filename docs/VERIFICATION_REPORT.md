@@ -1,5 +1,7 @@
 # Verification report
 
+This report retains the R0–R5 local checkpoint. R6 verified all six multilingual OCR cases on Windows and the hosted OCR job, passed all 12 required jobs across Windows, Ubuntu and macOS, and published the independently re-downloaded portable ZIP and Python archives. [R6 pull request](https://github.com/aymanbounaouj/FileLocator/pull/1) · [R6 post-merge CI](https://github.com/aymanbounaouj/FileLocator/actions/runs/48872606302) · [Published RC1](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1)
+
 ## Original baseline
 
 The source ZIP was restored into the empty FileLocator workspace. Its SHA-256 matched the supplied digest. The initial test failure was reproduced against the original files with Windows Python 3.14.5 using `python -X utf8 -m pytest -q tests/test_engine.py::test_text_locations` (exit 1). `Path.write_text` translated LF to CRLF on Windows while the assertion expected LF. The engine returned the expected locations and the original characters.

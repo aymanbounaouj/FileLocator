@@ -37,7 +37,7 @@ def main():
             with ZipFile(args.artifact) as archive:
                 assert archive.testzip() is None
                 archive.extractall(unpack)
-            binary, = unpack.glob("*/FileLocator/FileLocator.exe")
+            binary, = [*unpack.glob("FileLocator.exe"), *unpack.glob("*/FileLocator/FileLocator.exe")]
         else:
             with tarfile.open(args.artifact) as archive:
                 archive.extractall(unpack, filter="data")

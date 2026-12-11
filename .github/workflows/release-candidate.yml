@@ -1,9 +1,36 @@
 name: Build release candidate
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Full source commit SHA with a successful CI gate
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
+  authorize-source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    env:
+      CANDIDATE: ${{ inputs.commit }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require the reviewed ref and a green CI gate for its exact commit
+        shell: bash
+        run: |
+          [[ "$GITHUB_REPOSITORY" = aymanbounaouj/FileLocator ]]
+          [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" = "$GITHUB_SHA" ]]
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution) ;;
+            *) exit 1 ;;
+          esac
+          gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE/check-runs?filter=latest&check_name=FileLocator%20CI%20gate" \
+            --jq 'any(.check_runs[]; .app.slug == "github-actions" and .conclusion == "success")' | grep -qx true
   native:
+    needs: authorize-source
     strategy:
       fail-fast: false
       matrix:
@@ -13,6 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.11'
@@ -32,6 +60,21 @@ jobs:
         shell: bash
         run: python tests/packed_smoke.py release-output/FileLocator-*.zip
       - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = ./scripts/get_installer_compiler.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'nsis')
+          $zip = Get-ChildItem release-output/FileLocator-*.zip
+          $setup = Join-Path $zip.DirectoryName "$($zip.BaseName)-setup.exe"
+          python scripts/build_installer.py $zip.FullName --compiler $compiler --output $setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/installer_smoke.py $setup $zip.FullName
+      - if: runner.os == 'Linux'
+        shell: bash
+        run: xvfb-run -a python scripts/release_sbom.py --commit "$GITHUB_SHA" --output release-output/SBOM.cdx.json
+      - if: runner.os != 'Linux'
+        shell: bash
+        run: python scripts/release_sbom.py --commit "$GITHUB_SHA" --output release-output/SBOM.cdx.json
+      - if: runner.os == 'Windows'
         shell: bash
         run: |
           export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
@@ -44,3 +87,27 @@ jobs:
           path: release-output/
           if-no-files-found: error
           retention-days: 14
+  attest:
+    needs: native
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: filelocator-candidate-${{ matrix.os }}
+          path: artifacts
+      - name: Record build provenance
+        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: 'artifacts/*'
+      - name: Bind native packages to their SBOM
+        uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: 'artifacts/FileLocator-*'
+          sbom-path: artifacts/SBOM.cdx.json
