@@ -3,6 +3,7 @@ from datetime import date, datetime, time
 import os
 from pathlib import Path
 import queue
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -14,6 +15,7 @@ from .engine import Report, SearchOptions, export, is_link, search
 from .i18n import LANGUAGES, translate
 from .matching import MODES
 from .ocr import OCR
+from .cache import clear_cache, default_cache_path
 
 THEMES = {
     "light": dict(bg="#f5f6f4", surface="#ffffff", text="#1d2522", muted="#4e6057",
@@ -38,8 +40,9 @@ class App:
     def __init__(self, root, *, drop_type=None):
         self.root = root
         root.title("FileLocator")
-        root.geometry("1100x760")
-        root.minsize(780, 550)
+        width, height = min(1100, root.winfo_screenwidth() - 40), min(760, root.winfo_screenheight() - 90)
+        root.geometry(f"{width}x{height}")
+        root.minsize(min(780, width), min(550, height))
         self.path = tk.StringVar()
         self.query = tk.StringVar()
         self.mode = tk.StringVar(value="flexible")
@@ -52,6 +55,7 @@ class App:
         self.threshold = tk.StringVar(value="0.85")
         self.ocr = tk.BooleanVar()
         self.ocr_language = tk.StringVar(value="eng")
+        self.cache_enabled = tk.BooleanVar()
         self.q = queue.SimpleQueue()
         self.cancel = threading.Event()
         self.report = Report()
@@ -140,6 +144,12 @@ class App:
             field.bind("<Return>", lambda _: self.start())
         ocr_label = self.labels.setdefault("ocr", tk.StringVar())
         ttk.Checkbutton(self.filters, textvariable=ocr_label, variable=self.ocr).grid(row=3, column=2, sticky="w", padx=4)
+        cache_label = self.labels.setdefault("cache", tk.StringVar())
+        self.cache_box = ttk.Checkbutton(self.filters, textvariable=cache_label, variable=self.cache_enabled,
+                                         command=self.confirm_cache)
+        self.cache_box.grid(row=4, column=0, sticky="w", padx=4)
+        self.cache_clear = self.button(self.filters, "cache_clear", self.clear_cache)
+        self.cache_clear.grid(row=4, column=1, sticky="w", padx=4)
         self.filters.grid_remove()
 
         tools = ttk.Frame(main)
@@ -175,6 +185,9 @@ class App:
         scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
         self.tree.configure(yscrollcommand=scrollbar.set)
+        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.tree.xview)
+        horizontal.grid(row=1, column=0, sticky="ew")
+        self.tree.configure(xscrollcommand=horizontal.set)
         self.tree.bind("<<TreeviewSelect>>", self.details)
         self.tree.bind("<Double-1>", lambda _: self.open_selected())
         self.tree.bind("<Return>", lambda _: self.open_selected())
@@ -289,7 +302,24 @@ class App:
             frozenset(self.extensions.get().replace(",", " ").split()),
             self.name_pattern.get().strip(), modified,
             ocr=OCR(self.ocr_language.get().strip()) if self.ocr.get() else None,
+            cache_path=default_cache_path() if self.cache_enabled.get() else None,
         )
+
+    def confirm_cache(self):
+        if self.cache_enabled.get() and not messagebox.askyesno(
+                self.text("cache"), self.text("cache_notice"), parent=self.root):
+            self.cache_enabled.set(False)
+
+    def clear_cache(self):
+        if self.busy:
+            return
+        if messagebox.askyesno(self.text("cache_clear"), self.text("cache_clear_confirm"), parent=self.root):
+            try:
+                clear_cache()
+                self.cache_enabled.set(False)
+                self.set_status("cache_cleared")
+            except (ValueError, OSError, sqlite3.Error) as exc:
+                messagebox.showerror(self.text("cache_clear"), str(exc), parent=self.root)
 
     def start(self):
         if self.busy:
@@ -313,6 +343,7 @@ class App:
         self.go.state(["disabled"])
         self.stop.state(["!disabled"])
         self.save.state(["disabled"])
+        self.cache_clear.state(["disabled"])
         self._navigation_state()
         self.bar["value"] = 0
         self.set_status("working")
@@ -355,6 +386,7 @@ class App:
                     self.busy = False
                     self.go.state(["!disabled"])
                     self.stop.state(["disabled"])
+                    self.cache_clear.state(["!disabled"])
                     if kind == "error":
                         self.set_status("error")
                         self.status.set(f"{self.status.get()} · {data}")

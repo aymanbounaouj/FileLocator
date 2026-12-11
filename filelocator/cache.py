@@ -1,0 +1,142 @@
+"""An opt-in, user-local cache of successful extractions."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sqlite3
+import stat
+import sys
+
+from .ocr import Cancelled
+
+APPLICATION_ID = 0x464C4F43
+SCHEMA_VERSION = 1
+MAX_CACHE_BYTES = 128 * 1024**2
+MAX_ENTRY_BYTES = 16 * 1024**2
+
+
+def default_cache_path():
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        supplied = Path(os.environ.get("XDG_DATA_HOME", ""))
+        base = supplied if supplied.is_absolute() else Path.home() / ".local" / "share"
+    return base / "FileLocator" / "extractions.sqlite3"
+
+
+def fingerprint(path, cancelled, max_bytes):
+    digest = sha256()
+    count = 0
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024**2), b""):
+            if cancelled():
+                raise Cancelled()
+            count += len(chunk)
+            if count > max_bytes:
+                raise OSError("File changed or exceeded the read limit")
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _guard_path(path):
+    for part in (path, *path.parents):
+        try:
+            info = part.lstat()
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise ValueError("Cache path cannot use symbolic links or junctions")
+    if path.exists() and not path.is_file():
+        raise ValueError("Cache path must be a regular file")
+
+
+class ExtractionCache:
+    def __init__(self, path, *, create=True):
+        path = Path(path).expanduser().absolute()
+        _guard_path(path)
+        new = False
+        if create:
+            path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            try:
+                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                pass
+            else:
+                os.close(descriptor)
+                new = True
+        self.connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=.25)
+        try:
+            if new:
+                self.connection.executescript(f"""
+                    PRAGMA auto_vacuum=FULL;
+                    BEGIN IMMEDIATE;
+                    PRAGMA application_id={APPLICATION_ID};
+                    PRAGMA user_version={SCHEMA_VERSION};
+                    CREATE TABLE state (epoch INTEGER NOT NULL);
+                    INSERT INTO state VALUES (0);
+                    CREATE TABLE extracts (
+                        path TEXT PRIMARY KEY,
+                        signature TEXT NOT NULL,
+                        digest TEXT NOT NULL,
+                        payload BLOB NOT NULL,
+                        updated INTEGER NOT NULL DEFAULT (unixepoch())
+                    );
+                    COMMIT;
+                """)
+            self.connection.execute("PRAGMA trusted_schema=OFF")
+            app = self.connection.execute("PRAGMA application_id").fetchone()[0]
+            version = self.connection.execute("PRAGMA user_version").fetchone()[0]
+            if app != APPLICATION_ID or version != SCHEMA_VERSION:
+                raise ValueError("The specified file is not a compatible FileLocator cache")
+            self.connection.execute("PRAGMA secure_delete=ON")
+            self.epoch = self.connection.execute("SELECT epoch FROM state").fetchone()[0]
+        except BaseException:
+            self.close()
+            raise
+
+    def get(self, path, signature, digest):
+        row = self.connection.execute(
+            "SELECT payload FROM extracts WHERE path=? AND signature=? AND digest=? "
+            "AND length(payload)<=? AND (SELECT epoch FROM state)=?",
+            (str(path), signature, digest, MAX_ENTRY_BYTES, self.epoch),
+        ).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def put(self, path, signature, digest, units):
+        payload = json.dumps(units, ensure_ascii=False, separators=(",", ":")).encode()
+        if len(payload) > MAX_ENTRY_BYTES:
+            return
+        with self.connection:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO extracts(path, signature, digest, payload) "
+                "SELECT ?, ?, ?, ? WHERE (SELECT epoch FROM state)=?",
+                (str(path), signature, digest, payload, self.epoch),
+            )
+            self.connection.execute(
+                "DELETE FROM extracts WHERE path IN ("
+                "SELECT path FROM (SELECT path, sum(length(payload)) OVER (ORDER BY updated DESC, rowid DESC) "
+                "AS running_size FROM extracts) WHERE running_size > ?)",
+                (MAX_CACHE_BYTES,),
+            )
+
+    def clear(self):
+        with self.connection:
+            self.connection.execute("UPDATE state SET epoch=epoch+1")
+            self.connection.execute("DELETE FROM extracts")
+
+    def close(self):
+        self.connection.close()
+
+
+def clear_cache(path=None):
+    path = Path(path) if path is not None else default_cache_path()
+    _guard_path(path.absolute())
+    if not path.exists():
+        return
+    cache = ExtractionCache(path, create=False)
+    try:
+        cache.clear()
+    finally:
+        cache.close()

@@ -1,5 +1,6 @@
 """Exercise the real Tk event loop, with exclusively synthetic local data."""
 import argparse
+import sys
 import threading
 import time
 from pathlib import Path
@@ -76,13 +77,16 @@ def main():
             if args.capture:
                 from PIL import ImageGrab
 
-                root.geometry("1100x760")
+                root.geometry(f"{min(1100, root.winfo_screenwidth()-40)}x{min(760, root.winfo_screenheight()-90)}+20+20")
                 root.attributes("-topmost", True)
                 root.lift()
                 root.update()
-                x, y = root.winfo_rootx(), root.winfo_rooty()
                 args.capture.parent.mkdir(parents=True, exist_ok=True)
-                ImageGrab.grab(bbox=(x, y, x + root.winfo_width(), y + root.winfo_height())).save(args.capture)
+                if sys.platform == "win32":
+                    ImageGrab.grab(window=int(root.wm_frame(), 0)).save(args.capture)
+                else:
+                    x, y = root.winfo_rootx(), root.winfo_rooty()
+                    ImageGrab.grab(bbox=(x, y, x + root.winfo_width(), y + root.winfo_height())).save(args.capture)
 
             entered = threading.Event()
 

@@ -11,12 +11,16 @@ import re
 import stat
 import unicodedata
 from dataclasses import asdict, dataclass, field
+from functools import lru_cache
+from importlib.metadata import version
 from pathlib import Path
+import sqlite3
 from typing import Callable, Iterator
 from zipfile import ZipFile
 
 from .matching import matches, normalize, prepare, spans  # retain the public matching helpers
 from .ocr import Cancelled, IMAGE_TYPES, MAX_OCR_PAGES, OCR, read_text
+from .cache import ExtractionCache, fingerprint
 
 SUPPORTED = frozenset({
     '.pdf', '.docx', '.xlsx', '.txt', '.md', '.csv', '.log', '.json', '.xml', '.html',
@@ -64,6 +68,8 @@ class Report:
     files_attempted: int = 0
     cancelled: bool = False
     truncated: bool = False
+    cache_hits: int = 0
+    cache_misses: int = 0
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,7 @@ class SearchOptions:
     max_files: int = MAX_FILES
     max_results: int = MAX_RESULTS
     ocr: OCR | None = None
+    cache_path: Path | None = None
 
     def __post_init__(self):
         extensions = frozenset("." + item.strip().lower().lstrip(".") for item in self.file_types)
@@ -276,6 +283,51 @@ def _extracted(path, warn, options, cancelled):
         yield unit
 
 
+@lru_cache(maxsize=1)
+def _extraction_signature():
+    packages = ("pypdf", "python-docx", "openpyxl", "lxml", "defusedxml")
+    return "1:" + ":".join(version(name) for name in packages)
+
+
+def _cached_units(path, warn, options, cancelled, cache, report):
+    if cache is None:
+        yield from _extracted(path, warn, options, cancelled)
+        return
+    digest = None
+    touched = False
+    try:
+        digest = fingerprint(path, cancelled, MAX_FILE)
+        records = cache.get(path, _extraction_signature(), digest)
+        if records is not None:
+            cached = [Unit(**record) for record in records]
+            if any(not isinstance(unit.text, str) or not isinstance(unit.label, str) for unit in cached):
+                raise ValueError("Invalid cached extraction")
+            report.cache_hits += 1
+            yield from cached
+            return
+    except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
+        warn(f"Cache unavailable for this file ({type(exc).__name__}); scanning source")
+        digest = None
+    report.cache_misses += 1
+
+    def extraction_warning(message):
+        nonlocal touched
+        touched = True
+        warn(message)
+
+    records = []
+    for unit in _extracted(path, extraction_warning, options, cancelled):
+        if digest:
+            records.append(asdict(unit))
+        yield unit
+    if digest and not touched and not cancelled():
+        try:
+            if fingerprint(path, cancelled, MAX_FILE) == digest:
+                cache.put(path, _extraction_signature(), digest, records)
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            warn(f"Could not save extraction to cache ({type(exc).__name__})")
+
+
 def search(root: str | Path, query: str, mode: str = "flexible", threshold: float = .85,
            cancelled: Callable[[], bool] = lambda: False,
            progress: Callable[[int, int, str], None] = lambda *_: None,
@@ -284,6 +336,20 @@ def search(root: str | Path, query: str, mode: str = "flexible", threshold: floa
     options = options or SearchOptions(max_files=MAX_FILES, max_results=MAX_RESULTS)
     report = Report()
     files = discover(Path(root).expanduser().absolute(), report, cancelled, options)
+    cache = None
+    if options.cache_path is not None and options.ocr is None and files:
+        try:
+            cache = ExtractionCache(options.cache_path)
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            report.issues.append(Issue(str(root), f"Cache unavailable ({type(exc).__name__}); scanning source"))
+    try:
+        return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report)
+    finally:
+        if cache is not None:
+            cache.close()
+
+
+def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report):
     stopped_discovery = len(files) > options.max_files
     if stopped_discovery:
         files = files[:options.max_files]
@@ -306,7 +372,7 @@ def search(root: str | Path, query: str, mode: str = "flexible", threshold: floa
             if path.stat().st_size > MAX_FILE:
                 warn("File exceeds 50 MiB safety limit")
                 continue
-            for unit in _extracted(path, warn, options, cancelled):
+            for unit in _cached_units(path, warn, options, cancelled, cache, report):
                 line_starts = array("I", [0])
                 if unit.lines:
                     line_starts.extend(match.end() for match in _NEWLINES.finditer(unit.text))
