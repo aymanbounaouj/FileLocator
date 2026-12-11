@@ -1,21 +1,39 @@
-"""Read-only search engine. Locations describe extracted text, not rendered geometry."""
+"""Read-only document search with decoded character offsets and bounded previews."""
 from __future__ import annotations
+
+from array import array
+from bisect import bisect_right
 import csv
+import fnmatch
 import json
+import os
 import re
+import stat
 import unicodedata
 from dataclasses import asdict, dataclass, field
-from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Callable, Iterator
 from zipfile import ZipFile
 
-SUPPORTED = {'.pdf', '.docx', '.xlsx', '.txt', '.md', '.csv', '.log', '.json', '.xml', '.html', '.py', '.js', '.ts', '.css', '.sql', '.yaml', '.yml', '.php'}
+from .matching import matches, normalize, prepare, spans  # retain the public matching helpers
+from .ocr import Cancelled, IMAGE_TYPES, MAX_OCR_PAGES, OCR, read_text
+
+SUPPORTED = frozenset({
+    '.pdf', '.docx', '.xlsx', '.txt', '.md', '.csv', '.log', '.json', '.xml', '.html',
+    '.py', '.js', '.ts', '.css', '.sql', '.yaml', '.yml', '.php',
+})
 MAX_FILE = 50 * 1024**2
 MAX_EXPANDED = 250 * 1024**2
-MAX_RESULTS = 10000
+MAX_RESULTS = 10_000
+MAX_FILES = 20_000
 MAX_UNIT = 2_000_000
-ARABIC = str.maketrans({'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ـ':''})
+MAX_PDF_PAGES = 5_000
+MAX_UNITS = 50_000
+MAX_TOTAL_TEXT = 10_000_000
+MAX_MATCH_TEXT = 16_384
+MAX_REPORT_CHARS = 10_000_000
+_NEWLINES = re.compile(r"\r\n?|\n")
+
 
 @dataclass(frozen=True)
 class Hit:
@@ -25,11 +43,18 @@ class Hit:
     context: str
     score: float
     page: int | None = None
+    start: int = 0
+    end: int = 0
+    preview: str = ""
+    preview_start: int = 0
+    method: str = "text"
+
 
 @dataclass(frozen=True)
 class Issue:
     path: str
     message: str
+
 
 @dataclass
 class Report:
@@ -40,178 +65,306 @@ class Report:
     cancelled: bool = False
     truncated: bool = False
 
+
 @dataclass(frozen=True)
 class Unit:
     text: str
     label: str
     page: int | None = None
     lines: bool = False
+    method: str = "text"
 
 
-def normalize(text: str, mode: str) -> tuple[str, list[int]]:
-    """Retain a mapping to original character positions, including case expansions."""
-    if mode == 'exact':
-        return text, list(range(len(text)))
-    out, offsets = [], []
-    for i, c in enumerate(text):
-        s = unicodedata.normalize('NFKD', c).casefold()
-        if mode in ('flexible', 'fuzzy'):
-            s = ''.join(x for x in s if not unicodedata.category(x).startswith('M')).translate(ARABIC)
-        for x in s:
-            if x.isspace():
-                if not out or out[-1] == ' ': continue
-                x = ' '
-            out.append(x); offsets.append(i)
-    if out and out[-1] == ' ': out.pop(); offsets.pop()
-    return ''.join(out), offsets
+@dataclass(frozen=True)
+class SearchOptions:
+    file_types: frozenset[str] = frozenset()
+    filename_pattern: str = ""
+    modified_after: float | None = None
+    max_files: int = MAX_FILES
+    max_results: int = MAX_RESULTS
+    ocr: OCR | None = None
 
-
-def spans(text: str, query: str, mode: str, threshold: float) -> Iterator[tuple[int,int,float]]:
-    data, offsets = normalize(text, mode)
-    target, _ = normalize(query, mode)
-    if not target: return
-    if mode != 'fuzzy':
-        start = 0
-        while (pos := data.find(target, start)) != -1:
-            yield offsets[pos], offsets[pos+len(target)-1]+1, 1.0
-            start = pos + len(target)
-        return
-    # Approximate whole-word windows of equal token count; no cross-unit guessing.
-    words = list(re.finditer(r'\w+', data))
-    qwords = re.findall(r'\w+', target)
-    if not qwords: return
-    wanted = ' '.join(qwords)
-    n = len(qwords)
-    for i in range(len(words)-n+1):
-        window = words[i:i+n]
-        candidate = ' '.join(w.group() for w in window)
-        if min(len(candidate),len(wanted))*2 / (len(candidate)+len(wanted)) < threshold: continue
-        score = SequenceMatcher(None, wanted, candidate, autojunk=False).ratio()
-        if score >= threshold:
-            yield offsets[window[0].start()], offsets[window[-1].end()-1]+1, score
+    def __post_init__(self):
+        extensions = frozenset("." + item.strip().lower().lstrip(".") for item in self.file_types)
+        unsupported = extensions - (SUPPORTED | (IMAGE_TYPES if self.ocr else frozenset()))
+        if unsupported:
+            raise ValueError(f"Unsupported search types: {', '.join(sorted(unsupported))}")
+        if not 1 <= self.max_files <= MAX_FILES or not 1 <= self.max_results <= MAX_RESULTS:
+            raise ValueError(f"Limits must be within 1–{MAX_FILES} files and 1–{MAX_RESULTS} results")
+        object.__setattr__(self, "file_types", extensions)
 
 
 def archive_check(path: Path) -> None:
-    with ZipFile(path) as z:
-        if sum(x.file_size for x in z.infolist()) > MAX_EXPANDED:
-            raise ValueError('Expanded Office archive exceeds 250 MiB safety limit')
+    with ZipFile(path) as archive:
+        entries = archive.infolist()
+        if len(entries) > 20_000 or sum(entry.file_size for entry in entries) > MAX_EXPANDED:
+            raise ValueError("Office archive exceeds the entry or expanded-size limit")
 
 
-def units(path: Path, warn: Callable[[str], None]) -> Iterator[Unit]:
+def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda: False) -> Iterator[Unit]:
     ext = path.suffix.lower()
-    if ext == '.pdf':
+    if ext == ".pdf":
         from pypdf import PdfReader
-        with path.open('rb') as f:
-            reader = PdfReader(f)
-            if reader.is_encrypted:
-                if not reader.decrypt(''): raise ValueError('Password-protected PDF')
-            for i, page in enumerate(reader.pages, 1):
-                try: text = page.extract_text() or ''
+
+        with path.open("rb") as source:
+            reader = PdfReader(source)
+            if reader.is_encrypted and not reader.decrypt(""):
+                raise ValueError("Password-protected PDF")
+            if len(reader.pages) > MAX_PDF_PAGES:
+                warn(f"PDF exceeds the {MAX_PDF_PAGES}-page limit")
+                return
+            ocr_attempts = 0
+            skipped_ocr = False
+            for number, page in enumerate(reader.pages, 1):
+                if cancelled():
+                    raise Cancelled()
+                try:
+                    text = page.extract_text() or ""
                 except Exception as exc:
-                    warn(f'Page {i}: extraction failed ({type(exc).__name__})'); continue
-                if not text.strip(): warn(f'Page {i}: no extractable text; OCR may be required'); continue
-                yield Unit(text, f'Page {i}', i, True)
-    elif ext == '.docx':
+                    warn(f"Page {number}: extraction failed ({type(exc).__name__})")
+                    text = ""
+                method = "pdf-text"
+                if not text.strip() and ocr:
+                    if ocr_attempts >= MAX_OCR_PAGES:
+                        skipped_ocr = True
+                        continue
+                    ocr_attempts += 1
+                    try:
+                        text = read_text(path, ocr, cancelled, page=number)
+                        method = "ocr"
+                    except (OSError, ValueError) as exc:
+                        warn(f"Page {number}: {exc}")
+                        continue
+                if text.strip():
+                    yield Unit(text, f"Page {number}", number, True, method)
+                else:
+                    warn(f"Page {number}: no extractable text; OCR may be required")
+            if skipped_ocr:
+                warn(f"Skipped additional PDF OCR after {MAX_OCR_PAGES} pages")
+    elif ext == ".docx":
         from docx import Document
+
         archive_check(path)
         doc = Document(path)
-        for i,p in enumerate(doc.paragraphs,1):
-            yield Unit(p.text, f'Paragraph {i}')
-        for t,table in enumerate(doc.tables,1):
-            for r,row in enumerate(table.rows,1):
+        for number, paragraph in enumerate(doc.paragraphs, 1):
+            yield Unit(paragraph.text, f"Paragraph {number}", method="document")
+        for table_number, table in enumerate(doc.tables, 1):
+            for row_number, row in enumerate(table.rows, 1):
                 seen = set()
-                for c,cell in enumerate(row.cells,1):
-                    if cell._tc in seen: continue
+                for column, cell in enumerate(row.cells, 1):
+                    if cell._tc in seen:
+                        continue
                     seen.add(cell._tc)
-                    yield Unit(cell.text, f'Table {t}, row {r}, column {c}')
-    elif ext == '.xlsx':
+                    label = f"Table {table_number}, row {row_number}, column {column}"
+                    yield Unit(cell.text, label, method="document")
+    elif ext == ".xlsx":
         from openpyxl import load_workbook
+
         archive_check(path)
-        wb = load_workbook(path, read_only=True, data_only=False, keep_links=False)
+        workbook = load_workbook(path, read_only=True, data_only=False, keep_links=False)
         try:
-            for sheet in wb.worksheets:
+            for sheet in workbook.worksheets:
+                sheet.reset_dimensions()
                 for row in sheet.iter_rows():
+                    if cancelled():
+                        raise Cancelled()
                     for cell in row:
                         if cell.value is not None:
-                            yield Unit(str(cell.value), f'{sheet.title}!{cell.coordinate}')
-        finally: wb.close()
+                            yield Unit(str(cell.value), f"{sheet.title}!{cell.coordinate}", method="spreadsheet")
+        finally:
+            workbook.close()
+    elif ext in IMAGE_TYPES:
+        yield Unit(read_text(path, ocr, cancelled), "Image", lines=True, method="ocr")
     else:
-        raw = path.read_bytes()
-        if raw.startswith((b'\xff\xfe',b'\xfe\xff')): text = raw.decode('utf-16')
-        else: text = raw.decode('utf-8-sig')
-        if '\x00' in text: raise ValueError('Binary or unsupported text encoding')
-        yield Unit(text, '', lines=True)
+        with path.open("rb") as source:
+            raw = source.read(MAX_FILE + 1)
+        if len(raw) > MAX_FILE:
+            raise ValueError("File exceeds the 50 MiB read limit")
+        encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+        text = raw.decode(encoding)
+        if "\x00" in text:
+            raise ValueError("Binary or unsupported text encoding")
+        yield Unit(text, "", lines=True)
 
 
-def discover(root: Path, report: Report, cancelled: Callable[[],bool]) -> list[Path]:
-    import os
-    if root.is_symlink(): raise ValueError('Symbolic-link root is not supported')
+def is_link(path: Path) -> bool:
+    info = path.lstat()
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def discover(root: Path, report: Report, cancelled: Callable[[], bool], options=None) -> list[Path]:
+    options = options or SearchOptions()
+    supported = SUPPORTED | (IMAGE_TYPES if options.ocr else frozenset())
+
+    def include(path):
+        if path.suffix.lower() not in (options.file_types or supported):
+            return False
+        if options.filename_pattern and not fnmatch.fnmatchcase(
+                path.name.casefold(), options.filename_pattern.casefold()):
+            return False
+        try:
+            return not is_link(path) and path.is_file() and (
+                options.modified_after is None or path.stat().st_mtime >= options.modified_after
+            )
+        except OSError as exc:
+            report.issues.append(Issue(str(path), str(exc)))
+            return False
+
+    if not root.exists():
+        raise ValueError("Choose an existing file or folder")
+    if any(is_link(part) for part in (root, *root.parents)):
+        raise ValueError("Symbolic-link or junction roots are not supported")
     if root.is_file():
-        if root.suffix.lower() not in SUPPORTED: raise ValueError('Unsupported file type')
-        return [root]
-    if not root.is_dir(): raise ValueError('Choose an existing file or folder')
+        if root.suffix.lower() not in supported:
+            raise ValueError("Unsupported file type")
+        return [root] if include(root) else []
+    if not root.is_dir():
+        raise ValueError("Choose an existing file or folder")
+
+    def on_error(error):
+        report.issues.append(Issue(str(error.filename or root), str(error)))
+
     found = []
-    def onerror(err): report.issues.append(Issue(str(err.filename or root), str(err)))
-    for base, dirs, files in os.walk(root, followlinks=False, onerror=onerror):
-        if cancelled(): break
-        dirs[:] = sorted(d for d in dirs if not Path(base,d).is_symlink() and not getattr(Path(base,d), 'is_junction', lambda:False)())
-        for name in sorted(files):
-            p = Path(base,name)
-            if p.suffix.lower() in SUPPORTED and not p.is_symlink(): found.append(p)
+    for base, directories, names in os.walk(root, followlinks=False, onerror=on_error):
+        if cancelled():
+            break
+        safe_directories = []
+        for directory in sorted(directories):
+            try:
+                if not is_link(Path(base, directory)):
+                    safe_directories.append(directory)
+            except OSError as exc:
+                on_error(exc)
+        directories[:] = safe_directories
+        for name in sorted(names):
+            if cancelled():
+                return found
+            path = Path(base, name)
+            if include(path):
+                found.append(path)
+                if len(found) > options.max_files:
+                    return found
     return found
 
 
-def search(root: str | Path, query: str, mode: str = 'flexible', threshold: float = .85,
-           cancelled: Callable[[],bool] = lambda:False,
-           progress: Callable[[int,int,str],None] = lambda *_:None) -> Report:
-    if mode not in {'exact','normalized','flexible','fuzzy'}: raise ValueError('Invalid search mode')
-    if not query.strip() or len(query)>256 or not normalize(query,mode)[0]: raise ValueError('Enter a searchable phrase of 1–256 characters')
-    if mode == 'fuzzy' and not re.findall(r'\w+',normalize(query,mode)[0]): raise ValueError('Approximate mode requires words')
-    if not .7 <= threshold <= 1: raise ValueError('Threshold must be between .70 and 1')
+def _location(unit, line_starts, start, end):
+    if not unit.lines:
+        return unit.label
+    first = bisect_right(line_starts, start)
+    last = bisect_right(line_starts, end - 1)
+    lines = str(first) if first == last else f"{first}–{last}"
+    label = f"Line {lines}"
+    if not unit.page:
+        label += f", column {start - line_starts[first - 1] + 1}"
+    return f"{unit.label}, {label}" if unit.label else label
+
+
+def _extracted(path, warn, options, cancelled):
+    total = 0
+    for number, unit in enumerate(units(path, warn, ocr=options.ocr, cancelled=cancelled), 1):
+        if cancelled():
+            raise Cancelled()
+        if number > MAX_UNITS or total + len(unit.text) > MAX_TOTAL_TEXT:
+            warn("Extraction stopped at the per-file text or unit limit")
+            break
+        if len(unit.text) > MAX_UNIT:
+            warn(f"{unit.label or 'File'}: text exceeds 2 million character limit")
+            continue
+        total += len(unit.text)
+        yield unit
+
+
+def search(root: str | Path, query: str, mode: str = "flexible", threshold: float = .85,
+           cancelled: Callable[[], bool] = lambda: False,
+           progress: Callable[[int, int, str], None] = lambda *_: None,
+           *, options: SearchOptions | None = None) -> Report:
+    target = prepare(query, mode, threshold)
+    options = options or SearchOptions(max_files=MAX_FILES, max_results=MAX_RESULTS)
     report = Report()
-    files = discover(Path(root).expanduser().absolute(),report,cancelled)
+    files = discover(Path(root).expanduser().absolute(), report, cancelled, options)
+    stopped_discovery = len(files) > options.max_files
+    if stopped_discovery:
+        files = files[:options.max_files]
+        report.issues.append(Issue(str(root), f"Reached the {options.max_files}-file discovery limit"))
     report.files_found = len(files)
+    report_chars = 0
     for path in files:
-        if cancelled(): report.cancelled = True; break
+        if cancelled():
+            break
         report.files_attempted += 1
-        progress(report.files_attempted,len(files),str(path))
-        def warn(msg): report.issues.append(Issue(str(path),msg))
+        progress(report.files_attempted, len(files), str(path))
+
+        def warn(message):
+            report.issues.append(Issue(str(path), message))
+
         try:
-            if path.stat().st_size > MAX_FILE: warn('File exceeds 50 MiB safety limit'); continue
-            for unit in units(path,warn):
-                if cancelled(): report.cancelled = True; break
-                if len(unit.text)>MAX_UNIT: warn(f'{unit.label or "File"}: text exceeds 2 million character limit'); continue
-                for a,b,score in spans(unit.text,query,mode,threshold):
-                    if cancelled(): report.cancelled = True; break
-                    location = unit.label
-                    if unit.lines:
-                        first = unit.text.count('\n',0,a)+1
-                        last = unit.text.count('\n',0,b-1)+1
-                        line = f'Line {first}' + (f'–{last}' if last!=first else '')
-                        if not unit.page:
-                            col = a-unit.text.rfind('\n',0,a)
-                            line += f', column {col}'
-                        location = f'{location}, {line}' if location else line
-                    context = ' '.join(unit.text[max(0,a-80):min(len(unit.text),b+80)].split())
-                    report.hits.append(Hit(str(path),location,unit.text[a:b],context,score,unit.page))
-                    if len(report.hits)>=MAX_RESULTS: report.truncated = True; break
-                if report.truncated or report.cancelled: break
-        except Exception as exc: warn(f'{type(exc).__name__}: {exc}')
-        if report.truncated or report.cancelled: break
+            if is_link(path) or not path.is_file():
+                warn("File changed after discovery")
+                continue
+            if path.stat().st_size > MAX_FILE:
+                warn("File exceeds 50 MiB safety limit")
+                continue
+            for unit in _extracted(path, warn, options, cancelled):
+                line_starts = array("I", [0])
+                if unit.lines:
+                    line_starts.extend(match.end() for match in _NEWLINES.finditer(unit.text))
+                try:
+                    for start, end, score in matches(unit.text, target, mode, threshold, cancelled):
+                        if cancelled():
+                            raise Cancelled()
+                        preview_start, preview_end = max(0, start - 160), min(len(unit.text), end + 160)
+                        if end - start > MAX_MATCH_TEXT:
+                            warn("Match exceeded the 16,384-character reporting limit")
+                            continue
+                        report_chars += 3 * (end - start) + 480
+                        if report_chars > MAX_REPORT_CHARS:
+                            warn("Reached the report text limit")
+                            report.truncated = True
+                            break
+                        report.hits.append(Hit(
+                            str(path), _location(unit, line_starts, start, end), unit.text[start:end],
+                            " ".join(unit.text[max(0, start - 80):end + 80].split()), score,
+                            unit.page, start, end, unit.text[preview_start:preview_end], preview_start, unit.method,
+                        ))
+                        if len(report.hits) >= min(options.max_results, MAX_RESULTS):
+                            report.truncated = True
+                            break
+                except TimeoutError:
+                    warn(f"{unit.label or 'File'}: regular expression timed out")
+                if report.truncated:
+                    break
+        except Cancelled:
+            report.cancelled = True
+            break
+        except Exception as exc:
+            warn(f"{type(exc).__name__}: {exc}")
+        if report.truncated:
+            break
     report.cancelled = report.cancelled or cancelled()
+    report.truncated = report.truncated or stopped_discovery
     return report
 
 
 def export(report: Report, destination: str | Path) -> None:
     path = Path(destination)
-    # Exclusive creation avoids accidentally overwriting an original document.
-    if path.suffix.lower() == '.json':
-        with path.open('x',encoding='utf-8') as f: json.dump(asdict(report),f,ensure_ascii=False,indent=2)
-    elif path.suffix.lower() == '.csv':
-        def safe(x):
-            s = str(x)
-            return "'"+s if s.lstrip().startswith(('=','+','-','@')) or s.startswith(('\t','\r','\n')) else s
-        with path.open('x',encoding='utf-8-sig',newline='') as f:
-            w = csv.writer(f); w.writerow(['Path','Location','Matched text','Context','Similarity','Page'])
-            for h in report.hits: w.writerow([safe(h.path),safe(h.location),safe(h.matched),safe(h.context),h.score,h.page or ''])
-    else: raise ValueError('Choose .csv or .json')
+    if path.suffix.lower() == ".json":
+        with path.open("x", encoding="utf-8") as output:
+            json.dump(asdict(report), output, ensure_ascii=False, indent=2)
+    elif path.suffix.lower() == ".csv":
+        def safe(value):
+            text = str(value)
+            normalized = unicodedata.normalize("NFKC", text)
+            dangerous = normalized.lstrip().startswith(("=", "+", "-", "@")) or normalized.startswith(("\t", "\r", "\n"))
+            return "'" + text if dangerous else text
+
+        with path.open("x", encoding="utf-8-sig", newline="") as output:
+            writer = csv.writer(output)
+            writer.writerow(["Path", "Location", "Matched text", "Context", "Similarity", "Page",
+                             "Start", "End", "Extraction"])
+            for hit in report.hits:
+                writer.writerow([safe(hit.path), safe(hit.location), safe(hit.matched), safe(hit.context),
+                                 hit.score, hit.page or "", hit.start, hit.end, hit.method])
+    else:
+        raise ValueError("Choose .csv or .json")

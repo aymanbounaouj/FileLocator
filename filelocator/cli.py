@@ -1,22 +1,48 @@
 import argparse
-from .engine import search, export
+from datetime import datetime
+
+from . import __version__
+from .engine import MAX_FILES, MAX_RESULTS, SearchOptions, export, search
+from .matching import MODES
+from .ocr import OCR
 
 
-def main():
-    p = argparse.ArgumentParser(description='Search local document content')
-    p.add_argument('path'); p.add_argument('query')
-    p.add_argument('--mode', choices=['exact','normalized','flexible','fuzzy'], default='flexible')
-    p.add_argument('--threshold', type=float, default=.85)
-    p.add_argument('--output', help='New CSV or JSON report path')
-    a = p.parse_args()
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Search local document content")
+    parser.add_argument("--version", action="version", version=f"FileLocator {__version__}")
+    parser.add_argument("path")
+    parser.add_argument("query")
+    parser.add_argument("--mode", choices=MODES, default="flexible")
+    parser.add_argument("--threshold", type=float, default=.85, help="Fuzzy similarity from .70 to 1")
+    parser.add_argument("--type", action="append", default=[], help="File extension, repeat to include several")
+    parser.add_argument("--name", default="", help="Case-insensitive filename glob")
+    parser.add_argument("--modified-after", help="Earliest modification date (YYYY-MM-DD, local time)")
+    parser.add_argument("--max-files", type=int, default=MAX_FILES)
+    parser.add_argument("--max-results", type=int, default=MAX_RESULTS)
+    parser.add_argument("--ocr", action="store_true", help="Allow local OCR for scans and images")
+    parser.add_argument("--ocr-language", default="eng", help="Installed Tesseract languages, for example eng+fra")
+    parser.add_argument("--output", help="New CSV or JSON report path")
+    args = parser.parse_args(argv)
     try:
-        r = search(a.path,a.query,a.mode,a.threshold)
-        if a.output: export(r,a.output)
-    except (ValueError,OSError) as exc: p.exit(2,f'{exc}\n')
-    for h in r.hits: print(f'{h.path} | {h.location} | {h.context}')
-    for i in r.issues: print(f'WARNING: {i.path}: {i.message}')
-    print(f'{len(r.hits)} matches; {r.files_attempted}/{r.files_found} files attempted; {len(r.issues)} warnings; truncated={r.truncated}')
-    return 1 if r.issues or r.truncated or r.cancelled else 0
+        modified_after = datetime.fromisoformat(args.modified_after).timestamp() if args.modified_after else None
+        options = SearchOptions(
+            frozenset(args.type), args.name, modified_after, args.max_files, args.max_results,
+            OCR(args.ocr_language) if args.ocr else None,
+        )
+        report = search(args.path, args.query, args.mode, args.threshold, options=options)
+        if args.output:
+            export(report, args.output)
+    except (ValueError, OSError) as exc:
+        parser.exit(2, f"{exc}\n")
+
+    for hit in report.hits:
+        print(f"{hit.path} | {hit.location} | {hit.context}")
+    for issue in report.issues:
+        print(f"WARNING: {issue.path}: {issue.message}")
+    print(f"{len(report.hits)} matches; {report.files_attempted}/{report.files_found} files attempted; "
+          f"{len(report.issues)} warnings; truncated={report.truncated}")
+    return 1 if report.issues or report.truncated or report.cancelled else 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

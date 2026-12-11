@@ -9,9 +9,17 @@ description = "Local document content search with precise source locations"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["pypdf>=7.3.1,<8", "python-docx>=1.2,<2", "openpyxl>=3.1.5,<4", "defusedxml>=0.7.1,<1"]
+dependencies = [
+    "pypdf>=7.3.1,<8",
+    "python-docx>=1.2,<2",
+    "openpyxl>=3.1.5,<4",
+    "defusedxml>=0.7.1,<1",
+    "regex>=2026.9.29,<2027; python_version < '3.11'",
+    "regex>=2026.12.10,<2027; python_version >= '3.11'",
+]
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "reportlab>=4,<5"]
+ocr = ["Pillow>=12.3,<14"]
 [project.scripts]
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]
