@@ -36,12 +36,18 @@ def inventory(commit):
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     if head != commit or subprocess.check_output(["git", "status", "--porcelain"], text=True).strip():
         raise ValueError("Run the build from the clean requested commit")
-    tcl = tkinter.Tcl()
+    runtime = tkinter.Tk()
+    try:
+        runtime.withdraw()
+        tcl_version = runtime.tk.eval("info patchlevel")
+        tk_version = runtime.tk.getvar("tk_patchLevel")
+    finally:
+        runtime.destroy()
     components = [pypi_component(name) for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller")]
     components.extend([
         named_component("CPython", platform.python_version(), "Python-2.0"),
-        named_component("Tcl", tcl.eval("info patchlevel"), "TCL"),
-        named_component("Tk", tcl.eval("package require Tk"), "TCL"),
+        named_component("Tcl", tcl_version, "TCL"),
+        named_component("Tk", tk_version, "TCL"),
     ])
     if platform.system() == "Windows":
         components.append(named_component("NSIS (setup stub)", "3.13", "Zlib"))
@@ -64,6 +70,7 @@ if __name__ == "__main__":
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    sbom = inventory(args.commit)
     with args.output.open("x", encoding="utf-8") as output:
-        json.dump(inventory(args.commit), output, indent=2, ensure_ascii=False)
+        json.dump(sbom, output, indent=2, ensure_ascii=False)
         output.write("\n")
