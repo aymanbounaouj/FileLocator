@@ -28,6 +28,14 @@ def _stop(process, close_job):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
+        except PermissionError as denied:
+            # Darwin can deny a group signal while its leader is already exiting.
+            try:
+                process.wait(timeout=.1)
+            except subprocess.TimeoutExpired as still_running:
+                process.kill()
+                process.wait()
+                raise denied from still_running
     elif process.poll() is None:
         process.kill()
     process.wait()

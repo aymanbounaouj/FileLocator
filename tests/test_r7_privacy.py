@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -82,6 +83,25 @@ def test_parser_output_limit_cleans_application_scratch(tmp_path, monkeypatch):
         worker.extract(source, engine.SearchOptions(), lambda: False)
     assert list(tmp_path.iterdir()) == [source]
     assert source.read_bytes() == original
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process groups")
+@pytest.mark.parametrize("exited", [True, False])
+def test_denied_group_signal_during_parser_exit(monkeypatch, exited):
+    from filelocator import worker
+
+    signal_group = Mock(side_effect=PermissionError("group signal denied"))
+    monkeypatch.setattr(worker.os, "killpg", signal_group)
+    process = Mock(pid=42)
+    if exited:
+        worker._stop(process, None)
+        process.kill.assert_not_called()
+    else:
+        process.wait.side_effect = [subprocess.TimeoutExpired("synthetic", .1), 0]
+        with pytest.raises(PermissionError, match="group signal denied"):
+            worker._stop(process, None)
+        process.kill.assert_called_once_with()
+    signal_group.assert_called_once_with(42, worker.signal.SIGKILL)
 
 
 @pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="POSIX leaf no-follow flag")
