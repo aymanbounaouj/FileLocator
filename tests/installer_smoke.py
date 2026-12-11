@@ -73,12 +73,16 @@ def smoke(artifact, zip_path):
             assert (installed / "notices" / "NSIS-COPYING").is_file()
 
         def uninstall():
-            run([str(installed / "Uninstall.exe"), "/S"], check=True, timeout=70)
+            executable = installed / "Uninstall.exe"
+            run([str(executable), "/S"], check=True, timeout=70)
             deadline = time.monotonic() + 10
-            while (installed / "Uninstall.exe").exists() and time.monotonic() < deadline:
+            # NSIS hands off to a temporary process. File and registry removal finish separately.
+            while time.monotonic() < deadline:
+                if not executable.exists() and registry_value(KEY, "UninstallString") is None:
+                    break
                 time.sleep(.1)
             assert not (installed / "FileLocator.exe").exists()
-            assert not (installed / "Uninstall.exe").exists()
+            assert not executable.exists()
             assert registry_value(KEY, "UninstallString") is None
 
         try:
@@ -104,7 +108,7 @@ def smoke(artifact, zip_path):
             uninstall()
             assert raw == {path.name: path.read_bytes() for path in corpus.iterdir()}
         finally:
-            if registry_value(KEY, "InstallLocation") == str(installed):
+            if registry_value(KEY, "InstallLocation") == str(installed) and (installed / "Uninstall.exe").is_file():
                 uninstall()
     print("Installer PASS (nonempty path refusal, installation, search, lock protection, repair, uninstallation, reinstallation, data preservation)")
 
