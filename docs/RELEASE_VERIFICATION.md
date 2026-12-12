@@ -15,3 +15,5 @@ For a native build’s CycloneDX attestation, add `--predicate-type https://cycl
 On Windows, `(Get-Item -LiteralPath .\FileLocator.exe).VersionInfo` displays the product name, CompanyName, file and product versions, and legal copyright. Installed Apps displays Ayman Bounaouj in the Publisher field. These values are product metadata. Use Authenticode for publisher authentication.
 
 On Windows, `Get-AuthenticodeSignature -LiteralPath .\FileLocator.exe` reports Windows signing status. A checksum establishes byte integrity. A GitHub attestation establishes build provenance. Authenticode identifies a Windows publisher when it has a trusted valid signature. Review [code signing policy](CODE_SIGNING.md) for the current status.
+
+The macOS bundle uses `0.3.0` in its numeric version fields. Its `Contents/Info.plist` also carries `FileLocatorPackageVersion` (`0.3.0rc1`) and `FileLocatorReleaseStatus` (`Release Candidate 1`) alongside the display name and project copyright.

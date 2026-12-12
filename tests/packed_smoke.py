@@ -3,11 +3,13 @@ import argparse
 import json
 from pathlib import Path
 import platform
+import plistlib
 from subprocess import run
 import tarfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from filelocator.identity import COPYRIGHT, PRODUCT_DISPLAY, RELEASE_STATUS, RELEASE_VERSION, __version__
 from filelocator.launcher import SMOKE_FLAG
 from pdf_fixtures import write_pdf
 
@@ -49,6 +51,22 @@ def main():
                 archive.extractall(unpack, filter="data")
             expression = "*/FileLocator.app/Contents/MacOS/FileLocator" if system == "Darwin" else "*/FileLocator/FileLocator"
             binary, = unpack.glob(expression)
+            if system == "Darwin":
+                contents = binary.parents[1]
+                with (contents / "Info.plist").open("rb") as plist:
+                    observed = plistlib.load(plist)
+                expected = {
+                    "CFBundleDisplayName": PRODUCT_DISPLAY,
+                    "CFBundleShortVersionString": RELEASE_VERSION,
+                    "CFBundleVersion": RELEASE_VERSION,
+                    "NSHumanReadableCopyright": COPYRIGHT,
+                    "FileLocatorPackageVersion": __version__,
+                    "FileLocatorReleaseStatus": RELEASE_STATUS,
+                }
+                assert {key: observed.get(key) for key in expected} == expected, observed
+                icon = observed["CFBundleIconFile"]
+                assert icon != "icon-windowed.icns" and (contents / "Resources" / icon).is_file()
+                print(f"macOS bundle metadata: {json.dumps(expected, sort_keys=True)}")
         corpus = staging / "corpus"
         corpus.mkdir()
         generate(corpus, ocr=args.ocr)

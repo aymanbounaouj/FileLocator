@@ -13,8 +13,8 @@ import tkinter
 from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 from filelocator.identity import (
-    AUTHOR, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
-    RELEASE_CANDIDATE, RELEASE_STATUS, TAGLINE, WINDOWS_VERSION, __version__,
+    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
     windows_version_strings,
 )
 
@@ -143,6 +143,26 @@ def native_build_stem():
     return f"{PRODUCT_NAME}-{__version__}-{platform_tag}-{machine}"
 
 
+def macos_spec(options, work):
+    subprocess.run(
+        [sys.executable, "-m", "PyInstaller.utils.cliutils.makespec", *options], cwd=ROOT, check=True,
+    )
+    spec = work / f"{PRODUCT_NAME}.spec"
+    prefix, bundle, fields = spec.read_text(encoding="utf-8").rpartition("\napp = BUNDLE(\n")
+    if not bundle or not fields.endswith("\n)\n"):
+        raise ValueError("Expected a final macOS BUNDLE call in the generated PyInstaller spec")
+    plist = {
+        "CFBundleDisplayName": PRODUCT_DISPLAY,
+        "CFBundleShortVersionString": RELEASE_VERSION,
+        "CFBundleVersion": RELEASE_VERSION,
+        "NSHumanReadableCopyright": COPYRIGHT,
+        "FileLocatorPackageVersion": __version__,
+        "FileLocatorReleaseStatus": RELEASE_STATUS,
+    }
+    spec.write_text(f"{prefix}{bundle}{fields[:-2]}    info_plist={plist!r},\n)\n", encoding="utf-8")
+    return spec
+
+
 def build(output):
     system = platform.system()
     base = native_build_stem()
@@ -152,24 +172,27 @@ def build(output):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="filelocator-native-") as working:
         work = Path(working)
-        command = [
-            sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--noupx",
-            "--name", "FileLocator", "--distpath", str(work / "bundle"),
-            "--workpath", str(work / "work"), "--specpath", str(work),
-        ]
+        command = [sys.executable, "-m", "PyInstaller", "--noconfirm",
+                   "--distpath", str(work / "bundle"), "--workpath", str(work / "work")]
+        options = ["--onedir", "--noupx", "--name", PRODUCT_NAME, "--specpath", str(work)]
         if system in {"Windows", "Darwin"}:
-            command.append("--windowed")
+            options.append("--windowed")
         if system == "Linux":
-            command.extend(("--exclude-module", "readline"))
+            options.extend(("--exclude-module", "readline"))
         if system == "Windows":
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
-            command.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
-        command.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
+            options.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
+        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
         for name in included_distributions():
-            command.extend(("--copy-metadata", name))
-        command.extend(_bundled_drag_data())
-        command.append(str(ROOT / "scripts" / "native_entry.py"))
+            options.extend(("--copy-metadata", name))
+        options.extend(_bundled_drag_data())
+        if system == "Darwin":
+            options.extend(("--icon", str(ROOT / "filelocator/icon.png")))
+        options.append(str(ROOT / "scripts" / "native_entry.py"))
+        if system == "Darwin":
+            options = [str(macos_spec(options, work))]
+        command.extend(options)
         subprocess.run(command, cwd=ROOT, check=True)
         binary = work / "bundle" / ("FileLocator.app" if system == "Darwin" else "FileLocator")
         package = work / base

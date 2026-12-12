@@ -12,14 +12,14 @@ FILE_DESCRIPTION = f"{PRODUCT_NAME} Desktop Document Search"
 SETUP_DESCRIPTION = f"{FILE_DESCRIPTION} Setup"
 
 __version__ = "0.3.0rc1"
-_release, _, _candidate = __version__.partition("rc")
+RELEASE_VERSION, _, _candidate = __version__.partition("rc")
 RELEASE_CANDIDATE = int(_candidate) if _candidate else None
-DISPLAY_VERSION = ".".join(_release.split(".")[:2])
+DISPLAY_VERSION = ".".join(RELEASE_VERSION.split(".")[:2])
 PRODUCT_DISPLAY = f"{PRODUCT_NAME} {DISPLAY_VERSION}"
-GIT_TAG = f"v{_release}-rc.{RELEASE_CANDIDATE}" if RELEASE_CANDIDATE else f"v{_release}"
+GIT_TAG = f"v{RELEASE_VERSION}-rc.{RELEASE_CANDIDATE}" if RELEASE_CANDIDATE else f"v{RELEASE_VERSION}"
 RELEASE_STATUS = f"Release Candidate {RELEASE_CANDIDATE}" if RELEASE_CANDIDATE else "Official Release"
 RELEASE_TITLE = f"{PRODUCT_DISPLAY} — {RELEASE_STATUS}"
-WINDOWS_VERSION = (*map(int, _release.split(".")), RELEASE_CANDIDATE or 0)
+WINDOWS_VERSION = (*map(int, RELEASE_VERSION.split(".")), RELEASE_CANDIDATE or 0)
 EXECUTABLE_NAME = f"{PRODUCT_NAME}.exe"
 
 
