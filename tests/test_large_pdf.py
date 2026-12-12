@@ -79,6 +79,11 @@ with (area / "result.jsonl").open("ab", buffering=0) as out:
         out.write(b'["page", [1')
     elif scenario == "malformed":
         send("page", [9, 2])
+    elif scenario == "out_of_bounds":
+        send("page", [1, 2])
+        send("page", [2, 2])
+        send("unit", {"text": "061427", "label": "Page 3", "page": 3,
+                      "lines": True, "method": "pdf-text"})
     elif scenario == "missing":
         send("done", None)
     elif scenario == "exit_after_done":
@@ -97,6 +102,7 @@ with (area / "result.jsonl").open("ab", buffering=0) as out:
     [
         ("idle", "time limit"), ("hard", "time limit"), ("crash", "complete result"),
         ("interrupted", "complete result"), ("malformed", "page progress"),
+        ("out_of_bounds", "page location"),
         ("missing", "page coverage"), ("exit_after_done", "complete result"),
         ("output", "output limit"), ("memory", "MemoryError"), ("cancel", None),
     ],

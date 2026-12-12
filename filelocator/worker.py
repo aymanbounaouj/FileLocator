@@ -66,7 +66,7 @@ def _unit_is_valid(payload):
             and payload["method"] in {"pdf-text", "ocr", "document", "spreadsheet", "text"})
 
 
-def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page):
+def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, *, pdf):
     last_progress = monotonic()
     last_page = -1
     last_unit_page = 0
@@ -102,10 +102,14 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
         last_progress = monotonic()
         if kind == "unit" and _unit_is_valid(payload):
             page = payload["page"]
-            if page is not None:
-                if total_pages is None or page != last_page + 1 or page <= last_unit_page:
+            if pdf:
+                if (page is None or total_pages is None or not last_unit_page < page <= total_pages
+                        or page != last_page + 1 or not payload["lines"]
+                        or payload["method"] not in {"pdf-text", "ocr"}):
                     raise ValueError("Malformed document parser page location")
                 last_unit_page = page
+            elif page is not None:
+                raise ValueError("Unexpected PDF page location")
             yield payload
         elif kind in ("warning", "error") and isinstance(payload, str) and 0 < len(payload) <= MAX_MESSAGE:
             if kind == "error":
@@ -115,7 +119,7 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
         elif kind == "ocr" and payload is None:
             if on_ocr is not None:
                 on_ocr()
-        elif kind == "page" and type(payload) is list and len(payload) == 2:
+        elif kind == "page" and pdf and type(payload) is list and len(payload) == 2:
             from .engine import MAX_PDF_PAGES
 
             page, total = payload
@@ -126,7 +130,7 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
             if on_page is not None:
                 on_page(page, total)
         elif kind == "done" and payload is None:
-            if total_pages is not None and last_page != total_pages and not warned:
+            if pdf and not warned and (total_pages is None or last_page != total_pages):
                 raise ValueError("Document parser reported incomplete page coverage")
             complete = True
         else:
@@ -137,8 +141,9 @@ def iter_extract(path, options, cancelled, warn, *, timeout=None, on_ocr=None, o
     if cancelled():
         raise Cancelled()
     idle_timeout = OCR_TIMEOUT if options.ocr else PARSER_TIMEOUT
+    pdf = path.suffix.lower() == ".pdf"
     if timeout is None:
-        timeout = PDF_WALL_TIMEOUT if path.suffix.lower() == ".pdf" else idle_timeout
+        timeout = PDF_WALL_TIMEOUT if pdf else idle_timeout
     arguments = [sys.executable, WORKER_FLAG] if getattr(sys, "frozen", False) else [
         sys.executable, "-I", "-m", "filelocator.worker",
     ]
@@ -169,7 +174,7 @@ def iter_extract(path, options, cancelled, warn, *, timeout=None, on_ocr=None, o
                 close_job = attach_job(int(worker_pid.read_text(encoding="ascii")), MEMORY_CAP)
             (directory / "ready").touch(exist_ok=False)
             with result.open("rb") as stream:
-                yield from _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page)
+                yield from _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, pdf=pdf)
         finally:
             _stop(process, close_job)
 
