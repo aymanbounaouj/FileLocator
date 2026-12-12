@@ -29,7 +29,8 @@ def _desktop_smoke(folder, output, *, ocr=False):
             return
         data = {"matches": len(app.report.hits), "methods": sorted(h.method for h in app.report.hits),
                 "warnings": len(app.report.issues), "highlighting": False, "drag_and_drop": bool(drop_type),
-                "busy": app.busy, "backend": "tk"}
+                "busy": app.busy, "backend": "tk",
+                "pages": sorted(hit.page for hit in app.report.hits if hit.page is not None)}
         if app.tree.exists("0"):
             app.tree.selection_set("0")
             app.details()
@@ -79,7 +80,8 @@ def _qt_smoke(folder, output, *, ocr=False):
         bidi = line.isValid() and line.cursorToX(1)[0] > line.cursorToX(8)[0] > line.cursorToX(16)[0]
         data = {"matches": len(window.report.hits), "methods": sorted(hit.method for hit in window.report.hits),
                 "warnings": len(window.report.issues), "highlighting": highlighted, "drag_and_drop": True,
-                "busy": window.busy, "backend": "qt", "bidi": bidi}
+                "busy": window.busy, "backend": "qt", "bidi": bidi,
+                "pages": sorted(hit.page for hit in window.report.hits if hit.page is not None)}
         try:
             with Path(output).open("x", encoding="utf-8") as receipt:
                 json.dump(data, receipt)

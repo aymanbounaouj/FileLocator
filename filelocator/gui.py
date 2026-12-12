@@ -328,9 +328,14 @@ class App:
         try:
             for _ in range(150):
                 kind, data = self.q.get_nowait()
-                if kind in ("progress", "ocr_progress"):
+                if kind == "first_match":
+                    if not self.cancel.is_set():
+                        self.report = Report(hits=[data])
+                        self.render_results()
+                    continue
+                if kind in ("progress", "ocr_progress", "pdf_progress"):
                     i, n, name = data
-                    self.bar.configure(maximum=max(n, 1), value=i - 1)
+                    self.bar.configure(maximum=max(n, 1), value=i if kind == "pdf_progress" else i - 1)
                     if not self.cancel.is_set():
                         self.set_status(kind, i=i, n=n, name=name)
                 else:

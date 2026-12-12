@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from array import array
 from bisect import bisect_right
+from contextlib import ExitStack, closing
 import csv
 import fnmatch
 import json
@@ -33,6 +34,7 @@ MAX_RESULTS = 10_000
 MAX_FILES = 20_000
 MAX_UNIT = 2_000_000
 MAX_PDF_PAGES = 5_000
+PDFIUM_MIN_PAGES = 100
 MAX_UNITS = 50_000
 MAX_TOTAL_TEXT = 10_000_000
 MAX_MATCH_TEXT = 16_384
@@ -115,26 +117,49 @@ def archive_check(path: Path) -> None:
             raise ValueError("Office archive exceeds the entry or expanded-size limit")
 
 
+def _pdf_text_reader(source, cleanup):
+    """Select the native text extractor once for the document."""
+    from pypdf import PdfReader
+
+    reader = PdfReader(source)
+    if reader.is_encrypted and not reader.decrypt(""):
+        raise ValueError("Password-protected PDF")
+    pages = len(reader.pages)
+    if not PDFIUM_MIN_PAGES <= pages <= MAX_PDF_PAGES:
+        return pages, lambda index: reader.pages[index].extract_text()
+
+    from pypdfium2 import PdfDocument
+
+    source.seek(0)
+    document = cleanup.enter_context(PdfDocument(source))
+    if len(document) != pages:
+        raise ValueError("PDF parsers disagree about the physical page count")
+
+    def text_at(index):
+        with closing(document[index]) as page, closing(page.get_textpage()) as text:
+            return text.get_text_bounded()
+
+    return pages, text_at
+
+
 def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda: False,
-          on_ocr=lambda: None) -> Iterator[Unit]:
+          on_ocr=lambda: None, on_page=lambda *_: None) -> Iterator[Unit]:
     ext = path.suffix.lower()
     if ext == ".pdf":
-        from pypdf import PdfReader
-
-        with open_regular(path) as source:
-            reader = PdfReader(source)
-            if reader.is_encrypted and not reader.decrypt(""):
-                raise ValueError("Password-protected PDF")
-            if len(reader.pages) > MAX_PDF_PAGES:
+        with ExitStack() as cleanup:
+            source = cleanup.enter_context(open_regular(path))
+            total_pages, text_at = _pdf_text_reader(source, cleanup)
+            if total_pages > MAX_PDF_PAGES:
                 warn(f"PDF exceeds the {MAX_PDF_PAGES}-page limit")
                 return
             ocr_attempts = 0
             skipped_ocr = False
-            for number, page in enumerate(reader.pages, 1):
+            for number in range(1, total_pages + 1):
                 if cancelled():
                     raise Cancelled()
+                on_page(number - 1, total_pages)
                 try:
-                    text = page.extract_text() or ""
+                    text = text_at(number - 1) or ""
                 except Exception as exc:
                     warn(f"Page {number}: extraction failed ({type(exc).__name__})")
                     text = ""
@@ -157,6 +182,7 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
                     warn(f"Page {number}: OCR found no readable text")
                 else:
                     warn(f"Page {number}: no extractable text; OCR may be required")
+            on_page(total_pages, total_pages)
             if skipped_ocr:
                 warn(f"Skipped additional PDF OCR after {MAX_OCR_PAGES} pages")
     elif ext == ".docx":
@@ -300,42 +326,42 @@ def _location(unit, line_starts, start, end):
     return f"{unit.label}, {label}" if unit.label else label
 
 
-def _extracted(path, warn, options, cancelled, on_ocr=lambda: None):
+def _extracted(path, warn, options, cancelled, on_ocr=lambda: None, on_page=lambda *_: None):
     total = 0
-    for number, unit in enumerate(units(path, warn, ocr=options.ocr, cancelled=cancelled, on_ocr=on_ocr), 1):
-        if cancelled():
-            raise Cancelled()
-        if number > MAX_UNITS or total + len(unit.text) > MAX_TOTAL_TEXT:
-            warn("Extraction stopped at the per-file text or unit limit")
-            break
-        if len(unit.text) > MAX_UNIT:
-            warn(f"{unit.label or 'File'}: text exceeds 2 million character limit")
-            continue
-        total += len(unit.text)
-        yield unit
+    with closing(units(path, warn, ocr=options.ocr, cancelled=cancelled, on_ocr=on_ocr, on_page=on_page)) as extracted:
+        for number, unit in enumerate(extracted, 1):
+            if cancelled():
+                raise Cancelled()
+            if number > MAX_UNITS or total + len(unit.text) > MAX_TOTAL_TEXT:
+                warn("Extraction stopped at the per-file text or unit limit")
+                break
+            if len(unit.text) > MAX_UNIT:
+                warn(f"{unit.label or 'File'}: text exceeds 2 million character limit")
+                continue
+            total += len(unit.text)
+            yield unit
 
 
 @lru_cache(maxsize=1)
 def _extraction_signature():
-    packages = ("pypdf", "python-docx", "openpyxl", "lxml", "defusedxml")
-    return "2:" + ":".join(version(name) for name in packages)
+    packages = ("pypdf", "pypdfium2", "python-docx", "openpyxl", "lxml", "defusedxml")
+    return "3:" + ":".join(version(name) for name in packages)
 
 
-def _source_units(path, warn, options, cancelled, on_ocr=None):
+def _source_units(path, warn, options, cancelled, on_ocr=None, on_page=None):
     if path.suffix.lower() in {".pdf", ".docx", ".xlsx"} | IMAGE_TYPES:
-        from .worker import extract
-        records, warnings = extract(path, options, cancelled, on_ocr=on_ocr)
-        for message in warnings:
-            warn(message)
-        for record in records:
-            yield Unit(**record)
+        from .worker import iter_extract
+
+        with closing(iter_extract(path, options, cancelled, warn, on_ocr=on_ocr, on_page=on_page)) as records:
+            for record in records:
+                yield Unit(**record)
     else:
         yield from _extracted(path, warn, options, cancelled)
 
 
-def _cached_units(path, warn, options, cancelled, cache, report, on_ocr):
+def _cached_units(path, warn, options, cancelled, cache, report, on_ocr, on_page):
     if cache is None:
-        yield from _source_units(path, warn, options, cancelled, on_ocr)
+        yield from _source_units(path, warn, options, cancelled, on_ocr, on_page)
         return
     digest = None
     touched = False
@@ -343,13 +369,23 @@ def _cached_units(path, warn, options, cancelled, cache, report, on_ocr):
         digest = fingerprint(path, cancelled, MAX_FILE)
         records = cache.get(path, _extraction_signature(), digest)
         if records is not None:
-            cached = [Unit(**record) for record in records]
-            if any(not isinstance(unit.text, str) or not isinstance(unit.label, str) for unit in cached):
+            from .worker import _unit_is_valid
+
+            if (not isinstance(records, list) or len(records) > MAX_UNITS
+                    or not all(_unit_is_valid(record) for record in records)
+                    or sum(len(record["text"]) for record in records) > MAX_TOTAL_TEXT):
                 raise ValueError("Invalid cached extraction")
+            if path.suffix.lower() == ".pdf" and any(
+                record["page"] != page or record["label"] != f"Page {page}"
+                or not record["lines"] or record["method"] != "pdf-text"
+                for page, record in enumerate(records, 1)
+            ):
+                raise ValueError("Invalid cached PDF page coverage")
+            cached = [Unit(**record) for record in records]
             report.cache_hits += 1
             yield from cached
             return
-    except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError) as exc:
         warn(f"Cache unavailable for this file ({type(exc).__name__}); scanning source")
         digest = None
     report.cache_misses += 1
@@ -360,10 +396,11 @@ def _cached_units(path, warn, options, cancelled, cache, report, on_ocr):
         warn(message)
 
     records = []
-    for unit in _source_units(path, extraction_warning, options, cancelled):
-        if digest:
-            records.append(asdict(unit))
-        yield unit
+    with closing(_source_units(path, extraction_warning, options, cancelled, on_ocr, on_page)) as extracted:
+        for unit in extracted:
+            if digest:
+                records.append(asdict(unit))
+            yield unit
     if digest and not touched and not cancelled():
         try:
             if fingerprint(path, cancelled, MAX_FILE) == digest:
@@ -375,7 +412,10 @@ def _cached_units(path, warn, options, cancelled, cache, report, on_ocr):
 def search(root: str | Path, query: str, mode: str = "flexible", threshold: float = .85,
            cancelled: Callable[[], bool] = lambda: False,
            progress: Callable[[int, int, str], None] = lambda *_: None,
-           *, options: SearchOptions | None = None, ocr_progress: Callable[[int, int, str], None] | None = None) -> Report:
+           *, options: SearchOptions | None = None,
+           ocr_progress: Callable[[int, int, str], None] | None = None,
+           page_progress: Callable[[int, int, str], None] | None = None,
+           first_match: Callable[[Hit], None] | None = None) -> Report:
     try:
         target = prepare(query, mode, threshold)
     except ValueError as exc:
@@ -393,13 +433,15 @@ def search(root: str | Path, query: str, mode: str = "flexible", threshold: floa
         except (OSError, sqlite3.Error, ValueError) as exc:
             report.issues.append(Issue(str(root), f"Cache unavailable ({type(exc).__name__}); scanning source"))
     try:
-        return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report, ocr_progress)
+        return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report,
+                             ocr_progress, page_progress, first_match)
     finally:
         if cache is not None:
             cache.close()
 
 
-def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report, ocr_progress):
+def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report,
+                  ocr_progress, page_progress, first_match):
     stopped_discovery = len(files) > options.max_files
     if stopped_discovery:
         files = files[:options.max_files]
@@ -418,6 +460,9 @@ def _search_files(root, files, target, mode, threshold, cancelled, progress, opt
         def ocr_started():
             ocr_progress(report.files_attempted, len(files), str(path))
 
+        def pdf_page(count, total):
+            page_progress(count, total, str(path))
+
         try:
             if is_link(path) or not path.is_file():
                 warn("File changed after discovery")
@@ -425,35 +470,41 @@ def _search_files(root, files, target, mode, threshold, cancelled, progress, opt
             if path.stat().st_size > MAX_FILE:
                 warn("File exceeds 50 MiB safety limit")
                 continue
-            for unit in _cached_units(path, warn, options, cancelled, cache, report, ocr_started if ocr_progress else None):
-                line_starts = array("I", [0])
-                if unit.lines:
-                    line_starts.extend(match.end() for match in _NEWLINES.finditer(unit.text))
-                try:
-                    for start, end, score in matches(unit.text, target, mode, threshold, cancelled):
-                        if cancelled():
-                            raise Cancelled()
-                        preview_start, preview_end = max(0, start - 160), min(len(unit.text), end + 160)
-                        if end - start > MAX_MATCH_TEXT:
-                            warn("Match exceeded the 16,384-character reporting limit")
-                            continue
-                        report_chars += 3 * (end - start) + 480
-                        if report_chars > MAX_REPORT_CHARS:
-                            warn("Reached the report text limit")
-                            report.truncated = True
-                            break
-                        report.hits.append(Hit(
-                            str(path), _location(unit, line_starts, start, end), unit.text[start:end],
-                            " ".join(unit.text[max(0, start - 80):end + 80].split()), score,
-                            unit.page, start, end, unit.text[preview_start:preview_end], preview_start, unit.method,
-                        ))
-                        if len(report.hits) >= min(options.max_results, MAX_RESULTS):
-                            report.truncated = True
-                            break
-                except TimeoutError:
-                    warn(f"{unit.label or 'File'}: regular expression timed out")
-                if report.truncated:
-                    break
+            units_for_file = _cached_units(path, warn, options, cancelled, cache, report,
+                                           ocr_started if ocr_progress else None,
+                                           pdf_page if page_progress else None)
+            with closing(units_for_file):
+                for unit in units_for_file:
+                    line_starts = array("I", [0])
+                    if unit.lines:
+                        line_starts.extend(match.end() for match in _NEWLINES.finditer(unit.text))
+                    try:
+                        for start, end, score in matches(unit.text, target, mode, threshold, cancelled):
+                            if cancelled():
+                                raise Cancelled()
+                            preview_start, preview_end = max(0, start - 160), min(len(unit.text), end + 160)
+                            if end - start > MAX_MATCH_TEXT:
+                                warn("Match exceeded the 16,384-character reporting limit")
+                                continue
+                            report_chars += 3 * (end - start) + 480
+                            if report_chars > MAX_REPORT_CHARS:
+                                warn("Reached the report text limit")
+                                report.truncated = True
+                                break
+                            report.hits.append(Hit(
+                                str(path), _location(unit, line_starts, start, end), unit.text[start:end],
+                                " ".join(unit.text[max(0, start - 80):end + 80].split()), score,
+                                unit.page, start, end, unit.text[preview_start:preview_end], preview_start, unit.method,
+                            ))
+                            if first_match and len(report.hits) == 1:
+                                first_match(report.hits[0])
+                            if len(report.hits) >= min(options.max_results, MAX_RESULTS):
+                                report.truncated = True
+                                break
+                    except TimeoutError:
+                        warn(f"{unit.label or 'File'}: regular expression timed out")
+                    if report.truncated:
+                        break
         except Cancelled:
             report.cancelled = True
             break

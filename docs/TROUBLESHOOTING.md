@@ -3,7 +3,7 @@
 | What you see | What to try |
 | --- | --- |
 | No matches found | If the search completed, check spelling, try Flexible mode, or broaden the selected filters. If a warning is shown, check the affected files before drawing a conclusion. |
-| Incomplete search | Open Warnings. Try readable copies, a smaller selection or a simpler query. |
+| Incomplete search | Open Warnings to identify missed coverage. Any displayed matches were confirmed, and other matches may have been missed. Try a readable copy or a smaller selection. |
 | Scanned page or unavailable recognition | Use the OCR diagnostics to confirm tools and language data. |
 | Invalid regex or a timeout | Simplify the expression or use Exact or Flexible search. |
 | Cache unavailable | Continue searching directly. Settings shows the cache state and size. |

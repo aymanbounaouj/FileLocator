@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
 
-from packed_smoke import generate
+from packed_smoke import generate, generate_large_pdf
+from filelocator.cache import ExtractionCache, default_cache_path, fingerprint
 from filelocator.identity import (
     AUTHOR, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PROJECT_URL, RELEASE_STATUS,
     SETUP_DESCRIPTION, WINDOWS_VERSION, __version__, windows_version_strings,
@@ -20,6 +21,7 @@ from filelocator.launcher import SMOKE_FLAG
 
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 SETTINGS = r"Software\FileLocator"
+RC1_INSTALLER_SHA256 = "5a3b1b3521b5f6eb7cd90e714b803dcd2c81bfb1c7545aa39583b1bbd8d9be2c"
 
 
 def registry_value(key, name):
@@ -32,14 +34,17 @@ def registry_value(key, name):
         return None
 
 
-def verify_app(installed, corpus, receipt):
+def verify_app(installed, corpus, receipt, *, large=False):
     env = dict(os.environ)
     env["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
     for key in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV"):
         env.pop(key, None)
     run([str(installed), SMOKE_FLAG, str(corpus), str(receipt)], cwd=corpus, env=env, timeout=55, check=True)
     result = json.loads(receipt.read_text(encoding="utf-8"))
-    assert result["matches"] == 2 and result["methods"] == ["pdf-text", "text"], result
+    methods = ["pdf-text", "pdf-text", "text"] if large else ["pdf-text", "text"]
+    assert result["matches"] == len(methods) and result["methods"] == methods, result
+    if large:
+        assert result["pages"] == [1, 178], result
     assert result["highlighting"] and not result["warnings"] and not result["busy"], result
 
 
@@ -72,11 +77,13 @@ def verify_version_resource(path, description):
     print(f"Windows version resource {path.name}: {json.dumps({**observed, 'Publisher': strings['Publisher']})}")
 
 
-def smoke(artifact, zip_path):
+def smoke(artifact, zip_path, upgrade_from=None):
     if registry_value(SETTINGS, "InstallLocation") or registry_value(KEY, "UninstallString"):
         raise RuntimeError("Use an account with no existing FileLocator installer registration")
     assert artifact.name == f"{zip_path.stem}-setup.exe"
     verify_version_resource(artifact, SETUP_DESCRIPTION)
+    if upgrade_from and sha256(upgrade_from.read_bytes()).hexdigest() != RC1_INSTALLER_SHA256:
+        raise ValueError("Expected the published RC1 Windows installer SHA-256")
     with TemporaryDirectory(prefix="FileLocator-setup-smoke-") as folder:
         area = Path(folder)
         installed = area / "Release candidate مثال"
@@ -84,9 +91,9 @@ def smoke(artifact, zip_path):
         blocked_dir.mkdir()
         blocked = blocked_dir / "owner.txt"
         blocked.write_bytes(b"synthetic preservation check")
-        def run_setup(destination, *, check=False):
+        def run_setup(destination, *, check=False, package=artifact):
             # NSIS takes an unquoted /D last, including spaces in the path.
-            return run(f'"{artifact}" /S /D={destination}', executable=str(artifact), check=check, timeout=70)
+            return run(f'"{package}" /S /D={destination}', executable=str(package), check=check, timeout=70)
 
         rejected = run_setup(blocked_dir)
         assert rejected.returncode == 2, rejected.returncode
@@ -103,6 +110,7 @@ def smoke(artifact, zip_path):
         def install():
             run_setup(installed, check=True)
             assert registry_value(KEY, "InstallLocation") == str(installed)
+            assert registry_value(SETTINGS, "InstallLocation") == str(installed)
             registration = {field: registry_value(KEY, field)
                             for field in ("DisplayName", "DisplayVersion", "Publisher", "URLInfoAbout")}
             assert registration == {
@@ -152,6 +160,47 @@ def smoke(artifact, zip_path):
             verify_app(installed / "FileLocator.exe", corpus, area / "reinstalled.json")
             uninstall()
             assert raw == {path.name: path.read_bytes() for path in corpus.iterdir()}
+            if upgrade_from:
+                run_setup(installed, check=True, package=upgrade_from)
+                assert registry_value(KEY, "DisplayVersion") == "0.3.0rc1"
+                assert registry_value(SETTINGS, "InstallLocation") == str(installed)
+                verify_app(installed / EXECUTABLE_NAME, corpus, area / "published-rc1.json")
+
+                # Use the product's per-user cache layout under a test-owned local data directory.
+                previous_appdata = os.environ.get("LOCALAPPDATA")
+                os.environ["LOCALAPPDATA"] = str(area / "LocalAppData")
+                try:
+                    cache_path = default_cache_path()
+                    cache_path.parent.mkdir(parents=True)
+                    preferences = cache_path.parent / "synthetic-preferences.json"
+                    preferences.write_text('{"test_preference":"retain"}', encoding="utf-8")
+                    cache = ExtractionCache(cache_path)
+                    try:
+                        source = corpus / "line.txt"
+                        cache.put(source, "2:7.3.1:1.2.0:3.1.5:6.2.1:0.7.1",
+                                  fingerprint(source, lambda: False, 1024),
+                                  [{"text": "synthetic retained cache", "page": None, "label": "",
+                                    "lines": True, "method": "text"}])
+                    finally:
+                        cache.close()
+                    user_data = {item: item.read_bytes() for item in (preferences, cache_path)}
+                    keep = installed / "Synthetic document.txt"
+                    keep.write_bytes(b"preserve during upgrade and uninstall")
+                    generate_large_pdf(corpus)
+                    originals = {path: path.read_bytes() for path in corpus.iterdir()}
+                    install()
+                    verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
+                    verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-rc2.json", large=True)
+                    assert all(path.read_bytes() == content for path, content in user_data.items())
+                    uninstall()
+                    assert keep.read_bytes() == b"preserve during upgrade and uninstall"
+                    assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
+                    print("Upgrade PASS: verified public RC1 setup to RC2, PDFium page 178, settings and byte preservation")
+                finally:
+                    if previous_appdata is None:
+                        os.environ.pop("LOCALAPPDATA", None)
+                    else:
+                        os.environ["LOCALAPPDATA"] = previous_appdata
         finally:
             if registry_value(KEY, "InstallLocation") == str(installed) and (installed / "Uninstall.exe").is_file():
                 uninstall()
@@ -164,5 +213,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installer", type=Path)
     parser.add_argument("portable", type=Path)
+    parser.add_argument("--upgrade-from", type=Path, help="Verified public RC1 installer")
     args = parser.parse_args()
-    smoke(args.installer.resolve(strict=True), args.portable.resolve(strict=True))
+    previous = args.upgrade_from.resolve(strict=True) if args.upgrade_from else None
+    smoke(args.installer.resolve(strict=True), args.portable.resolve(strict=True), previous)

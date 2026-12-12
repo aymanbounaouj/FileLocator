@@ -43,9 +43,17 @@ def search_task(events, cancel, path, query, mode, threshold, options, search_ba
     def ocr_progress(count, total, filename):
         events.put(("ocr_progress", (count, total, Path(filename).name)))
 
+    def page_progress(count, total, filename):
+        nonlocal last
+        now = monotonic()
+        if count in (0, total) or now - last >= .08:
+            events.put(("pdf_progress", (count, total, Path(filename).name)))
+            last = now
+
     try:
         report = search_backend(path, query, mode, threshold, cancel.is_set, progress, options=options,
-                                ocr_progress=ocr_progress)
+                                ocr_progress=ocr_progress, page_progress=page_progress,
+                                first_match=lambda hit: events.put(("first_match", hit)))
         events.put(("done", report))
     except SearchInputError as exc:
         events.put(("error", exc.state))

@@ -1,6 +1,6 @@
 # FileLocator 0.3
 
-*Release Candidate 1*
+*Release Candidate 2 source candidate*
 
 **Private. Precise. Local.**
 
@@ -9,6 +9,8 @@ FileLocator finds words and phrases inside documents on your computer. Use it to
 [![Tests](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml)
 
 ## Download
+
+This source branch prepares Release Candidate 2. The published downloads below are Release Candidate 1.
 
 For FileLocator 0.3 Release Candidate 1, download the **Windows x64 installer**. The portable ZIP is the alternative if you prefer to run it from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Download Windows installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64-setup.exe) · [Download portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64.zip) · [Other platforms and verification](docs/DOWNLOAD.md)
 

@@ -20,7 +20,7 @@ from filelocator.identity import (
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLED_DISTRIBUTIONS = (
-    "pypdf", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
+    "pypdf", "pypdfium2", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
     "typing-extensions", "Pillow", "tkinterdnd2",
 )
 QT_DISTRIBUTIONS = ("PySide6-Essentials", "shiboken6")
@@ -183,7 +183,9 @@ def build(output):
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
             options.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
-        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
+        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator",
+                        "--collect-binaries", "pypdfium2_raw",
+                        "--collect-data", "pypdfium2_raw", "--collect-data", "pypdfium2"))
         for name in included_distributions():
             options.extend(("--copy-metadata", name))
         options.extend(_bundled_drag_data())
