@@ -2,11 +2,11 @@
 
 ## FileLocator 0.3 — Release Candidate 2
 
-Proposed maintenance prerelease. Git tag `v0.3.0-rc.2`, Python distribution `0.3.0rc2`.
+Maintenance prerelease. Git tag `v0.3.0-rc.2`, Python distribution `0.3.0rc2`.
 
 Large native-text PDFs use PDFium in the isolated parser. FileLocator shows page progress and opens the first confirmed preview while the rest of the document is searched. Timeout, parser failure and cancellation preserve confirmed matches and identify incomplete coverage. Exact mode still matches the extracted text literally. PDF locations are physical pages and extracted-text lines, and the extracted reading order can differ between PDF backends.
 
-PDFium is included in the native packages. OCR remains optional and uses independently installed tools. The Windows installer and portable executable are unsigned, so SmartScreen may show a warning. RC1 is the current public download.
+PDFium is included in the native packages. OCR remains optional and uses independently installed tools. The Windows installer and portable executable are unsigned, so SmartScreen may show a warning. [RC2 downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.2) · [Verified release source](https://github.com/aymanbounaouj/FileLocator/tree/98343bc79dba7f37a70bd5ce2042d9c3167aa323) · [Upgrade from RC1](INSTALLATION.md#upgrade-from-rc1)
 
 ## FileLocator 0.3 — Release Candidate 1
 

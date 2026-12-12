@@ -1,6 +1,6 @@
 # FileLocator 0.3
 
-*Release Candidate 2 source candidate*
+*Release Candidate 2*
 
 **Private. Precise. Local.**
 
@@ -10,9 +10,9 @@ FileLocator finds words and phrases inside documents on your computer. Use it to
 
 ## Download
 
-This source branch prepares Release Candidate 2. The published downloads below are Release Candidate 1.
+For FileLocator 0.3 Release Candidate 2, download the **Windows x64 installer**. The portable ZIP is the alternative if you prefer to run it from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Download Windows installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe) · [Download portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip) · [Other platforms and verification](docs/DOWNLOAD.md)
 
-For FileLocator 0.3 Release Candidate 1, download the **Windows x64 installer**. The portable ZIP is the alternative if you prefer to run it from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Download Windows installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64-setup.exe) · [Download portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64.zip) · [Other platforms and verification](docs/DOWNLOAD.md)
+Already using RC1? [Upgrade to RC2](docs/INSTALLATION.md#upgrade-from-rc1). The [RC1 release and its original downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.1) remain available.
 
 The screenshots below show the dashboard design. [Desktop design notes](docs/R7_1_DESIGN.md) · [Qt and Unicode rendering](docs/R7_2_BIDI.md)
 
