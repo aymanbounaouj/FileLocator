@@ -17,6 +17,11 @@ STRINGS = {
     "about_license": ("{license} license. Third-party components retain their own licenses.",
                       "Licence {license}. Les composants tiers conservent leurs propres licences.",
                       "رخصة {license}. تحتفظ مكوّنات الأطراف الثالثة بتراخيصها."),
+    "about_qt_license": (
+        "Qt, PySide6 and Shiboken are used under GNU LGPLv3. Native packages include the GNU GPLv3 and LGPLv3 texts in notices/qt-licenses.",
+        "Qt, PySide6 et Shiboken sont utilisés sous licence GNU LGPLv3. Les distributions natives incluent les textes GNU GPLv3 et LGPLv3 dans notices/qt-licenses.",
+        "يُستخدم Qt وPySide6 وShiboken بموجب رخصة GNU LGPLv3. تتضمن الحزم الأصلية نصّي GNU GPLv3 وLGPLv3 في notices/qt-licenses.",
+    ),
     "about_privacy": ("Search and optional OCR run on this device. The text cache is opt-in.",
                       "La recherche et l’OCR facultatif s’exécutent sur cet appareil. Le cache est facultatif.",
                       "يعمل البحث والتعرّف الضوئي الاختياري على هذا الجهاز. تفعيل ذاكرة التخزين المؤقت اختياري."),

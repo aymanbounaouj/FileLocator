@@ -16,7 +16,7 @@ from .cache import cache_size, clear_cache, default_cache_path
 from .desktop_logic import report_fields
 from .engine import export, require_local_path
 from .i18n import release_status
-from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, __version__
+from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, QT_COPYRIGHT, __version__
 from .ocr import LANGUAGE_CODES, diagnose
 from .qt_preview import Preview
 from .states import issue_state, state_text
@@ -90,6 +90,8 @@ class DesktopDialogs:
             self.text("build_version", version=__version__, tag=GIT_TAG),
             COPYRIGHT,
             self.text("about_license", license=LICENSE),
+            QT_COPYRIGHT,
+            self.text("about_qt_license"),
             self.text("about_privacy"),
         ):
             self.paragraph(layout, message)

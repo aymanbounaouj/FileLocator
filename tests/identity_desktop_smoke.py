@@ -6,7 +6,7 @@ import sys
 from unittest.mock import call, patch
 
 from filelocator.i18n import LANGUAGES, release_status
-from filelocator.identity import ABOUT_LINKS, AUTHOR, GIT_TAG, PRODUCT_DISPLAY, __version__
+from filelocator.identity import ABOUT_LINKS, AUTHOR, GIT_TAG, PRODUCT_DISPLAY, QT_COPYRIGHT, __version__
 
 
 def qt_smoke(output):
@@ -43,6 +43,8 @@ def qt_smoke(output):
                     application.processEvents()
                     labels = [label.text() for label in about.findChildren(QLabel)]
                     assert {PRODUCT_DISPLAY, status, author, window.text("tagline")} <= set(labels)
+                    assert QT_COPYRIGHT in labels
+                    assert window.text("about_qt_license") in labels
                     assert any(__version__ in label and GIT_TAG in label for label in labels)
                     assert not any(PRODUCT_DISPLAY in label and __version__ in label for label in labels)
                     browser.assert_not_called()
