@@ -1,5 +1,6 @@
 """Build an unsigned native desktop bundle on the current operating system."""
 import argparse
+from ast import literal_eval
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 import platform
@@ -9,6 +10,7 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import tkinter
+from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 from packaging.version import Version
 
@@ -64,6 +66,44 @@ def notices(destination):
             shutil.copyfile(terms, destination / f"{library.name}-license.terms")
 
 
+def linux_library_notices(destination, collector_manifest):
+    """Preserve distro notices for system binaries collected into the bundle."""
+    dpkg = shutil.which("dpkg-query")
+    if not dpkg:
+        return
+    entries = literal_eval(collector_manifest.read_text(encoding="utf-8"))[0]
+    system = {Path(source).resolve() for _, source, kind in entries
+              if kind == "BINARY" and source and source.startswith(("/usr/lib/", "/lib/"))}
+    if not system:
+        return
+    # dpkg may record the pre-usrmerge spelling even if the loader uses /usr/lib.
+    paths = {str(path) for path in system} | {str(path).removeprefix("/usr") for path in system}
+    owners = subprocess.run([dpkg, "--search", *sorted(paths)], capture_output=True, text=True).stdout
+    by_path = {}
+    for row in owners.splitlines():
+        owner, _, filename = row.partition(": ")
+        if filename.startswith("/"):
+            by_path[Path(filename).resolve()] = owner.split(":", 1)[0]
+    missing = system - by_path.keys()
+    if missing:
+        raise ValueError("Missing package ownership for Linux library: " + ", ".join(sorted(p.name for p in missing)))
+    packages = sorted(set(by_path.values()))
+    folder = destination / "linux-system-libraries"
+    folder.mkdir()
+    details = subprocess.check_output([
+        dpkg, "--show", "--showformat=${Package}\t${Version}\t${source:Package}\t${source:Version}\n", *packages,
+    ], text=True)
+    inventory = []
+    for line in details.splitlines():
+        package, version, source, source_version = line.split("\t")
+        notice = Path("/usr/share/doc") / package / "copyright"
+        shutil.copyfile(notice, folder / f"{package}.txt")
+        source_url = f"https://launchpad.net/ubuntu/+source/{quote(source)}/{quote(source_version)}"
+        inventory.append(f"{package}\t{version}\t{source_url}")
+    (folder / "packages.tsv").write_text("package\tversion\tcorresponding source\n" + "\n".join(inventory) + "\n",
+                                         encoding="utf-8")
+
+
 def _bundled_drag_data():
     import tkinterdnd2
 
@@ -113,6 +153,8 @@ def build(output):
         ]
         if system in {"Windows", "Darwin"}:
             command.append("--windowed")
+        if system == "Linux":
+            command.extend(("--exclude-module", "readline"))
         if system == "Windows":
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
@@ -132,6 +174,8 @@ def build(output):
             package.mkdir()
             binary.rename(package / binary.name)
         notices(package / "notices")
+        if system == "Linux":
+            linux_library_notices(package / "notices", work / "work" / "FileLocator" / "COLLECT-00.toc")
         if system == "Windows":
             with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in sorted(package.rglob("*")):

@@ -15,3 +15,5 @@ To use a modified library, extract the portable package to a writable directory 
 ## Linux native prerequisites
 
 The Linux native package is built and tested on GitHub's Ubuntu x64 runner. Qt's X11 plugin requires the host graphics and XCB support libraries. On Ubuntu, install `libegl1 libgl1 libxcb-cursor0 libxcb-shape0 libxcb-keysyms1 libxcb-icccm4 libxkbcommon-x11-0` if the desktop system lacks them. [Qt for Linux X11 requirements](https://doc.qt.io/qt-6/linux-requirements.html)
+
+The Ubuntu bundle carries the distribution copyright notices and corresponding source locations for the system libraries collected by the freezer in `notices/linux-system-libraries`.
