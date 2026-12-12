@@ -1,7 +1,10 @@
 # Changelog
 
-## 0.3.0rc1 · proposed
+## FileLocator 0.3 · Release Candidate 1
 
+Proposed prerelease `v0.3.0-rc.1` with Python package version `0.3.0rc1`.
+
+- The desktop, installer and documentation credit Ayman Bounaouj. The About dialog shows the exact build, license and release status.
 - Search results show the first match and mark its original text. Sort and filter results and use keyboard navigation.
 - The desktop distinguishes complete searches, warnings, cancellation, and incomplete coverage. Help and recovery guidance are available in English, French and Arabic.
 - Settings adds private sessions, session reset, and cache inspection. Desktop exports can omit excerpts and reduce paths to filenames.

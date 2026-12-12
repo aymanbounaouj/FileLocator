@@ -1,4 +1,8 @@
-# FileLocator
+# FileLocator 0.3
+
+*Release Candidate 1*
+
+**Private. Precise. Local.**
 
 FileLocator finds words and phrases inside documents on your computer. Use it to locate a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Search and optional OCR run on your device.
 
@@ -6,9 +10,9 @@ FileLocator finds words and phrases inside documents on your computer. Use it to
 
 ## Download
 
-[Download the published Windows x64 portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.2.0-rc.1/FileLocator-0.2.0rc1-windows-x86_64.zip). Extract the ZIP and open `FileLocator.exe` inside its `FileLocator` folder. The current public prerelease is v0.2.0-rc.1. It is unsigned and Windows SmartScreen warnings may appear. See the [release page](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1) and the [verification guide](docs/RELEASE_VERIFICATION.md).
+For FileLocator 0.3, the Windows x64 installer is the recommended option and the portable ZIP is the alternative. The candidate is in review. The current public download is the earlier v0.2.0-rc.1 portable ZIP. Windows packages are unsigned and may show a SmartScreen warning. [Download information](docs/DOWNLOAD.md) · [Published prerelease](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1) · [Verify downloads](docs/RELEASE_VERIFICATION.md)
 
-The screenshots below show the current desktop design from this development branch. [Desktop design notes](docs/R7_1_DESIGN.md)
+The screenshots below show the dashboard design. [Desktop design notes](docs/R7_1_DESIGN.md) · [Qt and Unicode rendering](docs/R7_2_BIDI.md)
 
 ![FileLocator showing a highlighted match in a synthetic document](docs/images/filelocator-search.png)
 
@@ -21,7 +25,7 @@ For a source checkout, install CPython with Tk. The current Windows build uses P
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.lock
-.\.venv\Scripts\python.exe -m pip install --no-build-isolation -c requirements-dev.lock -e ".[ocr,drag]"
+.\.venv\Scripts\python.exe -m pip install --no-build-isolation -c requirements-dev.lock -e ".[qt,ocr,drag]"
 .\.venv\Scripts\python.exe -m filelocator
 ~~~
 
@@ -32,9 +36,9 @@ Install the `qt` extra to use the Unicode desktop, with native Arabic shaping an
 | Capability | Requirements |
 | --- | --- |
 | Desktop and CLI search | Python 3.10 or later on Windows, macOS, or Linux. The desktop also requires Tk. |
-| Windows portable desktop | x86-64 Windows. The extracted package includes Python and Tk. |
+| Windows installer and portable desktop | x86-64 Windows. Both packages include the application runtime. |
 | Local OCR for images and scanned PDFs | Python 3.11 or later with the OCR extra, Tesseract, and installed language data. Scanned PDFs also need Poppler. |
-| Drag-and-drop | The optional drag extra and a compatible native Tk extension. |
+| Drag-and-drop | Built into Qt. The Tk fallback uses the optional drag extra and native extension. |
 
 ## Search and preview
 
@@ -66,6 +70,12 @@ filelocator ./scans "target phrase" --ocr --ocr-language eng+fra
 ~~~
 
 The installed entry point is filelocator. You can also run python -m filelocator.cli. Run it with --help to see all options.
+
+The technical Python build version appears in `filelocator --version`. The desktop About dialog also shows the proposed Git tag.
+
+## Creator and maintainers
+
+Designed & developed by Ayman Bounaouj, the creator and maintainer of FileLocator. FileLocator contributors and third-party authors retain their respective credits. [Developer profile](https://github.com/aymanbounaouj) · [Official project](https://github.com/aymanbounaouj/FileLocator) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## OCR and caching
 

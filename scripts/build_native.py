@@ -12,9 +12,11 @@ from tempfile import TemporaryDirectory
 import tkinter
 from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
-from packaging.version import Version
-
-from filelocator import __version__
+from filelocator.identity import (
+    AUTHOR, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    RELEASE_CANDIDATE, RELEASE_STATUS, TAGLINE, WINDOWS_VERSION, __version__,
+    windows_version_strings,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLED_DISTRIBUTIONS = (
@@ -120,26 +122,30 @@ def _bundled_drag_data():
 
 
 def windows_metadata(path):
-    numeric = (*Version(__version__).release, 0)
+    strings = ",\n    ".join(
+        f"StringStruct({field!r}, {value!r})"
+        for field, value in windows_version_strings(EXECUTABLE_NAME, FILE_DESCRIPTION).items()
+    )
     path.write_text(f"""VSVersionInfo(
-  ffi=FixedFileInfo(filevers={numeric}, prodvers={numeric}, mask=0x3f,
-                    flags=0x02, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  ffi=FixedFileInfo(filevers={WINDOWS_VERSION}, prodvers={WINDOWS_VERSION}, mask=0x3f,
+                    flags={0x02 if RELEASE_CANDIDATE else 0}, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[StringFileInfo([StringTable('040904B0', [
-    StringStruct('FileDescription', 'FileLocator desktop search'),
-    StringStruct('FileVersion', '{__version__}'),
-    StringStruct('OriginalFilename', 'FileLocator.exe'),
-    StringStruct('ProductName', 'FileLocator'),
-    StringStruct('ProductVersion', '{__version__}'),
+    {strings},
   ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])]
 )""", encoding="utf-8")
 
 
-def build(output):
+def native_build_stem():
     system = platform.system()
     platform_tag = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[system]
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
-    base = f"FileLocator-{__version__}-{platform_tag}-{machine}"
+    return f"{PRODUCT_NAME}-{__version__}-{platform_tag}-{machine}"
+
+
+def build(output):
+    system = platform.system()
+    base = native_build_stem()
     target = output / (base + (".zip" if system == "Windows" else ".tar.gz"))
     if target.exists():
         raise FileExistsError(f"Choose a new output directory; {target.name} already exists")
@@ -169,7 +175,11 @@ def build(output):
         package = work / base
         if system == "Windows":
             binary.rename(package)
-            shutil.copyfile(ROOT / "docs/PORTABLE_QUICK_START.txt", package / "Start Here.txt")
+            instructions = (ROOT / "docs/PORTABLE_QUICK_START.txt").read_text(encoding="utf-8")
+            (package / "Start Here.txt").write_text(
+                f"{PRODUCT_DISPLAY}\n{RELEASE_STATUS}\n\n{TAGLINE}\nDesigned & developed by {AUTHOR}\n\n"
+                f"{instructions.rstrip()}\n\n{PROJECT_URL}/releases\n", encoding="utf-8",
+            )
         else:
             package.mkdir()
             binary.rename(package / binary.name)

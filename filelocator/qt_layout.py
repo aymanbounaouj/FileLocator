@@ -4,13 +4,14 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QProgressBar, QRadioButton, QSplitter, QStackedLayout, QTableView,
-    QToolButton, QVBoxLayout,
+    QSizePolicy, QToolButton, QVBoxLayout,
 )
 from pathlib import Path
 
 from .desktop_logic import GROUPS
 from .engine import SearchInputError, require_local_path
 from .i18n import LANGUAGES
+from .identity import PRODUCT_DISPLAY
 from .matching import MODES
 from .qt_preview import Preview
 
@@ -61,7 +62,7 @@ def build(window):
     icon = QLabel()
     icon.setPixmap(w.windowIcon().pixmap(QSize(36, 36)))
     title.addWidget(icon)
-    title.addWidget(QLabel("FileLocator", objectName="brand"))
+    title.addWidget(QLabel(PRODUCT_DISPLAY, objectName="brand"))
     w.subtitle = w.label("dashboard_subtitle", name="muted")
     title.addWidget(w.subtitle)
     title.addStretch()
@@ -107,14 +108,22 @@ def build(window):
     page.addWidget(body, 1)
     build_form(w, main_layout)
     build_workspace(w, main_layout)
-    footer, footer_layout = frame(QHBoxLayout, name="chrome", margins=8)
+    footer, w.footer_layout = frame(QGridLayout, name="chrome", margins=8, spacing=6)
+    w.footer_layout.setColumnStretch(0, 1)
     w.summary = QLabel(textFormat=Qt.TextFormat.PlainText)
-    footer_layout.addWidget(w.summary, 1)
+    w.summary.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+    w.footer_layout.addWidget(w.summary, 0, 0)
     w.bar = QProgressBar(maximumWidth=114, textVisible=False)
     w.bar.hide()
-    footer_layout.addWidget(w.bar)
+    w.footer_layout.addWidget(w.bar, 0, 1)
     w.actions = w.button("actions", tool=True)
-    footer_layout.addWidget(w.actions)
+    w.footer_layout.addWidget(w.actions, 0, 3)
+    w.footer_identity, identity = frame(QHBoxLayout, margins=0, spacing=8)
+    w.footer_release = QLabel(objectName="muted", textFormat=Qt.TextFormat.PlainText)
+    w.footer_attribution = QLabel(objectName="muted", textFormat=Qt.TextFormat.PlainText)
+    identity.addWidget(w.footer_release)
+    identity.addWidget(w.footer_attribution)
+    w.footer_layout.addWidget(w.footer_identity, 0, 2)
     page.addWidget(footer)
 
 

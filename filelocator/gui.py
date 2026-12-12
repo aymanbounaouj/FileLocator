@@ -10,12 +10,12 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
-from . import __version__
 from .desktop_layout import DesktopView
-from .desktop_logic import OPENABLE, PROJECT, localized_location, open_file, report_fields, search_task, visible_hits
+from .desktop_logic import OPENABLE, localized_location, open_file, report_fields, search_task, visible_hits
 from .desktop_style import THEMES
 from .engine import Report, SearchInputError, SearchOptions, export, require_local_path, search
-from .i18n import LANGUAGES, translate
+from .i18n import LANGUAGES, release_status, translate
+from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, __version__
 from .matching import MODES
 from .ocr import LANGUAGE_CODES, OCR, diagnose
 from .cache import cache_size, clear_cache, default_cache_path
@@ -25,7 +25,7 @@ from .states import completion_state, issue_state, state_text
 class App:
     def __init__(self, root, *, drop_type=None):
         self.root = root
-        root.title("FileLocator")
+        root.title(PRODUCT_DISPLAY)
         try:
             icon_file = Path(__file__).with_name("icon.png")
             self.icon = tk.PhotoImage(master=root, file=icon_file)
@@ -484,7 +484,7 @@ class App:
             self.root.clipboard_clear()
             self.root.clipboard_append(getattr(hit, field))
 
-    def dialog(self, key):
+    def dialog(self, key, *, heading=True):
         dialog = tk.Toplevel(self.root)
         dialog.title(self.text(key))
         dialog.transient(self.root)
@@ -492,8 +492,9 @@ class App:
         dialog.bind("<Escape>", lambda _: dialog.destroy())
         frame = ttk.Frame(dialog, padding=self.view.px(20), style="Panel.TFrame")
         frame.pack(fill="both", expand=True, padx=self.view.px(8), pady=self.view.px(8))
-        anchor = "e" if self.lang == "ar" else "w"
-        ttk.Label(frame, text=self.text(key), style="neutral.Heading.TLabel").pack(anchor=anchor, pady=(0, 10))
+        if heading:
+            anchor = "e" if self.lang == "ar" else "w"
+            ttk.Label(frame, text=self.text(key), style="neutral.Heading.TLabel").pack(anchor=anchor, pady=(0, 10))
         return dialog, frame
 
     def paragraph(self, parent, key, **values):
@@ -514,12 +515,32 @@ class App:
         self.close_dialog(dialog, frame)
 
     def about(self):
-        dialog, frame = self.dialog("about")
-        ttk.Label(frame, text=f"FileLocator {__version__}  ·  MIT").pack(anchor="w", pady=(0, 6))
-        for key, suffix in (("repository", ""), ("downloads", "/releases"), ("report_security", "/security")):
-            ttk.Button(frame, text=self.text(key), command=lambda path=suffix: webbrowser.open(PROJECT + path)
+        dialog, frame = self.dialog("about", heading=False)
+        direction = "right" if self.lang == "ar" else "left"
+        header = ttk.Frame(frame, style="Surface.TFrame")
+        header.pack(fill="x", pady=(0, 6))
+        if self.icon:
+            ttk.Label(header, image=self.header_icon, style="Surface.TLabel").pack(side=direction, padx=6)
+        ttk.Label(header, text=PRODUCT_DISPLAY, style="neutral.Heading.TLabel").pack(side=direction)
+        for message in (
+            release_status(self.text),
+            self.text("tagline"),
+            self.text("author_attribution", author=AUTHOR),
+            self.text("author_roles"),
+            self.text("build_version", version=__version__, tag=GIT_TAG),
+            COPYRIGHT,
+            self.text("about_license", license=LICENSE),
+            self.text("about_privacy"),
+        ):
+            ttk.Label(frame, text=message, style="PanelNote.TLabel", wraplength=self.view.px(465),
+                      justify=direction).pack(fill="x", pady=(0, 5))
+        if sys.platform == "win32":
+            self.paragraph(frame, "about_unsigned")
+        for key, url in ABOUT_LINKS.items():
+            ttk.Button(frame, text=self.text(key), command=lambda target=url: webbrowser.open(target)
                        ).pack(fill="x", pady=(0, 4))
         self.close_dialog(dialog, frame)
+        return dialog
 
     def settings(self):
         dialog, frame = self.dialog("privacy")

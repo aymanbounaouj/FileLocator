@@ -7,9 +7,11 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from packaging.version import Version
-
-from filelocator import __version__
+from filelocator.identity import (
+    AUTHOR, EXECUTABLE_NAME, PRODUCT_DISPLAY, PROJECT_URL, RELEASE_STATUS, SETUP_DESCRIPTION, TAGLINE,
+    WINDOWS_VERSION, __version__, windows_version_strings,
+)
+from build_native import native_build_stem
 from inspect_artifacts import safe_names
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,11 +37,16 @@ def build(portable, compiler, output):
         with ZipFile(portable) as archive:
             safe_names(archive.namelist())
             assert archive.testzip() is None
-            assert "FileLocator.exe" in archive.namelist()
+            assert EXECUTABLE_NAME in archive.namelist()
             archive.extractall(payload)
         shutil.copyfile(compiler.parent / "COPYING", payload / "notices" / "NSIS-COPYING")
         install = directory / "install.nsh"
         uninstall = directory / "uninstall.nsh"
+        identity = directory / "version.nsh"
+        identity.write_text("\n".join(
+            f'VIAddVersionKey "{field}" "{escaped(value)}"'
+            for field, value in windows_version_strings(f"{native_build_stem()}-setup.exe", SETUP_DESCRIPTION).items()
+        ), encoding="utf-8-sig")
         install_lines, uninstall_lines = [], []
         for path in sorted(payload.rglob("*")):
             if not path.is_file():
@@ -57,7 +64,9 @@ def build(portable, compiler, output):
         uninstall.write_text("\n".join(uninstall_lines), encoding="utf-8-sig")
         settings = {
             "OUTPUT": output, "ICON": ROOT / "filelocator/icon.ico", "VERSION": __version__,
-            "NUMERIC_VERSION": ".".join(map(str, (*Version(__version__).release, 0))),
+            "NUMERIC_VERSION": ".".join(map(str, WINDOWS_VERSION)),
+            "PRODUCT_DISPLAY": PRODUCT_DISPLAY, "RELEASE_STATUS": RELEASE_STATUS, "TAGLINE": TAGLINE,
+            "AUTHOR": AUTHOR, "PROJECT_URL": PROJECT_URL, "VERSION_INFO": identity,
             "INSTALL_FILES": install, "UNINSTALL_FILES": uninstall,
         }
         subprocess.run([str(compiler), "/V2", *(f"/D{key}={value}" for key, value in settings.items()),

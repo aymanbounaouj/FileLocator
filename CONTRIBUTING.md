@@ -1,5 +1,7 @@
 # Contributing
 
+Ayman Bounaouj is the FileLocator creator and maintainer. Preserve contributor credits and upstream license notices when editing metadata or modifying distribution files. [Maintainer profile](https://github.com/aymanbounaouj)
+
 Work on a local branch and use generated documents for fixtures. Check the staged file list before committing. Keep archives, cached extracts, reports, personal files, and virtual environments outside tracked source.
 
 From a fresh Python environment, run:

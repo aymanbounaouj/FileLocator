@@ -1,6 +1,28 @@
 """Copy for the desktop controls and built-in reference."""
 
+from .identity import TAGLINE
+
 STRINGS = {
+    "tagline": (TAGLINE, "Privé. Précis. Local.", "خاص. دقيق. محلي."),
+    "author_attribution": ("Designed & developed by {author}", "Conçu et développé par {author}",
+                           "صمّمه وطوّره {author}"),
+    "author_roles": ("Creator, developer, designer and maintainer",
+                     "Créateur, développeur, concepteur et mainteneur",
+                     "المؤسس والمطوّر والمصمّم والمشرف على الصيانة"),
+    "release_candidate": ("Release Candidate {number}", "Version candidate {number}", "النسخة المرشحة {number}"),
+    "official_release": ("Official Release", "Version officielle", "الإصدار الرسمي"),
+    "build_version": ("Build {version} · {tag}", "Build {version} · {tag}", "البنية {version} · {tag}"),
+    "developer_profile": ("Developer profile", "Profil du développeur", "ملف المطوّر"),
+    "third_party_notices": ("Third-party notices", "Licences tierces", "تراخيص الأطراف الثالثة"),
+    "about_license": ("{license} license. Third-party components retain their own licenses.",
+                      "Licence {license}. Les composants tiers conservent leurs propres licences.",
+                      "رخصة {license}. تحتفظ مكوّنات الأطراف الثالثة بتراخيصها."),
+    "about_privacy": ("Search and optional OCR run on this device. The text cache is opt-in.",
+                      "La recherche et l’OCR facultatif s’exécutent sur cet appareil. Le cache est facultatif.",
+                      "يعمل البحث والتعرّف الضوئي الاختياري على هذا الجهاز. تفعيل ذاكرة التخزين المؤقت اختياري."),
+    "about_unsigned": ("Windows candidate builds are unsigned. SmartScreen may show a warning.",
+                       "Les versions candidates Windows ne sont pas signées. SmartScreen peut afficher un avertissement.",
+                       "النسخ المرشحة لنظام Windows غير موقّعة. قد يعرض SmartScreen تحذيرًا."),
     "dashboard_subtitle": ("Search the content of local files and folders", "Recherchez dans vos fichiers et dossiers",
                            "ابحث في محتويات الملفات والمجلدات المحلية"),
     "browse": ("Browse", "Parcourir", "تصفح"),

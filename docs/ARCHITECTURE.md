@@ -1,5 +1,7 @@
 # Architecture
 
+`filelocator/identity.py` defines the product identity and technical version. The desktop, Windows resources, installer and SBOM generator consume these values directly. Setuptools reads the Python version from that module, and package checks compare the declared author, maintainer, license and URLs against it.
+
 Tk owns the desktop event loop. Search runs on a background thread and sends bounded progress and completed results back to Tk through a queue. Reset and shutdown request cancellation before discarding session data. The CLI calls the same engine directly.
 
 The engine discovers supported regular files, applies user filters, and retains offsets in decoded original text while matching normalization maps back to source. PDF and Office files and OCR are processed in child workers with configured time, memory, and output limits. Plain text and cached extractions have separate size bounds.

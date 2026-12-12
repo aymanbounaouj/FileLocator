@@ -1,9 +1,31 @@
 """Compare staged Python distributions to the committed source and inspect the native bundle."""
 import argparse
+from email.parser import BytesParser
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
 from zipfile import ZipFile
+
+from filelocator.identity import AUTHOR, LICENSE, MAINTAINER, PROJECT_URL, __version__
+
+
+def inspect_metadata(content):
+    metadata = BytesParser().parsebytes(content)
+    for name, value in {
+        "Name": "filelocator-desktop",
+        "Version": __version__,
+        "Author": AUTHOR,
+        "Maintainer": MAINTAINER,
+        "License-Expression": LICENSE,
+    }.items():
+        assert metadata.get(name) == value, (name, metadata.get(name))
+    links = dict(item.split(", ", 1) for item in metadata.get_all("Project-URL"))
+    assert links == {
+        "Homepage": PROJECT_URL,
+        "Source": PROJECT_URL,
+        "Issues": f"{PROJECT_URL}/issues",
+        "Documentation": f"{PROJECT_URL}/blob/HEAD/docs/USER_GUIDE.md",
+    }
 
 
 def safe_names(names):
@@ -26,6 +48,8 @@ def compare_commit(name, content):
 
 
 def inspect(wheel, source, portable):
+    assert wheel.name == f"filelocator_desktop-{__version__}-py3-none-any.whl"
+    assert source.name == f"filelocator_desktop-{__version__}.tar.gz"
     tracked = set(subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", "HEAD"], text=True,
     ).splitlines())
@@ -34,6 +58,8 @@ def inspect(wheel, source, portable):
         safe_names(archive.namelist())
         assert archive.testzip() is None
         files = set(archive.namelist())
+        identity, = (name for name in files if name.endswith(".dist-info/METADATA"))
+        inspect_metadata(archive.read(identity))
         assert {name for name in files if name.startswith("filelocator/")} == modules
         assert not [name for name in files - modules if ".dist-info/" not in name]
         for name in modules:
@@ -41,6 +67,8 @@ def inspect(wheel, source, portable):
 
     with tarfile.open(source) as archive:
         safe_names(archive.getnames())
+        with archive.extractfile(f"filelocator_desktop-{__version__}/PKG-INFO") as identity:
+            inspect_metadata(identity.read())
         included = set()
         for member in archive.getmembers():
             if member.isdir():
@@ -66,6 +94,7 @@ def inspect(wheel, source, portable):
             assert sum(name == suffix or name.endswith("/" + suffix) for name in names) == 1, suffix
         print(f"Windows native archive contains {len(names)} reviewed entries")
     print(f"Wheel and source archive match all {len(modules)} committed FileLocator modules")
+    print(f"Package metadata verified for {__version__}, author {AUTHOR}, maintainer {MAINTAINER}, license {LICENSE}")
 
 
 if __name__ == "__main__":

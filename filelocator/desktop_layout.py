@@ -5,7 +5,8 @@ from tkinter import ttk
 
 from .desktop_logic import GROUPS
 from .desktop_style import DesktopPanel, DesktopStyle, MIN_CONTROL, SPACE, THEMES
-from .i18n import LANGUAGES
+from .i18n import LANGUAGES, release_status
+from .identity import AUTHOR, PRODUCT_DISPLAY
 from .matching import MODES
 
 
@@ -79,7 +80,7 @@ class DesktopView:
         if a.icon:
             a.header_icon = a.icon.subsample(max(2, round(128 / self.px(38))))
             ttk.Label(self.brand, image=a.header_icon, style="Chrome.TLabel").pack(side="left", padx=(0, sm))
-        ttk.Label(self.brand, text="FileLocator", style="Brand.TLabel").pack(side="left")
+        ttk.Label(self.brand, text=PRODUCT_DISPLAY, style="Brand.TLabel").pack(side="left")
         self.subtitle = a.label(self.header, "dashboard_subtitle", style="Summary.TLabel")
         self.header_tools = ttk.Frame(self.header, style="Chrome.TFrame")
         a.language_box = ttk.Combobox(self.header_tools, values=list(LANGUAGES.values()), width=10, state="readonly")
@@ -352,6 +353,12 @@ class DesktopView:
         a.result_actions = ttk.Menubutton(self.footer, textvariable=a.labels.setdefault("actions", tk.StringVar()),
                                           menu=a.result_menu, state="disabled", takefocus=True)
         a.result_actions.grid(row=0, column=2, sticky="e")
+        self.footer_identity = ttk.Frame(self.footer, style="Chrome.TFrame")
+        self.footer_identity.grid(row=1, column=0, columnspan=3, sticky="e")
+        self.footer_product = ttk.Label(self.footer_identity, text=PRODUCT_DISPLAY, style="Summary.TLabel")
+        self.footer_release = ttk.Label(self.footer_identity, style="Summary.TLabel")
+        self.footer_attribution = ttk.Label(self.footer_identity, style="Summary.TLabel")
+        self.footer_author = ttk.Label(self.footer_identity, text=AUTHOR, style="Summary.TLabel")
         for variable in (a.statistics, a.status):
             variable.trace_add("write", self.footer_state)
 
@@ -391,6 +398,11 @@ class DesktopView:
         for key, folder in (("file", False), ("folder", True)):
             self.source_menu.add_command(label=self.app.text(key), command=lambda pick=folder: self.app.choose(pick))
         direction = "right" if self.rtl else "left"
+        self.footer_release.configure(text=release_status(self.app.text))
+        self.footer_attribution.configure(text=self.app.text("author_attribution", author="").strip())
+        for label in (self.footer_product, self.footer_release, self.footer_attribution, self.footer_author):
+            label.pack_forget()
+            label.pack(side=direction, padx=(0, self.px(5)))
         self.app.path_entry.configure(justify=direction)
         self.app.filter_entry.configure(justify=direction)
         self.filter_display()

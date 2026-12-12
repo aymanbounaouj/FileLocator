@@ -2,7 +2,7 @@ import argparse
 from datetime import datetime
 import sqlite3
 
-from . import __version__
+from .identity import PRODUCT_NAME, __version__
 from .engine import MAX_FILES, MAX_RESULTS, SearchOptions, export, search
 from .matching import MODES, prepare
 from .ocr import OCR
@@ -11,7 +11,7 @@ from .cache import clear_cache, default_cache_path
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Search local document content")
-    parser.add_argument("--version", action="version", version=f"FileLocator {__version__}")
+    parser.add_argument("--version", action="version", version=f"{PRODUCT_NAME} {__version__}")
     parser.add_argument("path", nargs="?")
     parser.add_argument("query", nargs="?")
     parser.add_argument("--mode", choices=MODES, default="flexible")

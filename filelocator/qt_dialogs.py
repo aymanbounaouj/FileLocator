@@ -3,30 +3,35 @@
 from pathlib import Path
 from queue import Empty, SimpleQueue
 import sqlite3
+import sys
 from threading import Thread
 import webbrowser
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QCheckBox, QDialog, QFileDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout
+from PySide6.QtCore import QSize, Qt, QTimer
+from PySide6.QtWidgets import (
+    QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
+)
 
-from . import __version__
 from .cache import cache_size, clear_cache, default_cache_path
-from .desktop_logic import PROJECT, report_fields
+from .desktop_logic import report_fields
 from .engine import export, require_local_path
+from .i18n import release_status
+from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, __version__
 from .ocr import LANGUAGE_CODES, diagnose
 from .qt_preview import Preview
 from .states import issue_state, state_text
 
 
 class DesktopDialogs:
-    def dialog(self, key):
+    def dialog(self, key, *, heading=True):
         dialog = QDialog(self)
         dialog.setWindowTitle(self.text(key))
         dialog.setMinimumWidth(520)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(16, 16, 16, 16)
-        layout.addWidget(QLabel(self.text(key), objectName="title", textFormat=Qt.TextFormat.PlainText))
+        if heading:
+            layout.addWidget(QLabel(self.text(key), objectName="title", textFormat=Qt.TextFormat.PlainText))
         return dialog, layout
 
     def paragraph(self, layout, text):
@@ -66,10 +71,36 @@ class DesktopDialogs:
         return self.show_dialog(dialog, layout)
 
     def about(self):
-        dialog, layout = self.dialog("about")
-        self.paragraph(layout, f"FileLocator {__version__}  ·  MIT")
-        for key, suffix in (("repository", ""), ("downloads", "/releases"), ("report_security", "/security")):
-            self.dialog_button(layout, key, lambda checked=False, path=suffix: webbrowser.open(PROJECT + path))
+        dialog, layout = self.dialog("about", heading=False)
+        header = QHBoxLayout()
+        icon = QLabel()
+        icon.setPixmap(self.windowIcon().pixmap(QSize(48, 48)))
+        header.addWidget(icon)
+        brand = QVBoxLayout()
+        brand.addWidget(QLabel(PRODUCT_DISPLAY, objectName="brand"))
+        brand.addWidget(QLabel(release_status(self.text), objectName="muted"))
+        brand.setSpacing(2)
+        header.addLayout(brand, 1)
+        layout.addLayout(header)
+        layout.addSpacing(4)
+        for message in (
+            self.text("tagline"),
+            self.text("author_attribution", author=AUTHOR),
+            self.text("author_roles"),
+            self.text("build_version", version=__version__, tag=GIT_TAG),
+            COPYRIGHT,
+            self.text("about_license", license=LICENSE),
+            self.text("about_privacy"),
+        ):
+            self.paragraph(layout, message)
+        if sys.platform == "win32":
+            self.paragraph(layout, self.text("about_unsigned"))
+        links = QGridLayout()
+        for index, (key, url) in enumerate(ABOUT_LINKS.items()):
+            button = QPushButton(self.text(key))
+            button.clicked.connect(lambda checked=False, target=url: webbrowser.open(target))
+            links.addWidget(button, *divmod(index, 2))
+        layout.addLayout(links)
         return self.show_dialog(dialog, layout)
 
     def cache_path(self):

@@ -2,23 +2,22 @@ Unicode true
 RequestExecutionLevel user
 CRCCheck force
 SetCompressor zlib
-Name "FileLocator"
+Name "${PRODUCT_DISPLAY}"
+BrandingText "${RELEASE_STATUS}"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\FileLocator"
 InstallDirRegKey HKCU "Software\FileLocator" "InstallLocation"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
 VIProductVersion "${NUMERIC_VERSION}"
-VIAddVersionKey "ProductName" "FileLocator"
-VIAddVersionKey "FileDescription" "FileLocator Windows setup"
-VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "ProductVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "FileLocator contributors"
+VIFileVersion "${NUMERIC_VERSION}"
+!include "${VERSION_INFO}"
 
 !include LogicLib.nsh
 !include MUI2.nsh
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
+!define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install FileLocator for this Windows account.$\r$\n$\r$\nThis candidate is unsigned. Windows SmartScreen may show a warning."
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -69,12 +68,13 @@ Section "FileLocator (required)" App
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors install_error
   WriteRegStr HKCU "Software\FileLocator" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "FileLocator"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_DISPLAY} (${RELEASE_STATUS})"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${AUTHOR}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\FileLocator.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/aymanbounaouj/FileLocator"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "${PROJECT_URL}"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
   CreateShortCut "$SMPROGRAMS\FileLocator.lnk" "$INSTDIR\FileLocator.exe"

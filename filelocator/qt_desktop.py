@@ -13,7 +13,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QM
 from .desktop_logic import GROUPS, OPENABLE, localized_location, open_file, search_task, visible_hits
 from .desktop_style import THEMES
 from .engine import Report, SearchInputError, SearchOptions
-from .i18n import translate
+from .i18n import release_status, translate
+from .identity import AUTHOR, PRODUCT_DISPLAY, PRODUCT_NAME, __version__
 from .matching import MODES
 from .ocr import OCR
 from .qt_art import BUTTON_GLYPHS, icon, illustration
@@ -68,7 +69,7 @@ class ResultsModel(QAbstractTableModel):
 class Desktop(QMainWindow, DesktopDialogs):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("FileLocator")
+        self.setWindowTitle(PRODUCT_DISPLAY)
         self.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.png"))))
         self.lang = "en"
         self.theme = "light"
@@ -86,6 +87,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.labels = []
         self.wide = None
         self.toolbar_wraps = None
+        self.footer_wraps = None
         self.model = ResultsModel(self)
         build(self)
         self.filter_timer = QTimer(self, interval=120, singleShot=True)
@@ -140,6 +142,8 @@ class Desktop(QMainWindow, DesktopDialogs):
                             ("preview", self.preview), ("language", self.language), ("theme", self.theme_menu)):
             widget.setAccessibleName(self.text(key))
         self.filter.setPlaceholderText(self.text("filter_results"))
+        self.footer_release.setText(f"{PRODUCT_DISPLAY} · {release_status(self.text)}")
+        self.footer_attribution.setText(self.text("author_attribution", author=AUTHOR))
         for index, key in enumerate(THEME_CHOICES):
             self.theme_menu.setItemText(index, self.text(key))
         modes = self.fields["mode"]
@@ -155,6 +159,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.render_results()
         self.paint_art()
         self.resize_toolbar()
+        self.resize_footer()
 
     def set_menu(self, control, actions):
         previous = control.menu()
@@ -172,6 +177,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.sidebar.setVisible(width >= 1030)
         self.subtitle.setVisible(width >= 1130)
         self.resize_toolbar()
+        self.resize_footer()
         wide = width >= 875
         if wide != self.wide:
             self.wide = wide
@@ -187,6 +193,17 @@ class Desktop(QMainWindow, DesktopDialogs):
             self.toolbar.removeWidget(self.result_tools)
             align = Qt.AlignmentFlag.AlignLeading if wrap else Qt.AlignmentFlag.AlignTrailing
             self.toolbar.addWidget(self.result_tools, int(wrap), int(not wrap), align)
+
+    def resize_footer(self):
+        needed = self.footer_identity.sizeHint().width() + self.actions.sizeHint().width() + 420
+        wrap = self.width() < needed
+        if wrap != self.footer_wraps:
+            self.footer_wraps = wrap
+            self.footer_layout.removeWidget(self.footer_identity)
+            if wrap:
+                self.footer_layout.addWidget(self.footer_identity, 1, 0, 1, 4, Qt.AlignmentFlag.AlignTrailing)
+            else:
+                self.footer_layout.addWidget(self.footer_identity, 0, 2)
 
     def result_columns(self):
         for column, hidden in ((2, self.wide is not False), (4, self.active_mode != "fuzzy")):
@@ -470,6 +487,8 @@ class Desktop(QMainWindow, DesktopDialogs):
 
 def create_application():
     app = QApplication.instance() or QApplication([sys.argv[0]])
+    app.setApplicationName(PRODUCT_NAME)
+    app.setApplicationVersion(__version__)
     app.setStyle("Fusion")
     return app
 

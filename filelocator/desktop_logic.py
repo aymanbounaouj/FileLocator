@@ -11,7 +11,6 @@ from .engine import SUPPORTED, SearchInputError, is_link, require_local_path, se
 from .ocr import IMAGE_TYPES
 
 OPENABLE = {".pdf", ".docx", ".xlsx", ".txt", ".md", ".csv", ".log"}
-PROJECT = "https://github.com/aymanbounaouj/FileLocator"
 GROUPS = {
     "document_filter": frozenset({".docx", ".pdf"}),
     "image_filter": IMAGE_TYPES,

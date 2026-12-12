@@ -1,5 +1,7 @@
 # FileLocator user guide
 
+The desktop footer identifies the product and release status. Open **Help → About** for the technical build, Git tag, creator and maintainer, licenses, and privacy information. [Ayman Bounaouj’s profile](https://github.com/aymanbounaouj)
+
 ## English
 
 Choose **File** or **Folder**, type a word or phrase, and press Enter. Results show the source, location, and extraction method. The first match opens in the preview. Use the table headers to sort, the result filter to narrow visible rows, and **Result actions** to copy or open a selected item.

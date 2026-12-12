@@ -9,8 +9,8 @@ import subprocess
 import tkinter
 from uuid import NAMESPACE_URL, uuid5
 
-from build_native import included_distributions
-from filelocator import __version__
+from build_native import included_distributions, native_build_stem
+from filelocator.identity import GIT_TAG, LICENSE, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL, __version__
 
 
 def pypi_component(name):
@@ -59,15 +59,17 @@ def inventory(commit):
     ])
     if platform.system() == "Windows":
         components.append(named_component("NSIS (setup stub)", "3.13", "Zlib"))
-    application = {"type": "application", "bom-ref": f"FileLocator@{commit}", "name": "FileLocator",
-                   "version": __version__, "licenses": [{"license": {"id": "MIT"}}],
-                   "externalReferences": [{"type": "vcs", "url": f"https://github.com/aymanbounaouj/FileLocator/tree/{commit}"}]}
+    application = {"type": "application", "bom-ref": f"{PRODUCT_NAME}@{commit}", "name": PRODUCT_NAME,
+                   "version": __version__, "licenses": [{"license": {"id": LICENSE}}],
+                   "externalReferences": [{"type": "vcs", "url": f"{PROJECT_URL}/tree/{commit}"}]}
     platform_id = f"{platform.system()}-{platform.machine()}"
-    serial = uuid5(NAMESPACE_URL, f"https://github.com/aymanbounaouj/FileLocator/{commit}/{platform_id}")
+    serial = uuid5(NAMESPACE_URL, f"{PROJECT_URL}/{commit}/{platform_id}")
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": serial.urn, "version": 1,
         "metadata": {"component": application, "properties": [
             {"name": "filelocator:source-commit", "value": commit},
+            {"name": "filelocator:product-display", "value": PRODUCT_DISPLAY},
+            {"name": "filelocator:release-tag", "value": GIT_TAG},
             {"name": "filelocator:platform", "value": f"{platform.system()} {platform.machine()}"},
             {"name": "filelocator:scope", "value": "Direct native release components and bundled Python distributions. Embedded native libraries are described in bundled upstream notices."},
         ]},
@@ -78,9 +80,12 @@ def inventory(commit):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    destination = parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--output", type=Path)
+    destination.add_argument("--output-directory", type=Path)
     args = parser.parse_args()
     sbom = inventory(args.commit)
-    with args.output.open("x", encoding="utf-8") as output:
+    target = args.output if args.output else args.output_directory / f"SBOM-{native_build_stem()}.cdx.json"
+    with target.open("x", encoding="utf-8") as output:
         json.dump(sbom, output, indent=2, ensure_ascii=False)
         output.write("\n")
