@@ -30,6 +30,12 @@ jobs:
           python -X utf8 tests/desktop_smoke.py
       - if: runner.os == 'Windows' && matrix.python == '3.14.11'
         run: python -X utf8 tests/dashboard_smoke.py
+      - if: matrix.python == '3.14.11'
+        run: python -m pip install --no-build-isolation -c requirements-dev.lock -e ".[qt]"
+      - if: matrix.python == '3.14.11'
+        run: python -X utf8 tests/qt_desktop_smoke.py
+        env:
+          QT_QPA_PLATFORM: offscreen
 
   ocr:
     runs-on: ubuntu-latest
@@ -64,7 +70,7 @@ jobs:
       - shell: bash
         run: |
           python -m pip install -r requirements-release.lock
-          python -m pip install --no-build-isolation -c requirements-dev.lock ".[dev,ocr,drag]"
+          python -m pip install --no-build-isolation -c requirements-dev.lock ".[dev,ocr,drag,qt]"
           python -m venv "$RUNNER_TEMP/auditor"
           "$RUNNER_TEMP/auditor/bin/python" -m pip install -r requirements-build.lock
           "$RUNNER_TEMP/auditor/bin/python" -m pip install pip-audit==2.10.1

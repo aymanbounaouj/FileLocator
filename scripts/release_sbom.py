@@ -9,7 +9,7 @@ import subprocess
 import tkinter
 from uuid import NAMESPACE_URL, uuid5
 
-from build_native import BUNDLED_DISTRIBUTIONS
+from build_native import included_distributions
 from filelocator import __version__
 
 
@@ -44,7 +44,14 @@ def inventory(commit):
         tk_version = runtime.tk.getvar("tk_patchLevel")
     finally:
         runtime.destroy()
-    components = [pypi_component(name) for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller")]
+    included = included_distributions()
+    components = [pypi_component(name) for name in (*included, "pyinstaller")]
+    if "PySide6-Essentials" in included:
+        from PySide6.QtCore import qVersion
+        qt = named_component("Qt", qVersion(), "LGPL-3.0-only")
+        qt["externalReferences"] = [{"type": "distribution", "url":
+                                     f"https://download.qt.io/official_releases/qt/6.12/{qVersion()}/submodules/"}]
+        components.append(qt)
     components.extend([
         named_component("CPython", platform.python_version(), "Python-2.0"),
         named_component("Tcl", tcl_version, "TCL"),

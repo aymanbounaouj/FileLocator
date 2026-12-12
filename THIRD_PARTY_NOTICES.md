@@ -14,6 +14,7 @@ FileLocator project source is MIT. Python packages installed separately or inclu
 | tkinterdnd2 | MIT wrapper. The bundled tkdnd Tcl files retain the upstream permission notices. |
 | PyInstaller bootloader | GPL with PyInstaller's special exception for generated bundles |
 | NSIS 3.13 Windows setup stub | zlib/libpng terms for the standard stub and zlib compression. The installer includes the upstream COPYING file. |
+| Qt, PySide6 Essentials, shiboken6 | LGPLv3 for the optional Qt desktop. Source access, notices and rebuild details are in the [Qt distribution guide](docs/QT_DISTRIBUTION.md). |
 
 Tesseract and Poppler are separately installed tools. FileLocator invokes them only when OCR is selected. Their binaries and language packs are not shipped in FileLocator artifacts.
 

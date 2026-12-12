@@ -27,6 +27,8 @@ python -m venv .venv
 
 On Linux and macOS use .venv/bin/python. Install your distribution's Tk support if needed. After Windows setup, start-windows.bat launches the desktop app.
 
+Install the `qt` extra to use the Unicode desktop, with native Arabic shaping and bidirectional layout. A checkout with that extra launches Qt by default. Start the previous Tk desktop with `python -m filelocator --tk`. [Qt distribution and source notices](docs/QT_DISTRIBUTION.md)
+
 | Capability | Requirements |
 | --- | --- |
 | Desktop and CLI search | Python 3.10 or later on Windows, macOS, or Linux. The desktop also requires Tk. |

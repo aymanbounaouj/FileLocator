@@ -2,6 +2,7 @@ include LICENSE README.md SECURITY.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md PRI
 include start-windows.bat requirements-build.lock requirements-dev.lock requirements-release.lock
 include docs/*.md
 include docs/images/*.png
+include docs/qt-licenses/*.txt
 include docs/*.txt
 include installer/*.nsi
 include scripts/*.py

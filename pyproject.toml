@@ -21,6 +21,7 @@ dependencies = [
 dev = ["pytest>=9.2,<10"]
 ocr = ["Pillow>=13,<14; python_version >= '3.11'"]
 drag = ["tkinterdnd2>=0.7,<0.8"]
+qt = ["PySide6-Essentials==6.12.1"]
 [project.scripts]
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]

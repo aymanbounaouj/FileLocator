@@ -27,6 +27,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--ocr", action="store_true", help="Require the frozen app to use local Tesseract")
+    parser.add_argument("--require-qt", action="store_true", help="Require the Qt layout verification")
+    parser.add_argument("--tk", action="store_true", help="Exercise the frozen Tk fallback")
     args = parser.parse_args()
     system = platform.system()
     with TemporaryDirectory(prefix="filelocator-portable-smoke-") as folder:
@@ -52,7 +54,7 @@ def main():
         generate(corpus, ocr=args.ocr)
         before = {path.name: path.read_bytes() for path in corpus.iterdir()}
         receipt = staging / "receipt.json"
-        command = [str(binary), SMOKE_FLAG, str(corpus), str(receipt)]
+        command = [str(binary), *(["--tk"] if args.tk else []), SMOKE_FLAG, str(corpus), str(receipt)]
         if args.ocr:
             command.append("--ocr")
         run(command, cwd=staging, check=True, timeout=55)
@@ -60,6 +62,10 @@ def main():
         methods = ["ocr", "pdf-text", "text"] if args.ocr else ["pdf-text", "text"]
         assert result["matches"] == len(methods) and result["methods"] == methods, result
         assert result["highlighting"] and not result["warnings"] and not result["busy"], result
+        if args.require_qt:
+            assert result["backend"] == "qt" and result["bidi"], result
+        if args.tk:
+            assert result["backend"] == "tk", result
         assert before == {path.name: path.read_bytes() for path in corpus.iterdir()}
         print(json.dumps(result, sort_keys=True))
 

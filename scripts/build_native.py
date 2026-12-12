@@ -1,6 +1,6 @@
 """Build an unsigned native desktop bundle on the current operating system."""
 import argparse
-from importlib.metadata import distribution
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 import platform
 import shutil
@@ -19,6 +19,15 @@ BUNDLED_DISTRIBUTIONS = (
     "pypdf", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
     "typing-extensions", "Pillow", "tkinterdnd2",
 )
+QT_DISTRIBUTIONS = ("PySide6-Essentials", "shiboken6")
+
+
+def included_distributions():
+    try:
+        distribution("PySide6-Essentials")
+    except PackageNotFoundError:
+        return BUNDLED_DISTRIBUTIONS
+    return (*BUNDLED_DISTRIBUTIONS, *QT_DISTRIBUTIONS)
 
 
 def notices(destination):
@@ -28,7 +37,9 @@ def notices(destination):
     shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
     for guide in sorted((ROOT / "docs").glob("*.md")):
         shutil.copyfile(guide, destination / "docs" / guide.name)
-    for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller"):
+    if "PySide6-Essentials" in included_distributions():
+        shutil.copytree(ROOT / "docs" / "qt-licenses", destination / "qt-licenses")
+    for name in (*included_distributions(), "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
         for entry in package.files or ():
@@ -107,7 +118,7 @@ def build(output):
             windows_metadata(metadata)
             command.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
         command.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
-        for name in BUNDLED_DISTRIBUTIONS:
+        for name in included_distributions():
             command.extend(("--copy-metadata", name))
         command.extend(_bundled_drag_data())
         command.append(str(ROOT / "scripts" / "native_entry.py"))

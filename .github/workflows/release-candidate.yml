@@ -45,20 +45,22 @@ jobs:
         with:
           python-version: '3.14.11'
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y xvfb xauth
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y xvfb xauth libxcb-cursor0 fonts-dejavu-core
       - run: python -m pip install -r requirements-release.lock
-      - run: python -m pip install --no-build-isolation -c requirements-dev.lock ".[ocr,drag]"
+      - run: python -m pip install --no-build-isolation -c requirements-dev.lock ".[ocr,drag,qt]"
       - run: python -m pip check
       - run: python scripts/build_native.py --out release-output
       - if: runner.os == 'Linux'
         shell: bash
-        run: xvfb-run -a python tests/packed_smoke.py release-output/FileLocator-*.tar.gz
+        run: xvfb-run -a python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt
       - if: runner.os == 'macOS'
         shell: bash
-        run: python tests/packed_smoke.py release-output/FileLocator-*.tar.gz
+        run: python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt
       - if: runner.os == 'Windows'
         shell: bash
-        run: python tests/packed_smoke.py release-output/FileLocator-*.zip
+        run: |
+          python tests/packed_smoke.py release-output/FileLocator-*.zip --require-qt
+          python tests/packed_smoke.py release-output/FileLocator-*.zip --tk
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
