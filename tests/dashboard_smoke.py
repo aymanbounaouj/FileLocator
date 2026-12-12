@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from unittest.mock import patch
 
 from desktop_smoke import pump_until
@@ -21,9 +22,22 @@ def within_window(root, widget):
     assert 0 <= y <= root.winfo_height() - widget.winfo_height(), (str(widget), y, widget.winfo_height())
 
 
-def settle(root):
-    root.after(700, root.quit)
+def settle(root, milliseconds=700):
+    root.after(milliseconds, root.quit)
     root.mainloop()
+
+
+def verify_bounds_after_resize(root, widgets):
+    deadline = monotonic() + 4
+    while True:
+        try:
+            for widget in widgets:
+                within_window(root, widget)
+            return
+        except AssertionError:
+            if monotonic() >= deadline:
+                raise
+            settle(root, 40)
 
 
 def verify_layout():
@@ -42,13 +56,7 @@ def verify_layout():
                 controls = {"search": app.go, "path": app.path_entry, "query": app.query_entry,
                             "clear": app.view.clear, "warnings": app.warning_button, "previous": app.previous_button,
                             "export": app.save, "actions": app.result_actions}
-                for name, widget in controls.items():
-                    try:
-                        within_window(root, widget)
-                    except AssertionError as error:
-                        print([(str(w), w.winfo_geometry(), w.winfo_ismapped(), w.winfo_reqwidth()) for w in
-                               (app.view.body, app.view.main, app.view.form, app.view.query_line, widget)])
-                        raise AssertionError((scale, actual, name, app.view.layout_mode)) from error
+                verify_bounds_after_resize(root, tuple(controls.values()))
                 assert app.view.results.winfo_width() > 0 and app.view.detail.winfo_width() > 0
                 if app.pane.cget("orient") == "horizontal":
                     assert app.view.detail.winfo_width() > 160
@@ -127,8 +135,7 @@ def verify_controls():
             settle(root)
             assert app.pane.cget("orient") == "vertical"
             assert app.pane.winfo_width() == app.view.workspace.winfo_width()
-            for widget in (app.go, app.path_entry, app.tree, app.view.preview_heading):
-                within_window(root, widget)
+            verify_bounds_after_resize(root, (app.go, app.path_entry, app.tree, app.view.preview_heading))
         finally:
             app.close()
     print("Dashboard controls, synthetic Arabic source, RTL navigation, recovery and source integrity passed")

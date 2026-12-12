@@ -1,0 +1,233 @@
+"""Local dialogs for the Qt Widgets frontend."""
+
+from pathlib import Path
+from queue import Empty, SimpleQueue
+import sqlite3
+from threading import Thread
+import webbrowser
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QCheckBox, QDialog, QFileDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout
+
+from . import __version__
+from .cache import cache_size, clear_cache, default_cache_path
+from .desktop_logic import PROJECT, report_fields
+from .engine import export, require_local_path
+from .ocr import LANGUAGE_CODES, diagnose
+from .qt_preview import Preview
+from .states import issue_state, state_text
+
+
+class DesktopDialogs:
+    def dialog(self, key):
+        dialog = QDialog(self)
+        dialog.setWindowTitle(self.text(key))
+        dialog.setMinimumWidth(520)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.addWidget(QLabel(self.text(key), objectName="title", textFormat=Qt.TextFormat.PlainText))
+        return dialog, layout
+
+    def paragraph(self, layout, text):
+        label = QLabel(text, wordWrap=True, textFormat=Qt.TextFormat.PlainText)
+        layout.addWidget(label)
+        return label
+
+    def dialog_button(self, layout, key, callback):
+        button = QPushButton(self.text(key))
+        button.clicked.connect(callback)
+        layout.addWidget(button)
+        return button
+
+    def show_dialog(self, dialog, layout):
+        self.dialog_button(layout, "close", dialog.close)
+        dialog.show()
+        return dialog
+
+    def message(self, title, text):
+        message = QMessageBox(QMessageBox.Icon.Warning, title, text, QMessageBox.StandardButton.Ok, self)
+        message.setTextFormat(Qt.TextFormat.PlainText)
+        message.exec()
+
+    def confirm(self, key, message):
+        box = QMessageBox(QMessageBox.Icon.Question, self.text(key), message,
+                         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, self)
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setDefaultButton(QMessageBox.StandardButton.No)
+        return box.exec() == QMessageBox.StandardButton.Yes
+
+    def help(self):
+        dialog, layout = self.dialog("help")
+        for key in ("first_steps", "locations_help", "troubleshoot"):
+            self.paragraph(layout, self.text(key))
+        self.dialog_button(layout, "ocr_setup", self.ocr_setup)
+        self.dialog_button(layout, "about", self.about)
+        return self.show_dialog(dialog, layout)
+
+    def about(self):
+        dialog, layout = self.dialog("about")
+        self.paragraph(layout, f"FileLocator {__version__}  ·  MIT")
+        for key, suffix in (("repository", ""), ("downloads", "/releases"), ("report_security", "/security")):
+            self.dialog_button(layout, key, lambda checked=False, path=suffix: webbrowser.open(PROJECT + path))
+        return self.show_dialog(dialog, layout)
+
+    def cache_path(self):
+        return default_cache_path() if self.cache_allowed and not self.private else None
+
+    def set_cache(self, checked):
+        self.cache_allowed = checked and not self.private and not self.busy and self.confirm("cache", self.text("cache_notice"))
+        self.cache_box.setChecked(self.cache_allowed)
+        if self.cache_allowed:
+            self.show_state("cache_active")
+
+    def set_private(self, checked):
+        self.private = checked
+        self.cache_allowed = False
+        self.cache_box.setChecked(False)
+        self.update_controls()
+        if checked and self.busy:
+            self.reset()
+
+    def clear_cache(self, reset=False):
+        if self.busy or not self.confirm("cache_clear", self.text("cache_clear_confirm")):
+            return
+        try:
+            location = default_cache_path()
+            require_local_path(location)
+            clear_cache(location)
+        except (ValueError, OSError, sqlite3.Error):
+            self.show_state("cache_unavailable")
+            return
+        self.cache_allowed = False
+        self.cache_box.setChecked(False)
+        if reset:
+            self.reset()
+        self.show_state("cache_cleared")
+
+    def settings(self):
+        dialog, layout = self.dialog("privacy")
+        for key in ("privacy_info", "privacy_limits"):
+            self.paragraph(layout, self.text(key))
+        badge = self.paragraph(layout, "")
+        location = default_cache_path()
+        layout.addWidget(QLineEdit(str(location), readOnly=True))
+        private = QCheckBox(self.text("private"), checked=self.private)
+        private.clicked.connect(self.set_private)
+        layout.addWidget(private)
+        cache = QCheckBox(self.text("cache"), checked=self.cache_allowed)
+        cache.clicked.connect(self.set_cache)
+        layout.addWidget(cache)
+        remove = self.dialog_button(layout, "cache_clear", lambda: self.clear_cache())
+        self.dialog_button(layout, "reset_session", self.reset)
+        remove_data = self.dialog_button(layout, "clear_data", lambda: self.clear_cache(reset=True))
+
+        def refresh():
+            try:
+                require_local_path(location)
+                size = self.text("privacy_size", size=f"{cache_size(location):,} B")
+            except (ValueError, OSError):
+                size = self.text("unavailable")
+            active = "cache_ocr_off" if self.ocr.isChecked() and self.cache_allowed else (
+                "cache_on" if self.cache_allowed and not self.private else "cache_off")
+            badge.setText(f"{self.text(active)}  ·  {size}")
+            cache.setChecked(self.cache_allowed)
+            cache.setEnabled(not self.private and not self.busy)
+            remove.setEnabled(not self.busy)
+            remove_data.setEnabled(not self.busy)
+
+        timer = QTimer(dialog, interval=400)
+        timer.timeout.connect(refresh)
+        timer.start()
+        refresh()
+        return self.show_dialog(dialog, layout)
+
+    def ocr_setup(self):
+        dialog, layout = self.dialog("ocr_setup")
+        self.paragraph(layout, self.text("ocr_help"))
+        output = Preview()
+        output.setMinimumHeight(140)
+        layout.addWidget(output)
+        result = SimpleQueue()
+        timer = QTimer(dialog, interval=75)
+
+        def collect():
+            try:
+                result.put(diagnose())
+            except OSError:
+                result.put({})
+
+        def check():
+            output.display(self.text("ocr_checking"))
+            button.setEnabled(False)
+            Thread(target=collect).start()
+            timer.start()
+
+        def update():
+            try:
+                values = result.get_nowait()
+            except Empty:
+                return
+            lines = []
+            for name, (path, version, okay, languages) in values.items():
+                lines.append(f"{name} {version or ''} · {self.text('available' if okay else 'unavailable')}")
+                if path:
+                    lines.append(path)
+                if name == "tesseract":
+                    lines.extend(f"{code} · {self.text('available' if code in languages else 'unavailable')}"
+                                 for code in LANGUAGE_CODES)
+            output.display("\n".join(lines) or self.text("unavailable"))
+            timer.stop()
+            button.setEnabled(True)
+
+        timer.timeout.connect(update)
+        button = self.dialog_button(layout, "ocr_check", check)
+        check()
+        return self.show_dialog(dialog, layout)
+
+    def warnings(self):
+        dialog, layout = self.dialog("warnings")
+        dialog.resize(660, 330)
+        output = Preview()
+
+        def describe(issue):
+            _, title, action = state_text(self.lang, issue_state(issue.message))
+            return f"{title}\n{issue.path}\n{action}\n{issue.message}"
+
+        output.display("\n\n".join(map(describe, self.report.issues)) or self.text("no_warnings"))
+        layout.addWidget(output)
+        return self.show_dialog(dialog, layout)
+
+    def save_report(self):
+        if self.busy or not (self.report.hits or self.report.issues):
+            return None
+        dialog, layout = self.dialog("export")
+        self.paragraph(layout, self.text("export_notice"))
+        flags = []
+        for key, value in (("redact_paths", True), ("include_text", True), ("include_context", False)):
+            checkbox = QCheckBox(self.text(key), checked=value)
+            flags.append(checkbox)
+            layout.addWidget(checkbox)
+
+        def proceed():
+            choices = [flag.isChecked() for flag in flags]
+            dialog.accept()
+            self.write_report(*choices)
+
+        self.dialog_button(layout, "continue", proceed)
+        dialog.setModal(True)
+        return self.show_dialog(dialog, layout)
+
+    def write_report(self, redact, matched, context):
+        name, selected_filter = QFileDialog.getSaveFileName(
+            self, self.text("export"), "", f"{self.text('report_json')} (*.json);;{self.text('report_csv')} (*.csv)",
+            options=QFileDialog.Option.DontConfirmOverwrite,
+        )
+        if name:
+            if not Path(name).suffix:
+                name += ".csv" if selected_filter.endswith("(*.csv)") else ".json"
+            try:
+                export(self.report, name, redact_paths=redact, fields=report_fields(matched, context))
+                self.show_state("saved")
+            except (ValueError, OSError):
+                self.show_state("export_failed")
