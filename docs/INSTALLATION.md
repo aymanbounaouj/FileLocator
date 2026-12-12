@@ -1,6 +1,6 @@
 # Installation
 
-The official [Releases page](https://github.com/aymanbounaouj/FileLocator/releases) lists public artifacts. For the published v0.2.0-rc.1 portable ZIP, extract the entire ZIP and open `FileLocator.exe` inside its `FileLocator` folder.
+Start with the [FileLocator 0.3 Release Candidate 1 downloads](DOWNLOAD.md). Pick the installer for a Start menu shortcut or the portable ZIP to run from an extracted folder.
 
 For FileLocator 0.3 Release Candidate 1, the Windows x64 installer is the recommended download. Open setup and follow the per-user installation steps. It adds a Start menu shortcut and offers a desktop shortcut. Close FileLocator before repairing or uninstalling it. Use Windows **Settings → Apps → Installed apps** to uninstall it. Original documents, reports, and optional cache entries stay on disk. To clear FileLocator’s stored content before uninstalling, use **Settings → Clear local app data** in FileLocator. [Download information](DOWNLOAD.md)
 
@@ -8,4 +8,6 @@ The alternative portable ZIP puts `FileLocator.exe` at the top of the extracted 
 
 Unsigned Windows releases may show a SmartScreen warning. Review the signature status and [verify the downloads](RELEASE_VERIFICATION.md). Treat packages from unrecognized sources as untrusted.
 
-For other platforms, use the source instructions in the [README](../README.md) until a verified native package for your operating system is listed on Releases.
+On Linux x64, extract the archive and launch `FileLocator/FileLocator` in the extracted package. The hosted build was tested on Ubuntu x64. Check the [Qt runtime prerequisites](QT_DISTRIBUTION.md#linux-native-prerequisites) if startup reports a missing library.
+
+On Apple silicon, extract the macOS ARM64 archive and open `FileLocator.app`. Both native archives include their runtime. For other platforms, see the [source instructions](../README.md).

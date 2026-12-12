@@ -2,7 +2,7 @@
 
 | What you see | What to try |
 | --- | --- |
-| No matches found | Check spelling, try Flexible mode, or broaden the selected filters. |
+| No matches found | If the search completed, check spelling, try Flexible mode, or broaden the selected filters. If a warning is shown, check the affected files before drawing a conclusion. |
 | Incomplete search | Open Warnings. Try readable copies, a smaller selection or a simpler query. |
 | Scanned page or unavailable recognition | Use the OCR diagnostics to confirm tools and language data. |
 | Invalid regex or a timeout | Simplify the expression or use Exact or Flexible search. |
@@ -11,4 +11,4 @@
 | Source cannot be opened | Confirm the file is still present on a local drive. Open other text formats in an editor. |
 | Windows warning | Confirm the download came from the official Releases page and verify its checksum. Current Windows artifacts are unsigned. |
 
-For additional help, see [Support](../SUPPORT.md).
+When reporting a problem, include the technical build shown in **Help → About**, the selected search mode, and a synthetic example that reproduces it. Keep document text, queries and personal paths out of public reports. [Support](../SUPPORT.md)

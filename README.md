@@ -10,7 +10,7 @@ FileLocator finds words and phrases inside documents on your computer. Use it to
 
 ## Download
 
-For FileLocator 0.3, the Windows x64 installer is the recommended option and the portable ZIP is the alternative. The candidate is in review. The current public download is the earlier v0.2.0-rc.1 portable ZIP. Windows packages are unsigned and may show a SmartScreen warning. [Download information](docs/DOWNLOAD.md) · [Published prerelease](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1) · [Verify downloads](docs/RELEASE_VERIFICATION.md)
+For FileLocator 0.3 Release Candidate 1, download the **Windows x64 installer**. The portable ZIP is the alternative if you prefer to run it from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Download Windows installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64-setup.exe) · [Download portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64.zip) · [Other platforms and verification](docs/DOWNLOAD.md)
 
 The screenshots below show the dashboard design. [Desktop design notes](docs/R7_1_DESIGN.md) · [Qt and Unicode rendering](docs/R7_2_BIDI.md)
 
