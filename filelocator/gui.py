@@ -10,10 +10,12 @@ import sys
 import threading
 import time as clock
 import tkinter as tk
-from tkinter import filedialog, font, messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
 from . import __version__
+from .desktop_layout import DesktopView
+from .desktop_style import THEMES
 from .engine import Report, SearchInputError, SearchOptions, export, is_link, require_local_path, search
 from .i18n import LANGUAGES, translate
 from .matching import MODES
@@ -21,12 +23,6 @@ from .ocr import LANGUAGE_CODES, OCR, diagnose
 from .cache import cache_size, clear_cache, default_cache_path
 from .states import completion_state, issue_state, state_text
 
-THEMES = {
-    "light": dict(bg="#f5f6f4", surface="#ffffff", text="#1d2522", muted="#4e6057",
-                  edge="#bcc8c0", accent="#12624e", selected="#d9eee5", mark="#fbe3a2", mark_ink="#302100"),
-    "dark": dict(bg="#171d1b", surface="#222a26", text="#edf4ef", muted="#abbdb3",
-                 edge="#53635a", accent="#a5e2c9", selected="#304e42", mark="#785319", mark_ink="#fff6de"),
-}
 OPENABLE = {".pdf", ".docx", ".xlsx", ".txt", ".md", ".csv", ".log"}
 PROJECT = "https://github.com/aymanbounaouj/FileLocator"
 
@@ -52,7 +48,7 @@ class App:
             root.iconphoto(True, self.icon)
         except tk.TclError:
             self.icon = None
-        width, height = min(1100, root.winfo_screenwidth() - 40), min(760, root.winfo_screenheight() - 90)
+        width, height = min(1480, root.winfo_screenwidth() - 56), min(860, root.winfo_screenheight() - 100)
         root.geometry(f"{width}x{height}")
         root.minsize(min(780, width), min(550, height))
         self.path = tk.StringVar()
@@ -60,6 +56,7 @@ class App:
         self.mode = tk.StringVar(value="flexible")
         self.lang = "en"
         self.theme = "light"
+        self.applied_theme = None
         self.theme_choice = "system"
         self.status = tk.StringVar()
         self.guidance = tk.StringVar()
@@ -88,7 +85,7 @@ class App:
         self.status_state = ("initial", {})
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
-        self._build()
+        self.view = DesktopView(self)
         self._localize()
         self.change_theme()
         self.result_filter.trace_add("write", self.schedule_filter)
@@ -151,204 +148,20 @@ class App:
         variable = self.labels.setdefault(key, tk.StringVar())
         return ttk.Button(parent, textvariable=variable, command=command, **options)
 
-    def _build(self):
-        main = ttk.Frame(self.root, padding=(22, 16))
-        main.pack(fill="both", expand=True)
-        main.columnconfigure(0, weight=1)
-        main.rowconfigure(4, weight=1)
-        header = ttk.Frame(main)
-        header.grid(row=0, column=0, sticky="ew", pady=(0, 14))
-        header.columnconfigure(0, weight=1)
-        if self.icon:
-            self.header_icon = self.icon.subsample(4)
-        else:
-            self.header_icon = ""
-        ttk.Label(header, text="FileLocator", image=self.header_icon, compound="left",
-                  style="Title.TLabel").grid(row=0, column=0, sticky="w")
-        self.language_box = ttk.Combobox(header, values=list(LANGUAGES.values()), width=11, state="readonly")
-        self.language_box.current(0)
-        self.language_box.grid(row=0, column=1, padx=(4, 6))
-        self.language_box.bind("<<ComboboxSelected>>", self.change_language)
-        self.theme_box = ttk.Combobox(header, width=8, state="readonly")
-        self.theme_box.grid(row=0, column=2)
-        self.theme_box.bind("<<ComboboxSelected>>", self.change_theme)
-        self.button(header, "settings", self.settings).grid(row=0, column=3, padx=(8, 0))
-        self.button(header, "help", self.help).grid(row=0, column=4, padx=(6, 0))
-
-        form = ttk.Frame(main)
-        form.grid(row=1, column=0, sticky="ew")
-        form.columnconfigure(1, weight=1)
-        self.label(form, "path").grid(row=0, column=0, sticky="w", padx=(0, 14))
-        self.path_entry = ttk.Entry(form, textvariable=self.path)
-        self.path_entry.grid(row=0, column=1, sticky="ew")
-        self.button(form, "file", lambda: self.choose(False)).grid(row=0, column=2, sticky="ew", padx=6)
-        self.button(form, "folder", lambda: self.choose(True)).grid(row=0, column=3, sticky="ew")
-
-        self.label(form, "query").grid(row=1, column=0, sticky="w", pady=8, padx=(0, 14))
-        self.query_entry = ttk.Entry(form, textvariable=self.query)
-        self.query_entry.grid(row=1, column=1, sticky="ew")
-        self.query_entry.bind("<Return>", lambda _: self.start())
-        self.query_entry.grid_configure(columnspan=2, padx=(0, 6))
-        self.go = self.button(form, "search", self.start, style="Accent.TButton")
-        self.go.grid(row=1, column=3, sticky="ew")
-        self.filters = ttk.Frame(main, padding=(8, 4, 8, 8))
-        self.filters.grid(row=2, column=0, sticky="ew")
-        self.filters.columnconfigure((0, 1, 2), weight=1)
-        self.label(self.filters, "mode").grid(row=2, column=2, sticky="w", padx=4)
-        self.mode_box = ttk.Combobox(self.filters, width=16, state="readonly")
-        self.mode_box.grid(row=3, column=2, sticky="ew", padx=4)
-        self.mode_box.bind("<<ComboboxSelected>>", self.change_mode)
-        fields = [
-            ("extensions", self.extensions), ("filename", self.name_pattern), ("modified", self.modified),
-            ("threshold", self.threshold), ("ocr_language", self.ocr_language),
-        ]
-        for number, (key, variable) in enumerate(fields):
-            row, column = divmod(number, 3)
-            self.label(self.filters, key).grid(row=row * 2, column=column, sticky="w", padx=4)
-            field = ttk.Entry(self.filters, textvariable=variable, width=14)
-            field.grid(row=row * 2 + 1, column=column, sticky="ew", padx=4, pady=(1, 4))
-            field.bind("<Return>", lambda _: self.start())
-        ocr_label = self.labels.setdefault("ocr", tk.StringVar())
-        ttk.Checkbutton(self.filters, textvariable=ocr_label, variable=self.ocr).grid(row=4, column=2, sticky="w", padx=4)
-        cache_label = self.labels.setdefault("cache", tk.StringVar())
-        self.cache_box = ttk.Checkbutton(self.filters, textvariable=cache_label, variable=self.cache_enabled,
-                                         command=self.confirm_cache)
-        self.cache_box.grid(row=4, column=0, sticky="w", padx=4)
-        self.button(self.filters, "ocr_setup", self.ocr_setup).grid(row=4, column=1, sticky="w", padx=4)
-        self.filters.grid_remove()
-
-        tools = ttk.Frame(main)
-        tools.grid(row=3, column=0, sticky="ew", pady=(2, 10))
-        left = ttk.Frame(tools)
-        left.pack(side="left")
-        self.button(left, "filters", self.toggle_filters).grid(row=0, column=0, padx=(0, 5))
-        self.stop = self.button(left, "cancel", self.stop_search, state="disabled")
-        self.stop.grid(row=0, column=1, padx=(0, 5))
-        self.warning_button = self.button(left, "warnings", self.warnings, state="disabled")
-        self.warning_button.grid(row=0, column=2)
-        right = ttk.Frame(tools)
-        right.pack(side="right")
-        self.save = self.button(right, "export", self.save_report, state="disabled")
-        self.save.grid(row=0, column=3, padx=(5, 0))
-        self.open_button = self.button(right, "open", self.open_selected, state="disabled")
-        self.open_button.grid(row=0, column=2, padx=(5, 0))
-        self.previous_button = self.button(right, "previous", lambda: self.navigate(-1), state="disabled")
-        self.previous_button.grid(row=0, column=0)
-        self.next_button = self.button(right, "next", lambda: self.navigate(1), state="disabled")
-        self.next_button.grid(row=0, column=1, padx=(5, 0))
-
-        content = ttk.Frame(main)
-        content.grid(row=4, column=0, sticky="nsew")
-        content.columnconfigure(0, weight=1)
-        content.rowconfigure(1, weight=1)
-        banner = ttk.Frame(content, padding=(12, 8))
-        banner.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        self.status_heading = ttk.Label(banner, textvariable=self.status, style="neutral.Heading.TLabel")
-        self.status_heading.pack(anchor="w")
-        self.status_guidance = ttk.Label(banner, textvariable=self.guidance, style="Status.TLabel", wraplength=680)
-        self.status_guidance.pack(anchor="w", pady=(2, 0))
-
-        self.pane = tk.PanedWindow(content, orient="vertical", sashwidth=8, bd=0, opaqueresize=True)
-        self.pane.grid(row=1, column=0, sticky="nsew")
-        table = ttk.Frame(self.pane)
-        self.pane.add(table, minsize=110, stretch="always")
-        table.columnconfigure(0, weight=1)
-        table.rowconfigure(1, weight=1)
-        filter_bar = ttk.Frame(table)
-        filter_bar.grid(row=0, column=0, sticky="ew", pady=(0, 4))
-        self.label(filter_bar, "filter_results").pack(side="left", padx=(0, 8))
-        self.filter_entry = ttk.Entry(filter_bar, textvariable=self.result_filter, width=20, state="disabled")
-        self.filter_entry.pack(side="left", fill="x", expand=True)
-        columns = ("source", "location", "match", "method", "score")
-        self.tree = ttk.Treeview(table, columns=columns, show="headings", selectmode="browse")
-        self.tree.grid(row=1, column=0, sticky="nsew")
-        for name, width, minimum in zip(columns, (174, 162, 240, 93, 59), (95, 120, 150, 75, 55)):
-            self.tree.column(name, width=width, minwidth=minimum, stretch=name in ("source", "match"))
-            self.tree.heading(name, command=lambda column=name: self.sort_results(column))
-        scrollbar = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
-        scrollbar.grid(row=1, column=1, sticky="ns")
-        self.tree.configure(yscrollcommand=scrollbar.set)
-        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.tree.xview)
-        horizontal.grid(row=2, column=0, sticky="ew")
-        self.tree.configure(xscrollcommand=horizontal.set)
-        self.tree.bind("<<TreeviewSelect>>", self.details)
-        self.tree.bind("<Double-1>", lambda _: self.open_selected())
-        self.tree.bind("<Return>", lambda _: self.open_selected())
-
-        detail = ttk.Frame(self.pane)
-        self.pane.add(detail, minsize=100, stretch="always")
-        detail.columnconfigure(0, weight=1)
-        detail.rowconfigure(1, weight=1)
-        self.label(detail, "preview", style="Preview.TLabel").grid(row=0, column=0, sticky="w", pady=(0, 4))
-        self.result_menu = tk.Menu(self.root, tearoff=False)
-        self.result_actions = ttk.Menubutton(detail, textvariable=self.labels.setdefault("actions", tk.StringVar()),
-                                             menu=self.result_menu, state="disabled")
-        self.result_actions.grid(row=2, column=0, sticky="w", pady=(4, 0))
-        self.preview = tk.Text(detail, height=6, wrap="word", state="disabled", padx=10, pady=8,
-                               relief="flat", highlightthickness=1, font="TkDefaultFont", takefocus=True)
-        self.preview.grid(row=1, column=0, sticky="nsew")
-        preview_scroll = ttk.Scrollbar(detail, orient="vertical", command=self.preview.yview)
-        preview_scroll.grid(row=1, column=1, sticky="ns")
-        self.preview.configure(yscrollcommand=preview_scroll.set)
-        status = ttk.Frame(main)
-        status.grid(row=5, column=0, sticky="ew", pady=(10, 0))
-        status.columnconfigure(0, weight=1)
-        ttk.Label(status, textvariable=self.statistics, style="Status.TLabel").grid(row=0, column=0, sticky="w")
-        self.bar = ttk.Progressbar(status, mode="determinate", length=117)
-        self.bar.grid(row=0, column=1, sticky="e", padx=(8, 0))
-        self.bar.grid_remove()
-        content.bind("<Configure>", self.resize_content)
-
     def update_columns(self):
         columns = ("source", "location", "method") if self.pane.cget("orient") == "horizontal" else (
             "source", "location", "match", "method")
-        self.tree.configure(displaycolumns=(*columns, "score") if self.active_mode == "fuzzy" else columns)
-
-    def resize_content(self, event):
-        scale = float(self.root.tk.call("tk", "scaling"))
-        wide = event.width >= 690 * scale
-        orientation = "horizontal" if wide else "vertical"
-        self.status_guidance.configure(wraplength=max(280, event.width - 32))
-        if self.pane.cget("orient") != orientation:
-            self.pane.configure(orient=orientation)
-            self.update_columns()
-            for child, minimum in zip(self.pane.panes(), (350, 250) if wide else (110, 100)):
-                self.pane.paneconfigure(child, minsize=minimum)
-            self.root.after_idle(self.pane.sash_place, 0, int(event.width * .54) if wide else 0,
-                                 0 if wide else max(100, int(event.height * .48)))
+        if self.active_mode == "fuzzy":
+            columns = (*columns, "score")
+        rtl = self.lang == "ar"
+        self.tree.configure(displaycolumns=columns[::-1] if rtl else columns)
+        for column in columns:
+            self.tree.column(column, anchor="e" if rtl else "w")
+            self.tree.heading(column, anchor="e" if rtl else "w")
 
     def _apply_theme(self):
         color = THEMES[self.theme]
-        self.root.configure(bg=color["bg"])
-        self.style.configure(".", background=color["bg"], foreground=color["text"], font="TkDefaultFont",
-                             bordercolor=color["edge"], focuscolor=color["accent"], lightcolor=color["edge"],
-                             darkcolor=color["edge"], troughcolor=color["surface"], arrowcolor=color["text"])
-        family = font.nametofont("TkDefaultFont", root=self.root).actual("family")
-        self.style.configure("Title.TLabel", font=(family, 21, "bold"))
-        self.style.configure("Preview.TLabel", font=(family, 10, "bold"))
-        self.style.configure("Status.TLabel", foreground=color["muted"])
-        for kind, ink in (("neutral", color["text"]), ("success", color["accent"]),
-                          ("warning", "#805019" if self.theme == "light" else "#ffcb8a")):
-            self.style.configure(kind + ".Heading.TLabel", font=(family, 13, "bold"), foreground=ink)
-        self.pane.configure(background=color["bg"], sashrelief="groove")
-        self.style.configure("TButton", padding=(8, 4))
-        for style in ("TButton", "TMenubutton"):
-            self.style.map(style, background=[("disabled", color["bg"]), ("active", color["selected"])],
-                           foreground=[("disabled", color["muted"])])
-        primary_bg = "#12624e" if self.theme == "light" else "#304e42"
-        self.style.configure("Accent.TButton", background=primary_bg, foreground="#ffffff")
-        self.style.map("Accent.TButton", background=[("active", "!disabled", "#235c4b")],
-                       foreground=[("disabled", color["muted"]), ("!disabled", "#ffffff")])
-        self.style.configure("TEntry", fieldbackground=color["surface"], insertcolor=color["text"], padding=(6, 4))
-        self.style.configure("TCombobox", fieldbackground=color["surface"], padding=(4, 3))
-        self.style.map("TCombobox", fieldbackground=[("readonly", color["surface"])])
-        self.style.configure("Treeview", background=color["surface"], fieldbackground=color["surface"],
-                             foreground=color["text"],
-                             rowheight=font.nametofont("TkDefaultFont", root=self.root).metrics("linespace") + 10)
-        self.style.map("Treeview", background=[("selected", color["selected"])],
-                       foreground=[("selected", color["text"])])
-        self.style.configure("Treeview.Heading", padding=(6, 5))
-        self.style.configure("Horizontal.TProgressbar", background=color["accent"])
+        self.view.apply_theme(self.theme)
         self.preview.configure(background=color["surface"], foreground=color["text"],
                                selectbackground=color["selected"], selectforeground=color["text"],
                                highlightbackground=color["edge"], highlightcolor=color["accent"])
@@ -365,6 +178,7 @@ class App:
         self.theme_box.configure(values=[self.text(key) for key in ("light", "dark", "system")])
         self.theme_box.current(("light", "dark", "system").index(self.theme_choice))
         self.query_entry.configure(justify="right" if self.lang == "ar" else "left")
+        self.view.update_locale()
         self.result_menu.delete(0, "end")
         for key, command in (
             ("open_folder", self.open_folder), ("copy_match", lambda: self.copy_field("matched")),
@@ -401,7 +215,9 @@ class App:
                         self.theme = "dark"
             except OSError:
                 pass
-        self._apply_theme()
+        if self.theme != self.applied_theme:
+            self._apply_theme()
+            self.applied_theme = self.theme
 
     def refresh_system_theme(self, event):
         if event.widget is self.root and self.theme_choice == "system" and sys.platform == "win32":
@@ -419,6 +235,7 @@ class App:
         self.status_heading.configure(style=color + ".Heading.TLabel")
         self.status.set(title)
         self.guidance.set(guidance)
+        self.view.paint_status(key)
 
     def toggle_filters(self):
         if self.filters.winfo_ismapped():
@@ -613,8 +430,9 @@ class App:
             visible.sort(key=lambda i: sort_keys[column](hits[i]), reverse=reverse)
         preferred = int(chosen[0]) if chosen and int(chosen[0]) in visible else next(iter(visible), None)
         self._render_rows(self.render_epoch, visible, preferred)
+        self.view.show_filtered(bool(hits and not visible))
         if not visible:
-            self.show_text(self.text("filtered_out") if hits else "")
+            self.show_text("")
 
     def _render_rows(self, epoch, visible, preferred, first=0):
         if epoch != self.render_epoch:
@@ -682,7 +500,10 @@ class App:
             widget.see("highlight.first")
         else:
             widget.insert("end", text)
+        if self.lang == "ar":
+            widget.tag_add("rtl", "1.0", "end")
         widget.configure(state="disabled")
+        self.view.show_preview(hit is not None)
 
     def details(self, _event=None):
         hit = self.selected()
@@ -727,13 +548,14 @@ class App:
         dialog.transient(self.root)
         dialog.configure(background=THEMES[self.theme]["bg"])
         dialog.bind("<Escape>", lambda _: dialog.destroy())
-        frame = ttk.Frame(dialog, padding=18)
-        frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text=self.text(key), style="neutral.Heading.TLabel").pack(anchor="w", pady=(0, 10))
+        frame = ttk.Frame(dialog, padding=self.view.px(20), style="Panel.TFrame")
+        frame.pack(fill="both", expand=True, padx=self.view.px(8), pady=self.view.px(8))
+        anchor = "e" if self.lang == "ar" else "w"
+        ttk.Label(frame, text=self.text(key), style="neutral.Heading.TLabel").pack(anchor=anchor, pady=(0, 10))
         return dialog, frame
 
     def paragraph(self, parent, key, **values):
-        ttk.Label(parent, text=self.text(key, **values), wraplength=480,
+        ttk.Label(parent, text=self.text(key, **values), wraplength=self.view.px(465), style="PanelNote.TLabel",
                   justify="right" if self.lang == "ar" else "left").pack(fill="x", pady=(0, 8))
 
     def close_dialog(self, dialog, frame):
@@ -743,7 +565,7 @@ class App:
         dialog, frame = self.dialog("help")
         for key in ("first_steps", "locations_help", "troubleshoot"):
             self.paragraph(frame, key)
-        controls = ttk.Frame(frame)
+        controls = ttk.Frame(frame, style="Surface.TFrame")
         controls.pack(fill="x")
         ttk.Button(controls, text=self.text("ocr_setup"), command=self.ocr_setup).pack(side="left")
         ttk.Button(controls, text=self.text("about"), command=self.about).pack(side="left", padx=6)
@@ -763,7 +585,7 @@ class App:
         self.paragraph(frame, "privacy_limits")
         badge = tk.StringVar(master=dialog)
         location = default_cache_path()
-        ttk.Label(frame, textvariable=badge, style="Preview.TLabel").pack(anchor="w")
+        ttk.Label(frame, textvariable=badge, style="PanelNote.TLabel").pack(anchor="w")
         entry = ttk.Entry(frame)
         entry.insert(0, str(location))
         entry.state(["readonly"])
@@ -865,11 +687,12 @@ class App:
         check()
 
     def warnings(self):
-        dialog = tk.Toplevel(self.root)
-        dialog.title(self.text("warnings"))
-        dialog.geometry("720x340")
-        dialog.transient(self.root)
-        view = tk.Text(dialog, wrap="word", padx=12, pady=12)
+        dialog, frame = self.dialog("warnings")
+        dialog.geometry(f"{self.view.px(660)}x{self.view.px(330)}")
+        colors = THEMES[self.theme]
+        view = tk.Text(frame, wrap="word", padx=12, pady=12, relief="flat", highlightthickness=1,
+                       highlightbackground=colors["edge"], background=colors["surface"], foreground=colors["text"],
+                       font="TkDefaultFont")
         view.pack(fill="both", expand=True)
         def describe(issue):
             _, title, action = state_text(self.lang, issue_state(issue.message))
@@ -877,7 +700,7 @@ class App:
 
         view.insert("end", "\n\n".join(map(describe, self.report.issues)) or self.text("no_warnings"))
         view.configure(state="disabled")
-        dialog.bind("<Escape>", lambda _: dialog.destroy())
+        self.close_dialog(dialog, frame)
         view.focus_set()
 
     def save_report(self):
@@ -924,6 +747,7 @@ class App:
         self.render_epoch += 1
         self.tree.delete(*self.tree.get_children())
         self.result_filter.set("")
+        self.view.show_filtered(False)
         self.show_text("")
         for button in (self.save, self.warning_button, self.filter_entry):
             button.state(["disabled"])

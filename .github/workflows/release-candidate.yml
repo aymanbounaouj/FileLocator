@@ -24,7 +24,7 @@ jobs:
           [[ "$GITHUB_REPOSITORY" = aymanbounaouj/FileLocator ]]
           [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" = "$GITHUB_SHA" ]]
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution) ;;
+            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design) ;;
             *) exit 1 ;;
           esac
           gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE/check-runs?filter=latest&check_name=FileLocator%20CI%20gate" \

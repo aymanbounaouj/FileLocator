@@ -2,7 +2,7 @@ name: Code scanning
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/r7-1-desktop-design]
 permissions:
   contents: read
 jobs:

@@ -8,6 +8,8 @@ FileLocator finds words and phrases inside documents on your computer. Use it to
 
 [Download the published Windows x64 portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.2.0-rc.1/FileLocator-0.2.0rc1-windows-x86_64.zip). Extract the ZIP and open `FileLocator.exe` inside its `FileLocator` folder. The current public prerelease is v0.2.0-rc.1. It is unsigned and Windows SmartScreen warnings may appear. See the [release page](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.2.0-rc.1) and the [verification guide](docs/RELEASE_VERIFICATION.md).
 
+The screenshots below show the current desktop design from this development branch. [Desktop design notes](docs/R7_1_DESIGN.md)
+
 ![FileLocator showing a highlighted match in a synthetic document](docs/images/filelocator-search.png)
 
 [Dark theme](docs/images/filelocator-dark.png) · [No-match state](docs/images/filelocator-empty.png) · [User guide · English, Français, العربية](docs/USER_GUIDE.md) · [Support](SUPPORT.md) · [Code signing policy](docs/CODE_SIGNING.md)
