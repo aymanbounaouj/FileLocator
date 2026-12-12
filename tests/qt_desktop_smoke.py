@@ -87,6 +87,7 @@ def main(output=None):
     try:
         visual_layout(window, output)
         with TemporaryDirectory(prefix="filelocator-unicode-") as directory:
+            directory = Path(directory).resolve(strict=True)
             path = Path(directory) / FILENAME
             path.write_bytes(raw)
             with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
@@ -106,7 +107,8 @@ def main(output=None):
             window.query.setText(MARK)
             window.fields["mode"].setCurrentIndex(MODES.index("exact"))
             QTest.keyClick(window.query, Qt.Key.Key_Return)
-            wait_for(lambda: not window.busy and bool(window.model.order), "Arabic results")
+            wait_for(lambda: not window.busy, "Arabic search completion")
+            assert window.model.order, window.state
             first = window.selected()
             assert first and first.matched == MARK
             highlights = window.preview.extraSelections()

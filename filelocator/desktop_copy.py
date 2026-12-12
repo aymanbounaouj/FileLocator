@@ -23,6 +23,8 @@ STRINGS = {
     "verify_source": ("Verify the source path", "Vérifier le chemin", "تحقق من مسار المصدر"),
     "filters": ("Advanced", "Avancé", "خيارات متقدمة"),
     "settings": ("Settings", "Paramètres", "الإعدادات"),
+    "language": ("Language", "Langue", "اللغة"),
+    "theme": ("Theme", "Thème", "المظهر"),
     "help": ("Help", "Aide", "مساعدة"),
     "about": ("About", "À propos", "حول"),
     "close": ("Close", "Fermer", "إغلاق"),
