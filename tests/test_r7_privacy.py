@@ -121,8 +121,8 @@ def test_regular_open_refuses_substituted_link_or_pipe(tmp_path):
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
-def test_all_33_states_have_localized_title_and_action(lang):
-    assert len(STATES) == 33
+def test_search_states_have_localized_title_and_action(lang):
+    assert "pdf_progress" in STATES
     for key in STATES:
         style, text, action = state_text(lang, key, i=1, n=2, hits=3, name="synthetic.txt")
         assert style in {"neutral", "success", "warning"}

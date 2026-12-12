@@ -46,6 +46,11 @@ def inventory(commit):
         runtime.destroy()
     included = included_distributions()
     components = [pypi_component(name) for name in (*included, "pyinstaller")]
+    from pypdfium2 import PDFIUM_INFO
+
+    pdfium = named_component("PDFium", str(PDFIUM_INFO), "BSD-3-Clause")
+    pdfium["externalReferences"] = [{"type": "vcs", "url": "https://pdfium.googlesource.com/pdfium/"}]
+    components.append(pdfium)
     if "PySide6-Essentials" in included:
         from PySide6.QtCore import qVersion
         qt = named_component("Qt", qVersion(), "LGPL-3.0-only")

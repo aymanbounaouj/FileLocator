@@ -320,11 +320,16 @@ class Desktop(QMainWindow, DesktopDialogs):
                 kind, value = self.events.get_nowait()
             except Empty:
                 return
-            if kind in {"progress", "ocr_progress"}:
+            if kind == "first_match":
+                if not self.cancel.is_set():
+                    self.report = Report(hits=[value])
+                    self.render_results()
+                continue
+            if kind in {"progress", "ocr_progress", "pdf_progress"}:
                 if not self.cancel.is_set():
                     i, n, name = value
                     self.bar.setRange(0, max(1, n))
-                    self.bar.setValue(i - 1)
+                    self.bar.setValue(i if kind == "pdf_progress" else i - 1)
                     self.show_state(kind, i=i, n=n, name=name)
                 continue
             self.busy = False
