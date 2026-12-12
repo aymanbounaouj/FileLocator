@@ -4,11 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "filelocator-desktop"
-version = "0.2.0rc1"
+dynamic = ["version"]
 description = "Local document content search with precise source locations"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+authors = [{name = "Ayman Bounaouj"}]
+maintainers = [{name = "Ayman Bounaouj"}]
 dependencies = [
     "pypdf>=7.3.1,<8",
     "python-docx>=1.2,<2",
@@ -17,13 +19,27 @@ dependencies = [
     "regex>=2026.9.29,<2027; python_version < '3.11'",
     "regex>=2026.12.10,<2027; python_version >= '3.11'",
 ]
+
+[project.urls]
+Homepage = "https://github.com/aymanbounaouj/FileLocator"
+Source = "https://github.com/aymanbounaouj/FileLocator"
+Issues = "https://github.com/aymanbounaouj/FileLocator/issues"
+Documentation = "https://github.com/aymanbounaouj/FileLocator/blob/HEAD/docs/USER_GUIDE.md"
+
 [project.optional-dependencies]
 dev = ["pytest>=9.2,<10"]
 ocr = ["Pillow>=13,<14; python_version >= '3.11'"]
 drag = ["tkinterdnd2>=0.7,<0.8"]
+qt = ["PySide6-Essentials==6.12.1"]
 [project.scripts]
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]
 filelocator-gui = "filelocator.launcher:main"
 [tool.setuptools.packages.find]
 include = ["filelocator*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "filelocator.identity.__version__"}
+
+[tool.setuptools.package-data]
+filelocator = ["icon.png", "icon.ico"]

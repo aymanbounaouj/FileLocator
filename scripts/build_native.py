@@ -1,6 +1,7 @@
 """Build an unsigned native desktop bundle on the current operating system."""
 import argparse
-from importlib.metadata import distribution
+from ast import literal_eval
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 import platform
 import shutil
@@ -9,23 +10,40 @@ import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import tkinter
+from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
-
-from filelocator import __version__
+from filelocator.identity import (
+    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
+    windows_version_strings,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLED_DISTRIBUTIONS = (
     "pypdf", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
     "typing-extensions", "Pillow", "tkinterdnd2",
 )
+QT_DISTRIBUTIONS = ("PySide6-Essentials", "shiboken6")
+
+
+def included_distributions():
+    try:
+        distribution("PySide6-Essentials")
+    except PackageNotFoundError:
+        return BUNDLED_DISTRIBUTIONS
+    return (*BUNDLED_DISTRIBUTIONS, *QT_DISTRIBUTIONS)
 
 
 def notices(destination):
     destination.mkdir()
-    for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md"):
+    for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "SECURITY.md", "PRIVACY.md", "SUPPORT.md"):
         shutil.copyfile(ROOT / name, destination / name)
     shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
-    for name in (*BUNDLED_DISTRIBUTIONS, "pyinstaller"):
+    for guide in sorted((ROOT / "docs").glob("*.md")):
+        shutil.copyfile(guide, destination / "docs" / guide.name)
+    if "PySide6-Essentials" in included_distributions():
+        shutil.copytree(ROOT / "docs" / "qt-licenses", destination / "qt-licenses")
+    for name in (*included_distributions(), "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
         for entry in package.files or ():
@@ -50,6 +68,44 @@ def notices(destination):
             shutil.copyfile(terms, destination / f"{library.name}-license.terms")
 
 
+def linux_library_notices(destination, collector_manifest):
+    """Preserve distro notices for system binaries collected into the bundle."""
+    dpkg = shutil.which("dpkg-query")
+    if not dpkg:
+        return
+    entries = literal_eval(collector_manifest.read_text(encoding="utf-8"))[0]
+    system = {Path(source).resolve() for _, source, kind in entries
+              if kind == "BINARY" and source and source.startswith(("/usr/lib/", "/lib/"))}
+    if not system:
+        return
+    # dpkg may record the pre-usrmerge spelling even if the loader uses /usr/lib.
+    paths = {str(path) for path in system} | {str(path).removeprefix("/usr") for path in system}
+    owners = subprocess.run([dpkg, "--search", *sorted(paths)], capture_output=True, text=True).stdout
+    by_path = {}
+    for row in owners.splitlines():
+        owner, _, filename = row.partition(": ")
+        if filename.startswith("/"):
+            by_path[Path(filename).resolve()] = owner.split(":", 1)[0]
+    missing = system - by_path.keys()
+    if missing:
+        raise ValueError("Missing package ownership for Linux library: " + ", ".join(sorted(p.name for p in missing)))
+    packages = sorted(set(by_path.values()))
+    folder = destination / "linux-system-libraries"
+    folder.mkdir()
+    details = subprocess.check_output([
+        dpkg, "--show", "--showformat=${Package}\t${Version}\t${source:Package}\t${source:Version}\n", *packages,
+    ], text=True)
+    inventory = []
+    for line in details.splitlines():
+        package, version, source, source_version = line.split("\t")
+        notice = Path("/usr/share/doc") / package / "copyright"
+        shutil.copyfile(notice, folder / f"{package}.txt")
+        source_url = f"https://launchpad.net/ubuntu/+source/{quote(source)}/{quote(source_version)}"
+        inventory.append(f"{package}\t{version}\t{source_url}")
+    (folder / "packages.tsv").write_text("package\tversion\tcorresponding source\n" + "\n".join(inventory) + "\n",
+                                         encoding="utf-8")
+
+
 def _bundled_drag_data():
     import tkinterdnd2
 
@@ -65,40 +121,99 @@ def _bundled_drag_data():
             yield f"{item}:tkinterdnd2/tkdnd/{item.name}"
 
 
-def build(output):
+def windows_metadata(path):
+    strings = ",\n    ".join(
+        f"StringStruct({field!r}, {value!r})"
+        for field, value in windows_version_strings(EXECUTABLE_NAME, FILE_DESCRIPTION).items()
+    )
+    path.write_text(f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers={WINDOWS_VERSION}, prodvers={WINDOWS_VERSION}, mask=0x3f,
+                    flags={0x02 if RELEASE_CANDIDATE else 0}, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[StringFileInfo([StringTable('040904B0', [
+    {strings},
+  ])]), VarFileInfo([VarStruct('Translation', [1033, 1200])])]
+)""", encoding="utf-8")
+
+
+def native_build_stem():
     system = platform.system()
     platform_tag = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[system]
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
-    base = f"FileLocator-{__version__}-{platform_tag}-{machine}"
+    return f"{PRODUCT_NAME}-{__version__}-{platform_tag}-{machine}"
+
+
+def macos_spec(options, work):
+    subprocess.run(
+        [sys.executable, "-m", "PyInstaller.utils.cliutils.makespec", *options], cwd=ROOT, check=True,
+    )
+    spec = work / f"{PRODUCT_NAME}.spec"
+    prefix, bundle, fields = spec.read_text(encoding="utf-8").rpartition("\napp = BUNDLE(\n")
+    if not bundle or not fields.endswith("\n)\n"):
+        raise ValueError("Expected a final macOS BUNDLE call in the generated PyInstaller spec")
+    plist = {
+        "CFBundleDisplayName": PRODUCT_DISPLAY,
+        "CFBundleShortVersionString": RELEASE_VERSION,
+        "CFBundleVersion": RELEASE_VERSION,
+        "NSHumanReadableCopyright": COPYRIGHT,
+        "FileLocatorPackageVersion": __version__,
+        "FileLocatorReleaseStatus": RELEASE_STATUS,
+    }
+    spec.write_text(f"{prefix}{bundle}{fields[:-2]}    info_plist={plist!r},\n)\n", encoding="utf-8")
+    return spec
+
+
+def build(output):
+    system = platform.system()
+    base = native_build_stem()
     target = output / (base + (".zip" if system == "Windows" else ".tar.gz"))
     if target.exists():
         raise FileExistsError(f"Choose a new output directory; {target.name} already exists")
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="filelocator-native-") as working:
         work = Path(working)
-        command = [
-            sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--noupx",
-            "--name", "FileLocator", "--distpath", str(work / "bundle"),
-            "--workpath", str(work / "work"), "--specpath", str(work),
-        ]
+        command = [sys.executable, "-m", "PyInstaller", "--noconfirm",
+                   "--distpath", str(work / "bundle"), "--workpath", str(work / "work")]
+        options = ["--onedir", "--noupx", "--name", PRODUCT_NAME, "--specpath", str(work)]
         if system in {"Windows", "Darwin"}:
-            command.append("--windowed")
-        for name in BUNDLED_DISTRIBUTIONS:
-            command.extend(("--copy-metadata", name))
-        command.extend(_bundled_drag_data())
-        command.append(str(ROOT / "scripts" / "native_entry.py"))
+            options.append("--windowed")
+        if system == "Linux":
+            options.extend(("--exclude-module", "readline"))
+        if system == "Windows":
+            metadata = work / "windows-version.txt"
+            windows_metadata(metadata)
+            options.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
+        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator"))
+        for name in included_distributions():
+            options.extend(("--copy-metadata", name))
+        options.extend(_bundled_drag_data())
+        if system == "Darwin":
+            options.extend(("--icon", str(ROOT / "filelocator/icon.png")))
+        options.append(str(ROOT / "scripts" / "native_entry.py"))
+        if system == "Darwin":
+            options = [str(macos_spec(options, work))]
+        command.extend(options)
         subprocess.run(command, cwd=ROOT, check=True)
         binary = work / "bundle" / ("FileLocator.app" if system == "Darwin" else "FileLocator")
         package = work / base
-        package.mkdir()
-        binary.rename(package / binary.name)
+        if system == "Windows":
+            binary.rename(package)
+            instructions = (ROOT / "docs/PORTABLE_QUICK_START.txt").read_text(encoding="utf-8")
+            (package / "Start Here.txt").write_text(
+                f"{PRODUCT_DISPLAY}\n{RELEASE_STATUS}\n\n{TAGLINE}\nDesigned & developed by {AUTHOR}\n\n"
+                f"{instructions.rstrip()}\n\n{PROJECT_URL}/releases\n", encoding="utf-8",
+            )
+        else:
+            package.mkdir()
+            binary.rename(package / binary.name)
         notices(package / "notices")
+        if system == "Linux":
+            linux_library_notices(package / "notices", work / "work" / "FileLocator" / "COLLECT-00.toc")
         if system == "Windows":
             with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in sorted(package.rglob("*")):
                     if path.is_file():
-                        archive.write(path, path.relative_to(work))
+                        archive.write(path, path.relative_to(package))
         else:
             # Keep the relative symlinks and executable modes produced by PyInstaller.
             with tarfile.open(target, "x:gz", dereference=False) as archive:

@@ -1,0 +1,9 @@
+1. Extract this ZIP using File Explorer. Keep FileLocator.exe beside _internal.
+2. Open FileLocator.exe and choose a file or folder.
+3. Enter a phrase and select Search. The first result shows the matched text and its location.
+4. For a scanned PDF, open Advanced and check local OCR setup.
+
+Unsigned Windows build. SmartScreen warnings may appear.
+
+Search runs on your device. Settings lets you review and clear the optional cache.
+See the notices folder for license information.

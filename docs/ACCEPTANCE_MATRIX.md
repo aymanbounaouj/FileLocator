@@ -1,5 +1,7 @@
 # FileLocator 0.2.0rc1 acceptance matrix
 
+The table records the historical R0–R5 checkpoint. R6 later verified all six multilingual OCR cases and the protected GitHub CI matrix for the public prerelease. [R6 CI run](https://github.com/aymanbounaouj/FileLocator/actions/runs/48872606302) · [R7 acceptance record](R7_ACCEPTANCE.md)
+
 | Gate | State | Evidence |
 | --- | --- | --- |
 | R0 dependency and newline recovery | PASS | Patched pypdf and pip, original Windows failure reproduced, explicit LF and CRLF fixtures, and 21 passing baseline tests. |

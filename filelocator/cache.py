@@ -8,6 +8,7 @@ import stat
 import sys
 
 from .ocr import Cancelled
+from .file_access import open_regular
 
 APPLICATION_ID = 0x464C4F43
 SCHEMA_VERSION = 1
@@ -29,7 +30,7 @@ def default_cache_path():
 def fingerprint(path, cancelled, max_bytes):
     digest = sha256()
     count = 0
-    with path.open("rb") as source:
+    with open_regular(path) as source:
         for chunk in iter(lambda: source.read(1024**2), b""):
             if cancelled():
                 raise Cancelled()
@@ -52,10 +53,27 @@ def _guard_path(path):
         raise ValueError("Cache path must be a regular file")
 
 
+def _cache_files(path):
+    return (path, *(path.with_name(path.name + suffix) for suffix in ("-journal", "-wal", "-shm")))
+
+
+def cache_size(path=None):
+    """Measure cache storage without opening the database or creating anything."""
+    path = Path(path or default_cache_path()).expanduser().absolute()
+    total = 0
+    for item in _cache_files(path):
+        _guard_path(item)
+        try:
+            total += item.stat().st_size
+        except FileNotFoundError:
+            pass
+    return total
+
+
 class ExtractionCache:
     def __init__(self, path, *, create=True):
         path = Path(path).expanduser().absolute()
-        _guard_path(path)
+        cache_size(path)
         new = False
         if create:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

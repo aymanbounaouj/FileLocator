@@ -43,6 +43,15 @@ def main():
         app = App(root, drop_type=drop_type)
         try:
             root.update()
+            app.path_entry.focus_force()
+            root.update()
+            key = {"keycode": 0x46} if sys.platform == "win32" else {"keysym": "f"}
+            app.path_entry.event_generate("<KeyPress>", state=4, when="tail", **key)
+            root.update()
+            assert root.focus_get() == app.query_entry
+            app.query_entry.event_generate("<KeyPress>", keysym="Return", when="tail")
+            root.update()
+            assert app.status_state[0] == "missing_source"
             assert app.drop(SimpleNamespace(data="{" + str(file) + "}")) == "copy"
             assert app.path.get() == str(file)
             app.query.set("target")
@@ -50,22 +59,35 @@ def main():
             app.extensions.set("txt")
             app.start()
             pump_until(root, lambda: len(app.tree.get_children()) == 2, "two search matches")
-            app.navigate(1)
+            assert app.tree.selection() == ("0",)
             assert app.preview.get("highlight.first", "highlight.last") == "Target"
             app.navigate(1)
             assert app.preview.get("highlight.first", "highlight.last") == "TARGET"
             assert "Line 3, column 9" in app.preview.get("1.0", "end")
+            app.navigate(-1)
+            assert app.preview.get("highlight.first", "highlight.last") == "Target"
             with patch("filelocator.gui.open_file") as open_source:
                 app.open_selected()
                 open_source.assert_called_once_with(str(file))
+            app.sort_results("location")
+            assert app.tree.get_children() == ("0", "1")
+            app.sort_results("location")
+            assert app.tree.get_children() == ("1", "0")
+            app.result_filter.set("Line 3")
+            pump_until(root, lambda: app.tree.get_children() == ("1",), "filtered row")
+            assert app.preview.get("highlight.first", "highlight.last") == "TARGET"
+            app.result_filter.set("")
+            pump_until(root, lambda: len(app.tree.get_children()) == 2, "filter cleared")
 
             app.language_box.current(1)
             app.change_language()
             assert app.tree.heading("location")["text"] == "Emplacement"
+            assert "Ligne 3, colonne 9" in app.preview.get("1.0", "end")
             app.language_box.current(2)
             app.change_language()
             assert app.query_entry.cget("justify") == "right"
             assert app.tree.heading("match")["text"] == "التطابق"
+            assert "سطر 3, عمود 9" in app.preview.get("1.0", "end")
             app.language_box.current(0)
             app.change_language()
             app.theme_box.current(1)
@@ -107,10 +129,27 @@ def main():
             app.start()
             pump_until(root, lambda: not app.busy, "empty")
             assert "No matches" in app.status.get()
+            damaged = directory / "damaged.txt"
+            damaged.write_bytes(b"\xff\xf8")
+            app.path.set(str(directory))
+            app.start()
+            pump_until(root, lambda: not app.busy, "incomplete")
+            assert app.status_state[0] == "summary"
+            assert "incomplete search" in app.status.get()
+            assert app.warning_button.instate(["!disabled"])
+
+            app.private.set(True)
+            app.cache_enabled.set(True)
+            assert app.options().cache_path is None
+            app.reset_session()
+            assert not app.path.get() and not app.query.get() and not app.report.issues
+            assert not app.tree.get_children() and app.preview.get("1.0", "end-1c") == ""
             app.path.set(str(directory / "absent.txt"))
+            app.query.set("source")
             app.start()
             pump_until(root, lambda: not app.busy, "error")
-            assert "Search failed" in app.status.get()
+            assert app.status_state[0] == "invalid_path"
+            assert "Source unavailable" in app.status.get()
             assert file.read_bytes() == original
             print("Desktop smoke PASS (search, highlight, navigation, filters, locales, dark theme, cancel, empty, error)")
             print(f"Native drop target loaded: {bool(drop_type)}; drop callback verified")

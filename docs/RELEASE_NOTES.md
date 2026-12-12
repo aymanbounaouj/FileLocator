@@ -1,4 +1,20 @@
-# FileLocator 0.2.0rc1
+# Release notes
+
+## FileLocator 0.3 — Release Candidate 1
+
+Proposed Git tag `v0.3.0-rc.1`. Python distribution version `0.3.0rc1`.
+
+**Private. Precise. Local.** Designed & developed by Ayman Bounaouj. [Developer profile](https://github.com/aymanbounaouj)
+
+The Qt desktop shapes Arabic and renders mixed-direction text while preserving source offsets and clipboard text. The footer and About dialog identify the candidate. About also shows its exact technical build.
+
+The desktop opens the first result in the source preview, distinguishes a completed zero-result search from incomplete coverage, and supports result filtering, sorting and clipboard actions. The UI includes English, French and Arabic recovery guidance and offline help.
+
+Private sessions disable persistent caching. Settings can show cached bytes and clear the cache or current session. Reports can use filenames instead of absolute paths and include only the selected text fields.
+
+Both Windows packages are unsigned and may show a SmartScreen warning. The per-user installer is the recommended download, and the portable ZIP is the alternative. OCR uses locally installed Tesseract and Poppler. PDF highlighting locates text in the extracted preview. [Download information](DOWNLOAD.md) · [Verification guide](RELEASE_VERIFICATION.md)
+
+## v0.2.0-rc.1
 
 This local release candidate adds Unicode-aware exact, normalized, flexible, fuzzy, and time-limited regex search. File type, filename and date filters apply before extraction. The desktop can highlight the original match, move between results, and show extracted document locations in English, French, and Arabic controls.
 

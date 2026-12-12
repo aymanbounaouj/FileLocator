@@ -10,7 +10,7 @@ import os
 import re
 import stat
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
@@ -21,6 +21,7 @@ from zipfile import ZipFile
 from .matching import matches, normalize, prepare, spans  # retain the public matching helpers
 from .ocr import Cancelled, IMAGE_TYPES, MAX_OCR_PAGES, OCR, read_text
 from .cache import ExtractionCache, fingerprint
+from .file_access import open_regular
 
 SUPPORTED = frozenset({
     '.pdf', '.docx', '.xlsx', '.txt', '.md', '.csv', '.log', '.json', '.xml', '.html',
@@ -37,6 +38,12 @@ MAX_TOTAL_TEXT = 10_000_000
 MAX_MATCH_TEXT = 16_384
 MAX_REPORT_CHARS = 10_000_000
 _NEWLINES = re.compile(r"\r\n?|\n")
+
+
+class SearchInputError(ValueError):
+    def __init__(self, state, message):
+        super().__init__(message)
+        self.state = state
 
 
 @dataclass(frozen=True)
@@ -95,7 +102,7 @@ class SearchOptions:
         extensions = frozenset("." + item.strip().lower().lstrip(".") for item in self.file_types)
         unsupported = extensions - (SUPPORTED | (IMAGE_TYPES if self.ocr else frozenset()))
         if unsupported:
-            raise ValueError(f"Unsupported search types: {', '.join(sorted(unsupported))}")
+            raise SearchInputError("unsupported", f"Unsupported search types: {', '.join(sorted(unsupported))}")
         if not 1 <= self.max_files <= MAX_FILES or not 1 <= self.max_results <= MAX_RESULTS:
             raise ValueError(f"Limits must be within 1–{MAX_FILES} files and 1–{MAX_RESULTS} results")
         object.__setattr__(self, "file_types", extensions)
@@ -108,12 +115,13 @@ def archive_check(path: Path) -> None:
             raise ValueError("Office archive exceeds the entry or expanded-size limit")
 
 
-def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda: False) -> Iterator[Unit]:
+def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda: False,
+          on_ocr=lambda: None) -> Iterator[Unit]:
     ext = path.suffix.lower()
     if ext == ".pdf":
         from pypdf import PdfReader
 
-        with path.open("rb") as source:
+        with open_regular(path) as source:
             reader = PdfReader(source)
             if reader.is_encrypted and not reader.decrypt(""):
                 raise ValueError("Password-protected PDF")
@@ -137,6 +145,7 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
                         continue
                     ocr_attempts += 1
                     try:
+                        on_ocr()
                         text = read_text(path, ocr, cancelled, page=number)
                         method = "ocr"
                     except (OSError, ValueError) as exc:
@@ -183,13 +192,14 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
         finally:
             workbook.close()
     elif ext in IMAGE_TYPES:
+        on_ocr()
         text = read_text(path, ocr, cancelled)
         if text.strip():
             yield Unit(text, "Image", lines=True, method="ocr")
         else:
             warn("Image: OCR found no readable text")
     else:
-        with path.open("rb") as source:
+        with open_regular(path) as source:
             raw = source.read(MAX_FILE + 1)
         if len(raw) > MAX_FILE:
             raise ValueError("File exceeds the 50 MiB read limit")
@@ -205,6 +215,18 @@ def is_link(path: Path) -> bool:
     return stat.S_ISLNK(info.st_mode) or bool(
         getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
     )
+
+
+def require_local_path(path):
+    """Reject Windows network paths before touching the filesystem."""
+    if os.name == "nt":
+        from ctypes import windll
+
+        anchor = Path(path).absolute().anchor
+        if re.fullmatch(r"\\\\\?\\[a-zA-Z]:\\", anchor):
+            anchor = anchor[4:]
+        if anchor.startswith("\\\\") or windll.kernel32.GetDriveTypeW(anchor) == 4:
+            raise SearchInputError("invalid_path", "Choose a local drive rather than a network location")
 
 
 def discover(root: Path, report: Report, cancelled: Callable[[], bool], options=None) -> list[Path]:
@@ -225,16 +247,20 @@ def discover(root: Path, report: Report, cancelled: Callable[[], bool], options=
             report.issues.append(Issue(str(path), str(exc)))
             return False
 
-    if not root.exists():
-        raise ValueError("Choose an existing file or folder")
-    if any(is_link(part) for part in (root, *root.parents)):
-        raise ValueError("Symbolic-link or junction roots are not supported")
+    require_local_path(root)
+    try:
+        if any(is_link(part) for part in (root, *root.parents)):
+            raise SearchInputError("invalid_path", "Symbolic-link or junction roots are not supported")
+    except FileNotFoundError as exc:
+        raise SearchInputError("invalid_path", "Choose an existing file or folder") from exc
     if root.is_file():
+        if root.suffix.lower() in IMAGE_TYPES and not options.ocr:
+            raise SearchInputError("ocr_required", "Enable local OCR to search images")
         if root.suffix.lower() not in supported:
-            raise ValueError("Unsupported file type")
+            raise SearchInputError("unsupported", "Unsupported file type")
         return [root] if include(root) else []
     if not root.is_dir():
-        raise ValueError("Choose an existing file or folder")
+        raise SearchInputError("invalid_path", "Choose an existing file or folder")
 
     def on_error(error):
         report.issues.append(Issue(str(error.filename or root), str(error)))
@@ -274,9 +300,9 @@ def _location(unit, line_starts, start, end):
     return f"{unit.label}, {label}" if unit.label else label
 
 
-def _extracted(path, warn, options, cancelled):
+def _extracted(path, warn, options, cancelled, on_ocr=lambda: None):
     total = 0
-    for number, unit in enumerate(units(path, warn, ocr=options.ocr, cancelled=cancelled), 1):
+    for number, unit in enumerate(units(path, warn, ocr=options.ocr, cancelled=cancelled, on_ocr=on_ocr), 1):
         if cancelled():
             raise Cancelled()
         if number > MAX_UNITS or total + len(unit.text) > MAX_TOTAL_TEXT:
@@ -295,10 +321,10 @@ def _extraction_signature():
     return "2:" + ":".join(version(name) for name in packages)
 
 
-def _source_units(path, warn, options, cancelled):
+def _source_units(path, warn, options, cancelled, on_ocr=None):
     if path.suffix.lower() in {".pdf", ".docx", ".xlsx"} | IMAGE_TYPES:
         from .worker import extract
-        records, warnings = extract(path, options, cancelled)
+        records, warnings = extract(path, options, cancelled, on_ocr=on_ocr)
         for message in warnings:
             warn(message)
         for record in records:
@@ -307,9 +333,9 @@ def _source_units(path, warn, options, cancelled):
         yield from _extracted(path, warn, options, cancelled)
 
 
-def _cached_units(path, warn, options, cancelled, cache, report):
+def _cached_units(path, warn, options, cancelled, cache, report, on_ocr):
     if cache is None:
-        yield from _source_units(path, warn, options, cancelled)
+        yield from _source_units(path, warn, options, cancelled, on_ocr)
         return
     digest = None
     touched = False
@@ -349,25 +375,31 @@ def _cached_units(path, warn, options, cancelled, cache, report):
 def search(root: str | Path, query: str, mode: str = "flexible", threshold: float = .85,
            cancelled: Callable[[], bool] = lambda: False,
            progress: Callable[[int, int, str], None] = lambda *_: None,
-           *, options: SearchOptions | None = None) -> Report:
-    target = prepare(query, mode, threshold)
+           *, options: SearchOptions | None = None, ocr_progress: Callable[[int, int, str], None] | None = None) -> Report:
+    try:
+        target = prepare(query, mode, threshold)
+    except ValueError as exc:
+        if mode == "regex" and query.strip():
+            raise SearchInputError("invalid_regex", str(exc)) from exc
+        raise
     options = options or SearchOptions(max_files=MAX_FILES, max_results=MAX_RESULTS)
     report = Report()
     files = discover(Path(root).expanduser().absolute(), report, cancelled, options)
     cache = None
     if options.cache_path is not None and options.ocr is None and files:
         try:
+            require_local_path(options.cache_path)
             cache = ExtractionCache(options.cache_path)
         except (OSError, sqlite3.Error, ValueError) as exc:
             report.issues.append(Issue(str(root), f"Cache unavailable ({type(exc).__name__}); scanning source"))
     try:
-        return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report)
+        return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report, ocr_progress)
     finally:
         if cache is not None:
             cache.close()
 
 
-def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report):
+def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report, ocr_progress):
     stopped_discovery = len(files) > options.max_files
     if stopped_discovery:
         files = files[:options.max_files]
@@ -383,6 +415,9 @@ def _search_files(root, files, target, mode, threshold, cancelled, progress, opt
         def warn(message):
             report.issues.append(Issue(str(path), message))
 
+        def ocr_started():
+            ocr_progress(report.files_attempted, len(files), str(path))
+
         try:
             if is_link(path) or not path.is_file():
                 warn("File changed after discovery")
@@ -390,7 +425,7 @@ def _search_files(root, files, target, mode, threshold, cancelled, progress, opt
             if path.stat().st_size > MAX_FILE:
                 warn("File exceeds 50 MiB safety limit")
                 continue
-            for unit in _cached_units(path, warn, options, cancelled, cache, report):
+            for unit in _cached_units(path, warn, options, cancelled, cache, report, ocr_started if ocr_progress else None):
                 line_starts = array("I", [0])
                 if unit.lines:
                     line_starts.extend(match.end() for match in _NEWLINES.finditer(unit.text))
@@ -431,24 +466,41 @@ def _search_files(root, files, target, mode, threshold, cancelled, progress, opt
     return report
 
 
-def export(report: Report, destination: str | Path) -> None:
-    path = Path(destination)
-    if path.suffix.lower() == ".json":
-        with path.open("x", encoding="utf-8") as output:
-            json.dump(asdict(report), output, ensure_ascii=False, indent=2)
-    elif path.suffix.lower() == ".csv":
-        def safe(value):
-            text = str(value)
-            normalized = unicodedata.normalize("NFKC", text)
-            dangerous = normalized.lstrip().startswith(("=", "+", "-", "@")) or normalized.startswith(("\t", "\r", "\n"))
-            return "'" + text if dangerous else text
+_CSV_FIELDS = dict(path="Path", location="Location", matched="Matched text", context="Context",
+                   score="Similarity", page="Page", start="Start", end="End", method="Extraction")
+EXPORT_FIELDS = (*_CSV_FIELDS, "preview", "preview_start")
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 
+
+def _safe_csv(value):
+    if not isinstance(value, str):
+        return value
+    normalized = unicodedata.normalize("NFKC", value)
+    first = next((char for char in normalized if not char.isspace() and unicodedata.category(char) != "Cf"), "")
+    return "'" + value if first in _FORMULA_PREFIXES or normalized.startswith(_FORMULA_PREFIXES) else value
+
+
+def export(report: Report, destination: str | Path, *, redact_paths=False, fields=None) -> None:
+    """Write a new report. Redacted exports omit diagnostic strings that may embed paths."""
+    path = Path(destination)
+    require_local_path(path)
+    selected = tuple(fields) if fields is not None else None
+    if selected is not None and (not selected or set(selected).difference(EXPORT_FIELDS)):
+        raise ValueError("Choose at least one valid export field")
+    if redact_paths:
+        report = replace(report, hits=[replace(hit, path=Path(hit.path).name) for hit in report.hits], issues=[])
+    if path.suffix.lower() == ".json":
+        payload = asdict(report)
+        if selected is not None:
+            payload["hits"] = [{field: hit[field] for field in selected} for hit in payload["hits"]]
+        with path.open("x", encoding="utf-8") as output:
+            json.dump(payload, output, ensure_ascii=False, indent=2)
+    elif path.suffix.lower() == ".csv":
+        columns = tuple(_CSV_FIELDS) if selected is None else selected
         with path.open("x", encoding="utf-8-sig", newline="") as output:
             writer = csv.writer(output)
-            writer.writerow(["Path", "Location", "Matched text", "Context", "Similarity", "Page",
-                             "Start", "End", "Extraction"])
+            writer.writerow([_CSV_FIELDS.get(field, field) for field in columns])
             for hit in report.hits:
-                writer.writerow([safe(hit.path), safe(hit.location), safe(hit.matched), safe(hit.context),
-                                 hit.score, hit.page or "", hit.start, hit.end, hit.method])
+                writer.writerow([_safe_csv(getattr(hit, field)) for field in columns])
     else:
         raise ValueError("Choose .csv or .json")

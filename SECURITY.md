@@ -4,7 +4,7 @@ FileLocator searches the file or directory you select. Text, document paths, mat
 
 ## Local content and reports
 
-The default search reads source files and keeps results in memory. Exports create a new file at the chosen location. JSON and CSV can expose source paths and match text. Store exports in a private directory and keep them out of source control.
+The default search reads source files and keeps results in memory. Exports create a new file at the chosen location. Desktop exports offer filename-only paths and a choice of text fields. Store reports in a private directory. See [Privacy](PRIVACY.md) for private sessions, cache behavior, and operating-system limitations.
 
 The local cache is disabled by default. Enabling it stores extracted text and absolute paths in the current user's application data directory, without application-level encryption. The UI asks for consent each session. The CLI requires the explicit flag. Clear the cache before sharing an account or device. Clearing removes the entries and invalidates active writers. Operating-system snapshots, backups, and prior exports can retain copies.
 

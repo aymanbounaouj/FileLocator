@@ -6,12 +6,12 @@ FileLocator is an offline search tool with a Tk window and a Python CLI. The ope
 
 | Boundary | Risk | Implemented control |
 | --- | --- | --- |
-| Selected filesystem to discovery | Unexpected traversal through links, giant recursion, or inappropriate file types | Extension allowlist, filters, symbolic-link and junction checks, regular-file checks, and file and result limits. |
+| Selected filesystem to discovery | Unexpected network access or traversal through links, inappropriate file types, or blocked reads | Windows UNC and mapped drive rejection, link and junction checks, regular-file checks and POSIX nonblocking no-follow reads, and file and result limits. |
 | PDF, Office, or image to parser | Excess memory, CPU, scratch files, or malformed input | Separate worker, Windows Job Object or POSIX process group and resource limits, parent deadline, bounded output, bounded Office archives and PDF pages, and warnings on failure. |
 | Query to matcher | Unbounded execution or a misleading location | Query length and repetition caps, regular-expression timeout, original grapheme offsets, extraction unit limits, and bounded result output. |
 | OCR worker to installed tools | Unexpected executable, excess work, or sensitive scratch content | Tool lookup in absolute PATH entries, separate arguments without a shell, private scratch directories, raster pixel and page limits, deadlines, and process-tree cleanup. |
-| Search to persistent storage | Exposure of private text and paths | Default in-memory operation, cache opt-in, user-owned location, content hashing for invalidation, explicit clearing, and source-only fallback on cache errors. |
-| Results to destination or associated app | Source overwrite, spreadsheet formulas, or external execution | Exclusive report creation, CSV formula neutralization, file-open allowlist, and operator-triggered opening. |
+| Search to persistent storage | Exposure of private text and paths | Default in-memory operation, cache opt-in, private session bypass, protected user storage, content hashing, guarded SQLite sidecars, explicit clearing, and direct fallback. |
+| Results to destination or associated app | Source overwrite, spreadsheet formulas, path disclosure, or external execution | Exclusive report creation, CSV neutralization, selective export fields, optional filename-only paths, and operator-triggered opening. |
 | Source and dependencies to portable build | Vulnerable packages, wrong artifact, or unintended files | Separate pinned environments, dependency audit, exact staged manifest and history scans, native smoke tests, notices, provenance review, and SHA-256 checksums. |
 
 ## Residual risks

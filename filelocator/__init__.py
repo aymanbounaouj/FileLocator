@@ -1,2 +1,2 @@
 """Local document search."""
-__version__ = "0.2.0rc1"
+from .identity import __version__ as __version__

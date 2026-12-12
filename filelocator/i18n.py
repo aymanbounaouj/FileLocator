@@ -1,6 +1,15 @@
 """Desktop strings for the bundled locales."""
 
+from .desktop_copy import STRINGS as DESKTOP_STRINGS
+from .identity import RELEASE_CANDIDATE
+
 LANGUAGES = {"en": "English", "fr": "Français", "ar": "العربية"}
+
+
+def release_status(text):
+    if RELEASE_CANDIDATE is not None:
+        return text("release_candidate", number=RELEASE_CANDIDATE)
+    return text("official_release")
 
 # Each row contains the English, French, and Arabic copy for one control or state.
 STRINGS = {
@@ -69,6 +78,7 @@ STRINGS = {
                             "هل تريد حذف النصوص والمسارات المحفوظة من الذاكرة المحلية؟"),
     "cache_cleared": ("Local cache cleared.", "Cache local vidé.", "تم مسح الذاكرة المحلية."),
 }
+STRINGS.update(DESKTOP_STRINGS)
 
 
 def translate(language, key, **values):
