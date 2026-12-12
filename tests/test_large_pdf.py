@@ -84,6 +84,10 @@ with (area / "result.jsonl").open("ab", buffering=0) as out:
         send("page", [2, 2])
         send("unit", {"text": "061427", "label": "Page 3", "page": 3,
                       "lines": True, "method": "pdf-text"})
+    elif scenario == "skipped_without_warning":
+        send("page", [1, 2])
+        send("page", [2, 2])
+        send("done", None)
     elif scenario == "missing":
         send("done", None)
     elif scenario == "exit_after_done":
@@ -103,7 +107,8 @@ with (area / "result.jsonl").open("ab", buffering=0) as out:
         ("idle", "time limit"), ("hard", "time limit"), ("crash", "complete result"),
         ("interrupted", "complete result"), ("malformed", "page progress"),
         ("out_of_bounds", "page location"),
-        ("missing", "page coverage"), ("exit_after_done", "complete result"),
+        ("missing", "page coverage"), ("skipped_without_warning", "page coverage"),
+        ("exit_after_done", "complete result"),
         ("output", "output limit"), ("memory", "MemoryError"), ("cancel", None),
     ],
 )

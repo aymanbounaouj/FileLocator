@@ -369,13 +369,23 @@ def _cached_units(path, warn, options, cancelled, cache, report, on_ocr, on_page
         digest = fingerprint(path, cancelled, MAX_FILE)
         records = cache.get(path, _extraction_signature(), digest)
         if records is not None:
-            cached = [Unit(**record) for record in records]
-            if any(not isinstance(unit.text, str) or not isinstance(unit.label, str) for unit in cached):
+            from .worker import _unit_is_valid
+
+            if (not isinstance(records, list) or len(records) > MAX_UNITS
+                    or not all(_unit_is_valid(record) for record in records)
+                    or sum(len(record["text"]) for record in records) > MAX_TOTAL_TEXT):
                 raise ValueError("Invalid cached extraction")
+            if path.suffix.lower() == ".pdf" and any(
+                record["page"] != page or record["label"] != f"Page {page}"
+                or not record["lines"] or record["method"] != "pdf-text"
+                for page, record in enumerate(records, 1)
+            ):
+                raise ValueError("Invalid cached PDF page coverage")
+            cached = [Unit(**record) for record in records]
             report.cache_hits += 1
             yield from cached
             return
-    except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
+    except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError) as exc:
         warn(f"Cache unavailable for this file ({type(exc).__name__}); scanning source")
         digest = None
     report.cache_misses += 1

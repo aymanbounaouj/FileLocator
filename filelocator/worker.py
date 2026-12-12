@@ -70,6 +70,7 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
     last_progress = monotonic()
     last_page = -1
     last_unit_page = 0
+    page_units = 0
     total_pages = None
     warned = False
     complete = False
@@ -105,9 +106,11 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
             if pdf:
                 if (page is None or total_pages is None or not last_unit_page < page <= total_pages
                         or page != last_page + 1 or not payload["lines"]
+                        or payload["label"] != f"Page {page}"
                         or payload["method"] not in {"pdf-text", "ocr"}):
                     raise ValueError("Malformed document parser page location")
                 last_unit_page = page
+                page_units += 1
             elif page is not None:
                 raise ValueError("Unexpected PDF page location")
             yield payload
@@ -130,7 +133,7 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
             if on_page is not None:
                 on_page(page, total)
         elif kind == "done" and payload is None:
-            if pdf and not warned and (total_pages is None or last_page != total_pages):
+            if pdf and not warned and (total_pages is None or last_page != total_pages or page_units != total_pages):
                 raise ValueError("Document parser reported incomplete page coverage")
             complete = True
         else:

@@ -76,3 +76,36 @@ def test_ocr_locale(tmp_path, installed_languages, language, phrase, format):
     start = hit.start - hit.preview_start
     assert hit.preview[start:start + hit.end - hit.start] == hit.matched
     assert source.read_bytes() == before
+
+
+def test_large_mixed_pdf_searches_native_and_scanned_pages(tmp_path, installed_languages):
+    from PIL import Image, ImageDraw, ImageFont
+    from pypdf import PdfWriter
+
+    from pdf_fixtures import write_pdf
+
+    require_ocr("eng" in installed_languages, "Tesseract English is unavailable")
+    require_ocr(shutil.which("pdftoppm"), "Poppler pdftoppm is unavailable")
+    phrase = "LOCAL SEARCH"
+    native, scanned, source = (tmp_path / name for name in ("native.pdf", "scan.pdf", "mixed.pdf"))
+    write_pdf(native, [[phrase] if page in {1, 100} else ["Native control"]
+                       for page in range(1, 101)])
+    image = Image.new("RGB", (930, 200), "white")
+    filename = "arial.ttf" if sys.platform == "win32" else "DejaVuSans.ttf"
+    try:
+        font = ImageFont.truetype(filename, 61)
+    except OSError:
+        require_ocr(False, f"Test font {filename} is unavailable")
+    ImageDraw.Draw(image).text((465, 100), phrase, font=font, fill="black", anchor="mm")
+    image.save(scanned)
+    with PdfWriter() as writer:
+        writer.append(native)
+        writer.append(scanned)
+        writer.write(source)
+    before = source.read_bytes()
+    report = search(source, phrase, "exact", options=SearchOptions(ocr=OCR("eng")))
+    assert not report.issues and not report.cancelled
+    assert [(hit.page, hit.method) for hit in report.hits] == [
+        (1, "pdf-text"), (100, "pdf-text"), (101, "ocr"),
+    ]
+    assert source.read_bytes() == before

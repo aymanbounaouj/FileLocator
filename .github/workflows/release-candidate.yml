@@ -24,7 +24,7 @@ jobs:
           [[ "$GITHUB_REPOSITORY" = aymanbounaouj/FileLocator ]]
           [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" = "$GITHUB_SHA" ]]
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design) ;;
+            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design|refs/heads/codex/r9-pdf-reliability) ;;
             *) exit 1 ;;
           esac
           gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE/check-runs?filter=latest&check_name=FileLocator%20CI%20gate" \
@@ -55,14 +55,14 @@ jobs:
       - run: python scripts/build_native.py --out release-output
       - if: runner.os == 'Linux'
         shell: bash
-        run: xvfb-run -a python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt
+        run: xvfb-run -a python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt --large-pdf
       - if: runner.os == 'macOS'
         shell: bash
-        run: python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt
+        run: python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt --large-pdf
       - if: runner.os == 'Windows'
         shell: bash
         run: |
-          python tests/packed_smoke.py release-output/FileLocator-*.zip --require-qt
+          python tests/packed_smoke.py release-output/FileLocator-*.zip --require-qt --large-pdf
           python tests/packed_smoke.py release-output/FileLocator-*.zip --tk
       - if: runner.os == 'Windows'
         shell: pwsh
@@ -72,7 +72,9 @@ jobs:
           $setup = Join-Path $zip.DirectoryName "$($zip.BaseName)-setup.exe"
           python scripts/build_installer.py $zip.FullName --compiler $compiler --output $setup
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tests/installer_smoke.py $setup $zip.FullName
+          $rc1 = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc1-windows-x86_64-setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64-setup.exe' -OutFile $rc1
+          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $rc1
       - if: runner.os == 'Linux'
         shell: bash
         run: xvfb-run -a python scripts/release_sbom.py --commit "$GITHUB_SHA" --output-directory release-output

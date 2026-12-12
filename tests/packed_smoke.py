@@ -25,12 +25,18 @@ def generate(folder, *, ocr):
         image.save(folder / "z-image.png")
 
 
+def generate_large_pdf(folder):
+    write_pdf(folder / "large.pdf", [["portable marker"] if number == 178 else ["Synthetic control"]
+                                    for number in range(1, 181)])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifact", type=Path)
     parser.add_argument("--ocr", action="store_true", help="Require the frozen app to use local Tesseract")
     parser.add_argument("--require-qt", action="store_true", help="Require the Qt layout verification")
     parser.add_argument("--tk", action="store_true", help="Exercise the frozen Tk fallback")
+    parser.add_argument("--large-pdf", action="store_true", help="Require the frozen PDFium path")
     args = parser.parse_args()
     system = platform.system()
     with TemporaryDirectory(prefix="filelocator-portable-smoke-") as folder:
@@ -70,6 +76,8 @@ def main():
         corpus = staging / "corpus"
         corpus.mkdir()
         generate(corpus, ocr=args.ocr)
+        if args.large_pdf:
+            generate_large_pdf(corpus)
         before = {path.name: path.read_bytes() for path in corpus.iterdir()}
         receipt = staging / "receipt.json"
         command = [str(binary), *(["--tk"] if args.tk else []), SMOKE_FLAG, str(corpus), str(receipt)]
@@ -78,7 +86,10 @@ def main():
         run(command, cwd=staging, check=True, timeout=55)
         result = json.loads(receipt.read_text(encoding="utf-8"))
         methods = ["ocr", "pdf-text", "text"] if args.ocr else ["pdf-text", "text"]
-        assert result["matches"] == len(methods) and result["methods"] == methods, result
+        if args.large_pdf:
+            methods.append("pdf-text")
+            assert result["pages"] == [1, 178], result
+        assert result["matches"] == len(methods) and result["methods"] == sorted(methods), result
         assert result["highlighting"] and not result["warnings"] and not result["busy"], result
         if args.require_qt:
             assert result["backend"] == "qt" and result["bidi"], result

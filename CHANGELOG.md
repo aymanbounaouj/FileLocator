@@ -1,8 +1,15 @@
 # Changelog
 
+## FileLocator 0.3 · Release Candidate 2
+
+Proposed prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.
+
+- Large PDFs use the isolated PDFium text extractor. Completed pages are searched as they arrive.
+- A later parser failure or cancellation preserves confirmed matches and reports incomplete coverage. The preview shows the first confirmed match as soon as it is available.
+
 ## FileLocator 0.3 · Release Candidate 1
 
-Proposed prerelease `v0.3.0-rc.1` with Python package version `0.3.0rc1`.
+Published prerelease `v0.3.0-rc.1` with Python package version `0.3.0rc1`.
 
 - The desktop, installer and documentation credit Ayman Bounaouj. The About dialog shows the exact build, license and release status.
 - Search results show the first match and mark its original text. Sort and filter results and use keyboard navigation.
