@@ -1,6 +1,6 @@
 # Verify FileLocator downloads
 
-FileLocator 0.3 Release Candidate 1 uses Git tag `v0.3.0-rc.1` and Python build `0.3.0rc1`. After publication approval, select the recommended Windows x64 setup or the portable ZIP from that release. While the candidate is in review, use its exact Actions build and per-platform checksum manifest.
+FileLocator 0.3 Release Candidate 1 uses Git tag `v0.3.0-rc.1` and Python build `0.3.0rc1`. The public manifest covers all platform and Python packages and their SBOMs. [Published downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.1) · [SHA-256 manifest](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/SHA256SUMS.txt)
 
 Download the artifact and `SHA256SUMS.txt` from the same [official release](https://github.com/aymanbounaouj/FileLocator/releases). In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\your-download.zip` and compare the complete hash. On Linux use `sha256sum --check SHA256SUMS.txt` with the listed downloads present. On macOS use `shasum -a 256 -c SHA256SUMS.txt`.
 

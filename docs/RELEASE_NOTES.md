@@ -2,7 +2,7 @@
 
 ## FileLocator 0.3 — Release Candidate 1
 
-Proposed Git tag `v0.3.0-rc.1`. Python distribution version `0.3.0rc1`.
+Git tag `v0.3.0-rc.1`. Python distribution version `0.3.0rc1`. [Verified release source](https://github.com/aymanbounaouj/FileLocator/tree/b2a1dce3277617178801dbf7d0f10375cf0d0f04) · [Public prerelease](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.1)
 
 **Private. Precise. Local.** Designed & developed by Ayman Bounaouj. [Developer profile](https://github.com/aymanbounaouj)
 
@@ -13,6 +13,8 @@ The desktop opens the first result in the source preview, distinguishes a comple
 Private sessions disable persistent caching. Settings can show cached bytes and clear the cache or current session. Reports can use filenames instead of absolute paths and include only the selected text fields.
 
 Both Windows packages are unsigned and may show a SmartScreen warning. The per-user installer is the recommended download, and the portable ZIP is the alternative. OCR uses locally installed Tesseract and Poppler. PDF highlighting locates text in the extracted preview. [Download information](DOWNLOAD.md) · [Verification guide](RELEASE_VERIFICATION.md)
+
+The Tk fallback retains limitations for mixed-direction text. Physical display-scaling and screen-reader verification were unavailable for this candidate.
 
 ## v0.2.0-rc.1
 
