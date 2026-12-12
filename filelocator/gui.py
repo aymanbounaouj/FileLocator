@@ -3,39 +3,23 @@ from datetime import date, datetime, time
 import os
 from pathlib import Path
 import queue
-import re
 import sqlite3
-import subprocess
 import sys
 import threading
-import time as clock
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
 from . import __version__
 from .desktop_layout import DesktopView
+from .desktop_logic import OPENABLE, PROJECT, localized_location, open_file, report_fields, search_task, visible_hits
 from .desktop_style import THEMES
-from .engine import Report, SearchInputError, SearchOptions, export, is_link, require_local_path, search
+from .engine import Report, SearchInputError, SearchOptions, export, require_local_path, search
 from .i18n import LANGUAGES, translate
 from .matching import MODES
 from .ocr import LANGUAGE_CODES, OCR, diagnose
 from .cache import cache_size, clear_cache, default_cache_path
 from .states import completion_state, issue_state, state_text
-
-OPENABLE = {".pdf", ".docx", ".xlsx", ".txt", ".md", ".csv", ".log"}
-PROJECT = "https://github.com/aymanbounaouj/FileLocator"
-
-
-def open_file(path, *, folder=False):
-    source = Path(path)
-    require_local_path(source)
-    if any(is_link(part) for part in (source, *source.parents)) or not (source.is_dir() if folder else source.is_file()):
-        raise OSError("The source is no longer available at this location.")
-    if sys.platform == "win32":
-        os.startfile(str(source))
-    else:
-        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(source)])
 
 
 class App:
@@ -330,31 +314,8 @@ class App:
         self.set_status("working")
         self.busy = True
 
-        def run():
-            last = 0.0
-
-            def progress(count, total, filename):
-                nonlocal last
-                now = clock.monotonic()
-                if now - last >= .08 or count == total:
-                    self.q.put(("progress", (count, total, Path(filename).name)))
-                    last = now
-
-            def ocr_progress(count, total, filename):
-                self.q.put(("ocr_progress", (count, total, Path(filename).name)))
-
-            try:
-                report = search(path, query, mode, threshold, self.cancel.is_set, progress, options=options,
-                                ocr_progress=ocr_progress)
-                self.q.put(("done", report))
-            except SearchInputError as exc:
-                self.q.put(("error", exc.state))
-            except PermissionError:
-                self.q.put(("error", "permission"))
-            except Exception:
-                self.q.put(("error", "error"))
-
-        self.worker = threading.Thread(target=run)
+        self.worker = threading.Thread(target=search_task, args=(self.q, self.cancel, path, query, mode,
+                                                                threshold, options, search))
         self.worker.start()
 
     def stop_search(self):
@@ -414,20 +375,7 @@ class App:
         chosen = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         hits = self.report.hits
-        term = self.result_filter.get().strip().casefold()
-        visible = [i for i, hit in enumerate(hits) if not term or any(
-            term in part.casefold() for part in (Path(hit.path).name, self.location(hit), hit.matched, self.text(hit.method))
-        )]
-        if self.sort_order:
-            column, reverse = self.sort_order
-            sort_keys = {
-                "source": lambda hit: Path(hit.path).name.casefold(),
-                "location": lambda hit: (hit.path.casefold(), hit.page or 0, hit.start, hit.location),
-                "match": lambda hit: hit.matched.casefold(),
-                "method": lambda hit: self.text(hit.method).casefold(),
-                "score": lambda hit: hit.score,
-            }
-            visible.sort(key=lambda i: sort_keys[column](hits[i]), reverse=reverse)
+        visible = visible_hits(hits, self.result_filter.get(), self.sort_order, self.location, self.text)
         preferred = int(chosen[0]) if chosen and int(chosen[0]) in visible else next(iter(visible), None)
         self._render_rows(self.render_epoch, visible, preferred)
         self.view.show_filtered(bool(hits and not visible))
@@ -511,13 +459,7 @@ class App:
         self._navigation_state()
 
     def location(self, hit):
-        if self.lang == "en" or hit.method == "spreadsheet":
-            return hit.location
-        label = hit.location
-        if label.startswith("Image"):
-            label = self.text("document_image") + label[5:]
-        return re.sub(r"\b(Page|Line|column|Paragraph|Table|row) ([0-9]+(?:–[0-9]+)?)",
-                      lambda part: self.text("document_" + part[1].lower(), number=part[2]), label)
+        return localized_location(hit, self.lang, self.text)
 
     def open_selected(self):
         hit = self.selected()
@@ -729,11 +671,7 @@ class App:
         )
         if name:
             try:
-                fields = ["path", "location", "method", "score", "page", "start", "end"]
-                if matched:
-                    fields.append("matched")
-                if context:
-                    fields.append("context")
+                fields = report_fields(matched, context)
                 export(self.report, name, redact_paths=redact, fields=fields)
                 self.set_status("saved")
             except (ValueError, OSError):

@@ -3,19 +3,10 @@
 import tkinter as tk
 from tkinter import ttk
 
+from .desktop_logic import GROUPS
 from .desktop_style import DesktopPanel, DesktopStyle, MIN_CONTROL, SPACE, THEMES
-from .engine import SUPPORTED
 from .i18n import LANGUAGES
 from .matching import MODES
-from .ocr import IMAGE_TYPES
-
-
-GROUPS = {
-    "document_filter": frozenset({".docx", ".pdf"}),
-    "image_filter": IMAGE_TYPES,
-    "sheet_filter": frozenset({".xlsx", ".csv"}),
-    "text_filter": SUPPORTED - {".docx", ".pdf", ".xlsx", ".csv"},
-}
 
 
 class DesktopView:
