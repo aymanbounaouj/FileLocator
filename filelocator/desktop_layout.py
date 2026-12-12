@@ -69,11 +69,10 @@ class DesktopView:
         self._build_toolbar()
         self.workspace = ttk.Frame(self.main)
         self.workspace.grid(row=3, column=0, sticky="nsew", pady=(lg, 0))
-        self.workspace.columnconfigure(0, weight=1)
-        self.workspace.rowconfigure(0, weight=1)
         a.pane = tk.PanedWindow(self.workspace, orient="horizontal", sashwidth=sm, bd=0, opaqueresize=True)
-        a.pane.grid(sticky="nsew")
+        a.pane.place(relwidth=1, relheight=1)
         a.pane.bind("<Configure>", self.schedule_sash)
+        a.pane.bind("<Destroy>", self.cancel_sash)
         a.pane.bind("<ButtonPress-1>", self._sash_pressed, add="+")
         self._build_results()
         self._build_preview()
@@ -327,12 +326,24 @@ class DesktopView:
         box = ttk.Frame(self.preview_empty, style="Surface.TFrame", padding=(sm, xs))
         box.grid(row=0, column=0)
         self.preview_icon = tk.Canvas(box, width=self.px(70), height=self.px(68), bd=0, highlightthickness=0)
+        self.preview_heading = a.label(box, "preview_empty", style="PreviewTitle.TLabel", justify="center")
         self.preview_icon.pack(pady=(0, xs))
-        a.label(box, "preview_empty", style="PreviewTitle.TLabel", justify="center").pack()
+        self.preview_heading.pack()
         self.preview_note = a.label(box, "preview_empty_hint", style="PanelNote.TLabel",
                                     justify="center", wraplength=self.px(240))
         self.preview_note.pack(pady=(xs, 0))
+        self.preview_board.bind("<Configure>", self.resize_preview_placeholder)
         self.show_preview(False)
+
+    def resize_preview_placeholder(self, event):
+        if event.height >= self.px(155):
+            self.preview_icon.pack(before=self.preview_heading, pady=(0, self.px(4)))
+        else:
+            self.preview_icon.pack_forget()
+        if event.height >= self.px(82):
+            self.preview_note.pack(pady=(self.px(4), 0))
+        else:
+            self.preview_note.pack_forget()
 
     def _build_footer(self, shell):
         a = self.app
@@ -470,11 +481,14 @@ class DesktopView:
         if self.app.pane.identify(event.x, event.y):
             self.sash_manual = True
 
-    def schedule_sash(self, _event=None):
-        pane = self.app.pane
+    def cancel_sash(self, _event=None):
         if self.sash_job is not None:
-            pane.after_cancel(self.sash_job)
-        self.sash_job = pane.after(40, self._balance_sash)
+            self.app.pane.after_cancel(self.sash_job)
+            self.sash_job = None
+
+    def schedule_sash(self, _event=None):
+        self.cancel_sash()
+        self.sash_job = self.app.pane.after(40, self._balance_sash)
 
     def _balance_sash(self):
         self.sash_job = None
@@ -516,7 +530,8 @@ class DesktopView:
 
     def _resize_empty(self, _event=None):
         a, p = self.app, self.px
-        width, height = self.table_area.winfo_width(), self.table_area.winfo_height()
+        width = self.table_area.winfo_width()
+        height = max(0, self.table_area.winfo_height() - p(MIN_CONTROL))
         layout = width, height, self.state, self.filtered, a.lang
         if layout == self.art_mode:
             return

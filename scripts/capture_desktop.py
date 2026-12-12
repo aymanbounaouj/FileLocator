@@ -131,8 +131,15 @@ def extra_states(app, output, corpus, arabic):
     app.change_language()
     root.geometry("800x650+28+28")
     until(root, lambda: root.winfo_width() == 800 and app.view.body.winfo_width() == 800
-          and app.pane.cget("orient") == "vertical", "compact dashboard layout")
+          and app.pane.cget("orient") == "vertical"
+          and app.pane.winfo_width() == app.view.workspace.winfo_width(), "compact dashboard layout")
     search(app, corpus / "01 Review notes.txt", "blueprints", expect=0)
+    until(root, lambda: app.view.empty_surface.winfo_width() == app.view.table_area.winfo_width()
+          and app.status_heading.winfo_rootx() + app.status_heading.winfo_width() <= root.winfo_rootx() + 800,
+          "compact state placement")
+    root.withdraw()
+    pump(root)
+    root.deiconify()
     capture(root, output / "14-compact.png")
 
 

@@ -22,7 +22,7 @@ def within_window(root, widget):
 
 
 def settle(root):
-    root.after(400, root.quit)
+    root.after(700, root.quit)
     root.mainloop()
 
 
@@ -120,6 +120,15 @@ def verify_controls():
             app.view.actions["check_options"].invoke()
             settle(root)
             assert app.filters.winfo_ismapped()
+            app.toggle_filters()
+            app.language_box.current(0)
+            app.change_language()
+            root.geometry("800x650+0+0")
+            settle(root)
+            assert app.pane.cget("orient") == "vertical"
+            assert app.pane.winfo_width() == app.view.workspace.winfo_width()
+            for widget in (app.go, app.path_entry, app.tree, app.view.preview_heading):
+                within_window(root, widget)
         finally:
             app.close()
     print("Dashboard controls, synthetic Arabic source, RTL navigation, recovery and source integrity passed")
