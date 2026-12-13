@@ -69,7 +69,7 @@ STRINGS = {
     "document": ("Document", "Document", "مستند"),
     "spreadsheet": ("Spreadsheet", "Feuille de calcul", "جدول بيانات"),
     "cache": ("Local cache", "Cache local", "ذاكرة محلية"),
-    "cache_notice": ("Allow FileLocator to store extracted text and the source path on this device? You can clear the cache at any time.",
+    "cache_notice": ("Allow Kezunor to store extracted text and the source path on this device? You can clear the cache at any time.",
                      "Autoriser le stockage local du texte extrait et du chemin source ? Le cache peut être vidé à tout moment.",
                      "هل تسمح بتخزين النص المستخرج ومسار المصدر محليًا؟ يمكنك مسح الذاكرة في أي وقت."),
     "cache_clear": ("Clear cache", "Vider le cache", "مسح الذاكرة"),

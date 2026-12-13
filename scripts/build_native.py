@@ -13,15 +13,15 @@ import tkinter
 from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 from filelocator.identity import (
-    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
-    RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
+    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, ICON_ICO, ICON_PNG, MACOS_BUNDLE_ID, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    RELEASE_ARTIFACT_PREFIX, RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
     windows_version_strings,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLED_DISTRIBUTIONS = (
     "pypdf", "pypdfium2", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
-    "typing-extensions", "Pillow", "tkinterdnd2",
+    "typing-extensions", "Pillow", "tkinterdnd2", "packaging",
 )
 QT_DISTRIBUTIONS = ("PySide6-Essentials", "shiboken6")
 
@@ -41,20 +41,35 @@ def notices(destination):
     shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
     for guide in sorted((ROOT / "docs").glob("*.md")):
         shutil.copyfile(guide, destination / "docs" / guide.name)
-    if "PySide6-Essentials" in included_distributions():
-        shutil.copytree(ROOT / "docs" / "qt-licenses", destination / "qt-licenses")
-    for name in (*included_distributions(), "pyinstaller"):
+    distributions = included_distributions()
+    qt_terms = destination / "qt-licenses"
+    if "PySide6-Essentials" in distributions:
+        shutil.copytree(ROOT / "docs" / "qt-licenses", qt_terms)
+        for name in ("LGPL-3.0-only.txt", "GPL-3.0-only.txt"):
+            if not (qt_terms / name).is_file():
+                raise ValueError(f"Required Qt license text is missing: {name}")
+    for name in (*distributions, "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
         for entry in package.files or ():
-            lower = entry.name.casefold()
-            if ("license" in lower or lower in {"copying", "copyright", "notice", "license.terms"}
-                    or "licenses" in entry.parts):
-                source = Path(package.locate_file(entry))
-                if source.is_file() and ".." not in entry.parts:
-                    target = folder / entry
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(source, target)
+            parts = tuple(part.casefold() for part in entry.parts)
+            if entry.is_absolute() or ".." in parts or not parts[0].endswith((".dist-info", ".egg-info")):
+                continue
+            if not (parts[1:-1] and parts[1] in {"licenses", "licences"}
+                    or parts[-1].startswith(("license", "licence", "copying", "copyright", "notice"))):
+                continue
+            source = Path(package.locate_file(entry))
+            if source.is_file():
+                target = folder / entry
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+        if name in QT_DISTRIBUTIONS:
+            # Some official wheels declare the license without duplicating its text in dist-info.
+            expression = package.metadata.get("License-Expression", "")
+            if "LGPL-3.0-only" not in expression.split(" OR "):
+                raise ValueError(f"{name} does not declare the expected LGPL option")
+        elif not folder.is_dir():
+            raise ValueError(f"No upstream license files were found for {name}")
     base = Path(sys.base_prefix)
     for name in ("LICENSE.txt", "LICENSE"):
         if (base / name).is_file():
@@ -140,7 +155,7 @@ def native_build_stem():
     platform_tag = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[system]
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
-    return f"{PRODUCT_NAME}-{__version__}-{platform_tag}-{machine}"
+    return f"{RELEASE_ARTIFACT_PREFIX}-{__version__}-{platform_tag}-{machine}"
 
 
 def macos_spec(options, work):
@@ -156,8 +171,8 @@ def macos_spec(options, work):
         "CFBundleShortVersionString": RELEASE_VERSION,
         "CFBundleVersion": RELEASE_VERSION,
         "NSHumanReadableCopyright": COPYRIGHT,
-        "FileLocatorPackageVersion": __version__,
-        "FileLocatorReleaseStatus": RELEASE_STATUS,
+        "KezunorPackageVersion": __version__,
+        "KezunorReleaseStatus": RELEASE_STATUS,
     }
     spec.write_text(f"{prefix}{bundle}{fields[:-2]}    info_plist={plist!r},\n)\n", encoding="utf-8")
     return spec
@@ -182,21 +197,21 @@ def build(output):
         if system == "Windows":
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
-            options.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
-        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator",
+            options.extend(("--icon", str(ROOT / "filelocator" / ICON_ICO), "--version-file", str(metadata)))
+        options.extend(("--add-data", f"{ROOT / 'filelocator' / ICON_PNG}:filelocator",
                         "--collect-binaries", "pypdfium2_raw",
                         "--collect-data", "pypdfium2_raw", "--collect-data", "pypdfium2"))
         for name in included_distributions():
             options.extend(("--copy-metadata", name))
         options.extend(_bundled_drag_data())
         if system == "Darwin":
-            options.extend(("--icon", str(ROOT / "filelocator/icon.png")))
+            options.extend(("--icon", str(ROOT / "filelocator" / ICON_PNG), "--osx-bundle-identifier", MACOS_BUNDLE_ID))
         options.append(str(ROOT / "scripts" / "native_entry.py"))
         if system == "Darwin":
             options = [str(macos_spec(options, work))]
         command.extend(options)
         subprocess.run(command, cwd=ROOT, check=True)
-        binary = work / "bundle" / ("FileLocator.app" if system == "Darwin" else "FileLocator")
+        binary = work / "bundle" / (f"{PRODUCT_NAME}.app" if system == "Darwin" else PRODUCT_NAME)
         package = work / base
         if system == "Windows":
             binary.rename(package)
@@ -210,7 +225,7 @@ def build(output):
             binary.rename(package / binary.name)
         notices(package / "notices")
         if system == "Linux":
-            linux_library_notices(package / "notices", work / "work" / "FileLocator" / "COLLECT-00.toc")
+            linux_library_notices(package / "notices", work / "work" / PRODUCT_NAME / "COLLECT-00.toc")
         if system == "Windows":
             with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in sorted(package.rglob("*")):

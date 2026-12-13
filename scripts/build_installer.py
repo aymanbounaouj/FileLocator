@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from filelocator.identity import (
-    AUTHOR, EXECUTABLE_NAME, PRODUCT_DISPLAY, PROJECT_URL, RELEASE_STATUS, SETUP_DESCRIPTION, TAGLINE,
+    AUTHOR, EXECUTABLE_NAME, ICON_ICO, LEGACY_EXECUTABLE_NAME, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL, RELEASE_STATUS, SETUP_DESCRIPTION, TAGLINE,
     WINDOWS_VERSION, __version__, windows_version_strings,
 )
 from build_native import native_build_stem
@@ -63,14 +63,16 @@ def build(portable, compiler, output):
         install.write_text("\n".join(install_lines), encoding="utf-8-sig")
         uninstall.write_text("\n".join(uninstall_lines), encoding="utf-8-sig")
         settings = {
-            "OUTPUT": output, "ICON": ROOT / "filelocator/icon.ico", "VERSION": __version__,
+            "OUTPUT": output, "ICON": ROOT / "filelocator" / ICON_ICO, "VERSION": __version__,
             "NUMERIC_VERSION": ".".join(map(str, WINDOWS_VERSION)),
             "PRODUCT_DISPLAY": PRODUCT_DISPLAY, "RELEASE_STATUS": RELEASE_STATUS, "TAGLINE": TAGLINE,
             "AUTHOR": AUTHOR, "PROJECT_URL": PROJECT_URL, "VERSION_INFO": identity,
+            "PRODUCT_NAME": PRODUCT_NAME, "EXE": EXECUTABLE_NAME, "LEGACY_EXE": LEGACY_EXECUTABLE_NAME,
+            "ALIAS_SOURCE": payload / EXECUTABLE_NAME,
             "INSTALL_FILES": install, "UNINSTALL_FILES": uninstall,
         }
         subprocess.run([str(compiler), "/V2", *(f"/D{key}={value}" for key, value in settings.items()),
-                        str(ROOT / "installer/FileLocator.nsi")], check=True)
+                        str(ROOT / "installer/Kezunor.nsi")], check=True)
     print(output)
 
 

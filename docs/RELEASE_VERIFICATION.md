@@ -1,4 +1,6 @@
-# Verify FileLocator downloads
+# Verify a release or candidate
+
+Kezunor 0.4 RC1 uses `0.4.0rc1` and the proposed tag `v0.4.0-rc.1`. For an unpublished candidate, obtain the artifact and manifest from its exact GitHub Actions run. Verify the source SHA, signer workflow, per-platform SBOM and complete SHA-256 digest. Inspect `Kezunor.exe` or the corresponding native bundle metadata. The following historical verification references continue to apply to FileLocator packages.
 
 FileLocator 0.3 Release Candidate 2 uses Git tag `v0.3.0-rc.2` and Python build `0.3.0rc2`. The release artifacts were built from protected main at commit `98343bc79dba7f37a70bd5ce2042d9c3167aa323`. [Published downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.2) · [SHA-256 manifest](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/SHA256SUMS.txt)
 

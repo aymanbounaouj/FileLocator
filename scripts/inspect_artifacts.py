@@ -1,18 +1,22 @@
 """Compare staged Python distributions to the committed source and inspect the native bundle."""
 import argparse
 from email.parser import BytesParser
+from importlib.metadata import version
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
 from zipfile import ZipFile
 
-from filelocator.identity import AUTHOR, LICENSE, MAINTAINER, PROJECT_URL, __version__
+from filelocator.identity import AUTHOR, DISTRIBUTION_NAME, EXECUTABLE_NAME, LICENSE, MAINTAINER, PROJECT_URL, __version__
+
+DIST_STEM = DISTRIBUTION_NAME.replace("-", "_")
+PACKAGE_PATHS = ("filelocator/", "kezunor/")
 
 
 def inspect_metadata(content):
     metadata = BytesParser().parsebytes(content)
     for name, value in {
-        "Name": "filelocator-desktop",
+        "Name": DISTRIBUTION_NAME,
         "Version": __version__,
         "Author": AUTHOR,
         "Maintainer": MAINTAINER,
@@ -48,26 +52,26 @@ def compare_commit(name, content):
 
 
 def inspect(wheel, source, portable):
-    assert wheel.name == f"filelocator_desktop-{__version__}-py3-none-any.whl"
-    assert source.name == f"filelocator_desktop-{__version__}.tar.gz"
+    assert wheel.name == f"{DIST_STEM}-{__version__}-py3-none-any.whl"
+    assert source.name == f"{DIST_STEM}-{__version__}.tar.gz"
     tracked = set(subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", "HEAD"], text=True,
     ).splitlines())
-    modules = {name for name in tracked if name.startswith("filelocator/")}
+    modules = {name for name in tracked if name.startswith(PACKAGE_PATHS)}
     with ZipFile(wheel) as archive:
         safe_names(archive.namelist())
         assert archive.testzip() is None
         files = set(archive.namelist())
         identity, = (name for name in files if name.endswith(".dist-info/METADATA"))
         inspect_metadata(archive.read(identity))
-        assert {name for name in files if name.startswith("filelocator/")} == modules
+        assert {name for name in files if name.startswith(PACKAGE_PATHS)} == modules
         assert not [name for name in files - modules if ".dist-info/" not in name]
         for name in modules:
             compare_commit(name, archive.read(name))
 
     with tarfile.open(source) as archive:
         safe_names(archive.getnames())
-        with archive.extractfile(f"filelocator_desktop-{__version__}/PKG-INFO") as identity:
+        with archive.extractfile(f"{DIST_STEM}-{__version__}/PKG-INFO") as identity:
             inspect_metadata(identity.read())
         included = set()
         for member in archive.getmembers():
@@ -82,18 +86,27 @@ def inspect(wheel, source, portable):
                     compare_commit(name, content.read())
                 included.add(name)
             elif name not in {"PKG-INFO", "setup.cfg"}:
-                assert name.startswith("filelocator_desktop.egg-info/"), name
+                assert name.startswith(f"{DIST_STEM}.egg-info/"), name
         assert modules <= included and {"LICENSE", "README.md", "SECURITY.md"} <= included
 
     with ZipFile(portable) as archive:
         safe_names(archive.namelist())
         assert archive.testzip() is None
         names = set(archive.namelist())
-        for suffix in ("FileLocator.exe", "notices/LICENSE", "notices/CPython-LICENSE.txt",
+        for suffix in (EXECUTABLE_NAME, "notices/LICENSE", "notices/CPython-LICENSE.txt",
                        "notices/THIRD_PARTY_NOTICES.md"):
             assert sum(name == suffix or name.endswith("/" + suffix) for name in names) == 1, suffix
-        print(f"Windows native archive contains {len(names)} reviewed entries")
-    print(f"Wheel and source archive match all {len(modules)} committed FileLocator modules")
+        for package, metadata, licenses in (
+            ("openpyxl", "openpyxl", ("LICENCE.rst",)),
+            ("et-xmlfile", "et_xmlfile", ("LICENCE.rst", "LICENCE.python")),
+            ("packaging", "packaging", ("licenses/LICENSE.APACHE", "licenses/LICENSE.BSD")),
+        ):
+            prefix = f"notices/{package}-{version(package)}/{metadata}-{version(package)}.dist-info/"
+            for license_file in licenses:
+                assert prefix + license_file in names, prefix + license_file
+        assert not any(path.startswith("notices/") and Path(path).suffix in {".py", ".pyc"} for path in names)
+        print(f"Windows native archive contains {len(names)} reviewed entries and required license files")
+    print(f"Wheel and source archive match all {len(modules)} committed application modules")
     print(f"Package metadata verified for {__version__}, author {AUTHOR}, maintainer {MAINTAINER}, license {LICENSE}")
 
 

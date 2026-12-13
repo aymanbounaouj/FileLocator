@@ -14,19 +14,20 @@ from PySide6.QtWidgets import (
 
 from .cache import cache_size, clear_cache, default_cache_path
 from .desktop_logic import report_fields
-from .engine import export, require_local_path
+from .engine import export
 from .i18n import release_status
 from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, QT_COPYRIGHT, __version__
 from .ocr import LANGUAGE_CODES, diagnose
 from .qt_preview import Preview
 from .states import issue_state, state_text
+from .update_strings import update_text
 
 
 class DesktopDialogs:
-    def dialog(self, key, *, heading=True):
+    def dialog(self, key, *, heading=True, width=520):
         dialog = QDialog(self)
         dialog.setWindowTitle(self.text(key))
-        dialog.setMinimumWidth(520)
+        dialog.setMinimumWidth(width)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(16, 16, 16, 16)
@@ -67,6 +68,9 @@ class DesktopDialogs:
         for key in ("first_steps", "locations_help", "troubleshoot"):
             self.paragraph(layout, self.text(key))
         self.dialog_button(layout, "ocr_setup", self.ocr_setup)
+        updates = QPushButton(update_text(self.lang, "check"))
+        updates.clicked.connect(lambda: self.updates.show(manual=True))
+        layout.addWidget(updates)
         self.dialog_button(layout, "about", self.about)
         return self.show_dialog(dialog, layout)
 
@@ -116,6 +120,7 @@ class DesktopDialogs:
 
     def set_private(self, checked):
         self.private = checked
+        self.updates.privacy_changed(checked)
         self.cache_allowed = False
         self.cache_box.setChecked(False)
         self.update_controls()
@@ -126,15 +131,14 @@ class DesktopDialogs:
         if self.busy or not self.confirm("cache_clear", self.text("cache_clear_confirm")):
             return
         try:
-            location = default_cache_path()
-            require_local_path(location)
-            clear_cache(location)
+            clear_cache()
         except (ValueError, OSError, sqlite3.Error):
             self.show_state("cache_unavailable")
             return
         self.cache_allowed = False
         self.cache_box.setChecked(False)
         if reset:
+            self.updates.reset_preferences()
             self.reset()
         self.show_state("cache_cleared")
 
@@ -143,22 +147,27 @@ class DesktopDialogs:
         for key in ("privacy_info", "privacy_limits"):
             self.paragraph(layout, self.text(key))
         badge = self.paragraph(layout, "")
-        location = default_cache_path()
-        layout.addWidget(QLineEdit(str(location), readOnly=True))
+        try:
+            location = str(default_cache_path())
+        except (ValueError, OSError):
+            location = self.text("unavailable")
+        layout.addWidget(QLineEdit(location, readOnly=True))
         private = QCheckBox(self.text("private"), checked=self.private)
         private.clicked.connect(self.set_private)
         layout.addWidget(private)
         cache = QCheckBox(self.text("cache"), checked=self.cache_allowed)
         cache.clicked.connect(self.set_cache)
         layout.addWidget(cache)
+        updates = QPushButton(update_text(self.lang, "title"))
+        updates.clicked.connect(lambda: self.updates.show())
+        layout.addWidget(updates)
         remove = self.dialog_button(layout, "cache_clear", lambda: self.clear_cache())
         self.dialog_button(layout, "reset_session", self.reset)
         remove_data = self.dialog_button(layout, "clear_data", lambda: self.clear_cache(reset=True))
 
         def refresh():
             try:
-                require_local_path(location)
-                size = self.text("privacy_size", size=f"{cache_size(location):,} B")
+                size = self.text("privacy_size", size=f"{cache_size():,} B")
             except (ValueError, OSError):
                 size = self.text("unavailable")
             active = "cache_ocr_off" if self.ocr.isChecked() and self.cache_allowed else (

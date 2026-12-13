@@ -41,7 +41,7 @@ def selected_range(widget, start, stop):
 def visual_layout(window, output):
     preview = Preview(window)
     preview.setWindowFlag(Qt.WindowType.Window)
-    preview.setWindowTitle("FileLocator Unicode samples")
+    preview.setWindowTitle("Kezunor Unicode samples")
     preview.resize(620, 465)
     preview.colors = window.preview.colors
     position = SOURCE.index("المراجعة")
@@ -142,7 +142,7 @@ def main(output=None):
             assert window.cache_path() is None and not window.cache_box.isEnabled()
             window.set_private(False)
             cache = Path(directory) / "synthetic-cache.sqlite3"
-            with (patch("filelocator.qt_dialogs.default_cache_path", return_value=cache),
+            with (patch("filelocator.cache.cache_paths", return_value=(cache, Path(directory) / "legacy.sqlite3")),
                   patch.object(window, "confirm", return_value=True)):
                 window.cache_box.click()
                 assert window.cache_path() == cache

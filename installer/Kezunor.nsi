@@ -5,7 +5,7 @@ SetCompressor zlib
 Name "${PRODUCT_DISPLAY}"
 BrandingText "${RELEASE_STATUS}"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\FileLocator"
+InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
 InstallDirRegKey HKCU "Software\FileLocator" "InstallLocation"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
@@ -17,7 +17,7 @@ VIFileVersion "${NUMERIC_VERSION}"
 !include MUI2.nsh
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
-!define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install FileLocator for this Windows account.$\r$\n$\r$\nThis candidate is unsigned. Windows SmartScreen may show a warning."
+!define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install ${PRODUCT_NAME} for this Windows account.$\r$\n$\r$\nThis candidate is unsigned. Windows SmartScreen may show a warning."
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -28,11 +28,11 @@ VIFileVersion "${NUMERIC_VERSION}"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
-!macro RequireClosedApplication
-  ${If} ${FileExists} "$INSTDIR\FileLocator.exe"
-    System::Call 'kernel32::CreateFileW(w "$INSTDIR\FileLocator.exe", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
+!macro RequireClosedApplication Executable
+  ${If} ${FileExists} "$INSTDIR\${Executable}"
+    System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
     ${If} $3 == -1
-      MessageBox MB_OK|MB_ICONSTOP "Close FileLocator and check that you have access to its installation folder, then try again." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
       SetErrorLevel 2
       Quit
     ${EndIf}
@@ -40,7 +40,7 @@ VIFileVersion "${NUMERIC_VERSION}"
   ${EndIf}
 !macroend
 
-Section "FileLocator (required)" App
+Section "${PRODUCT_NAME} (required)" App
   SectionIn RO
   SetShellVarContext current
   ClearErrors
@@ -53,7 +53,7 @@ Section "FileLocator (required)" App
       ${If} $2 != "."
       ${AndIf} $2 != ".."
         FindClose $1
-        MessageBox MB_OK|MB_ICONSTOP "Choose an empty folder for FileLocator." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "Choose an empty folder for ${PRODUCT_NAME}." /SD IDOK
         SetErrorLevel 2
         Quit
       ${EndIf}
@@ -61,33 +61,40 @@ Section "FileLocator (required)" App
     ${Loop}
     FindClose $1
   ${EndUnless}
-  !insertmacro RequireClosedApplication
+  !insertmacro RequireClosedApplication "${EXE}"
+  !insertmacro RequireClosedApplication "${LEGACY_EXE}"
   ClearErrors
   !include "${INSTALL_FILES}"
   IfErrors install_error
+  ${If} ${FileExists} "$INSTDIR\${LEGACY_EXE}"
+    ; Keep shortcuts that predate the product rename working after an in-place upgrade.
+    SetOutPath "$INSTDIR"
+    File /oname=${LEGACY_EXE} "${ALIAS_SOURCE}"
+    IfErrors install_error
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   IfErrors install_error
   WriteRegStr HKCU "Software\FileLocator" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_DISPLAY} (${RELEASE_STATUS})"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "${AUTHOR}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\FileLocator.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "${PROJECT_URL}"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
-  CreateShortCut "$SMPROGRAMS\FileLocator.lnk" "$INSTDIR\FileLocator.exe"
+  CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}.lnk" "$INSTDIR\${EXE}"
   Goto installed
   install_error:
-    MessageBox MB_OK|MB_ICONSTOP "Setup could not write to the selected folder. Close FileLocator or select a writable folder." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Setup could not write to the selected folder. Close the application or select a writable folder." /SD IDOK
     SetErrorLevel 2
     Quit
   installed:
 SectionEnd
 
 Section /o "Desktop shortcut"
-  CreateShortCut "$DESKTOP\FileLocator.lnk" "$INSTDIR\FileLocator.exe"
+  CreateShortCut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\${EXE}"
 SectionEnd
 
 Section "Uninstall"
@@ -97,12 +104,17 @@ Section "Uninstall"
     SetErrorLevel 2
     Quit
   ${EndIf}
-  !insertmacro RequireClosedApplication
+  !insertmacro RequireClosedApplication "${EXE}"
+  !insertmacro RequireClosedApplication "${LEGACY_EXE}"
   ClearErrors
   !include "${UNINSTALL_FILES}"
-  IfFileExists "$INSTDIR\FileLocator.exe" uninstall_error
+  Delete "$INSTDIR\${LEGACY_EXE}"
+  IfFileExists "$INSTDIR\${EXE}" uninstall_error
+  IfFileExists "$INSTDIR\${LEGACY_EXE}" uninstall_error
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
+  Delete "$SMPROGRAMS\${PRODUCT_NAME}.lnk"
+  Delete "$DESKTOP\${PRODUCT_NAME}.lnk"
   Delete "$SMPROGRAMS\FileLocator.lnk"
   Delete "$DESKTOP\FileLocator.lnk"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
@@ -110,7 +122,7 @@ Section "Uninstall"
   DeleteRegKey /ifempty HKCU "Software\FileLocator"
   Goto uninstalled
   uninstall_error:
-    MessageBox MB_OK|MB_ICONSTOP "FileLocator could not remove its executable. Check permissions and try again." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "${PRODUCT_NAME} could not remove its executable. Check permissions and try again." /SD IDOK
     SetErrorLevel 2
   uninstalled:
 SectionEnd

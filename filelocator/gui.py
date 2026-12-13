@@ -20,6 +20,7 @@ from .matching import MODES
 from .ocr import LANGUAGE_CODES, OCR, diagnose
 from .cache import cache_size, clear_cache, default_cache_path
 from .states import completion_state, issue_state, state_text
+from .update_strings import update_text
 
 
 class App:
@@ -276,7 +277,6 @@ class App:
             return False
         if messagebox.askyesno(self.text("cache_clear"), self.text("cache_clear_confirm"), parent=self.root):
             try:
-                require_local_path(default_cache_path())
                 clear_cache()
                 self.cache_enabled.set(False)
                 self.set_status("cache_cleared")
@@ -517,6 +517,16 @@ class App:
         controls.pack(fill="x")
         ttk.Button(controls, text=self.text("ocr_setup"), command=self.ocr_setup).pack(side="left")
         ttk.Button(controls, text=self.text("about"), command=self.about).pack(side="left", padx=6)
+        ttk.Button(frame, text=update_text(self.lang, "check"), command=self.update_help).pack(fill="x", pady=6)
+        self.close_dialog(dialog, frame)
+
+    def update_help(self):
+        dialog, frame = self.dialog("help", heading=False)
+        dialog.title(update_text(self.lang, "title"))
+        ttk.Label(frame, text=update_text(self.lang, "tk"), wraplength=self.view.px(465),
+                  style="PanelNote.TLabel").pack(fill="x", pady=(0, 8))
+        ttk.Button(frame, text=update_text(self.lang, "open"),
+                   command=lambda: webbrowser.open(ABOUT_LINKS["downloads"])).pack(fill="x")
         self.close_dialog(dialog, frame)
 
     def about(self):
@@ -552,7 +562,10 @@ class App:
         self.paragraph(frame, "privacy_info")
         self.paragraph(frame, "privacy_limits")
         badge = tk.StringVar(master=dialog)
-        location = default_cache_path()
+        try:
+            location = str(default_cache_path())
+        except (ValueError, OSError):
+            location = self.text("unavailable")
         ttk.Label(frame, textvariable=badge, style="PanelNote.TLabel").pack(anchor="w")
         entry = ttk.Entry(frame)
         entry.insert(0, str(location))
@@ -564,8 +577,7 @@ class App:
             if not dialog.winfo_exists():
                 return
             try:
-                require_local_path(location)
-                size = self.text("privacy_size", size=f"{cache_size(location):,} B")
+                size = self.text("privacy_size", size=f"{cache_size():,} B")
             except (ValueError, OSError):
                 size = self.text("unavailable")
             active = "cache_ocr_off" if self.ocr.get() and self.cache_enabled.get() else (

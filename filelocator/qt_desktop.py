@@ -1,4 +1,4 @@
-"""Qt application controller sharing FileLocator's existing search workflow."""
+"""Qt application controller sharing Kezunor's existing search workflow."""
 
 from datetime import date, datetime, time
 from pathlib import Path
@@ -20,6 +20,7 @@ from .ocr import OCR
 from .qt_art import BUTTON_GLYPHS, icon, illustration
 from .qt_dialogs import DesktopDialogs
 from .qt_layout import HORIZONTAL, STYLES, THEMES as THEME_CHOICES, build
+from .qt_updates import DesktopUpdates
 from .states import completion_state, state_text
 
 COLUMNS = ("source", "location", "match", "method", "score")
@@ -81,6 +82,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.clear_pending = False
         self.cache_allowed = False
         self.private = False
+        self.updates = DesktopUpdates(self)
         self.active_mode = "flexible"
         self.sort_order = None
         self.state = ("initial", {})
@@ -487,6 +489,7 @@ class Desktop(QMainWindow, DesktopDialogs):
             event.ignore()
         else:
             self.poller.stop()
+            self.updates.stop()
             super().closeEvent(event)
 
 

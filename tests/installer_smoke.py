@@ -8,20 +8,21 @@ from pathlib import Path
 from subprocess import check_output, run
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import time
 from zipfile import ZipFile
 
 from packed_smoke import generate, generate_large_pdf
 from filelocator.cache import ExtractionCache, default_cache_path, fingerprint
 from filelocator.identity import (
-    AUTHOR, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PROJECT_URL, RELEASE_STATUS,
+    AUTHOR, EXECUTABLE_NAME, FILE_DESCRIPTION, LEGACY_EXECUTABLE_NAME, PRODUCT_DISPLAY, PROJECT_URL, RELEASE_STATUS,
     SETUP_DESCRIPTION, WINDOWS_VERSION, __version__, windows_version_strings,
 )
 from filelocator.launcher import SMOKE_FLAG
 
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 SETTINGS = r"Software\FileLocator"
-RC1_INSTALLER_SHA256 = "5a3b1b3521b5f6eb7cd90e714b803dcd2c81bfb1c7545aa39583b1bbd8d9be2c"
+RC2_INSTALLER_SHA256 = "e46b0db8b902162124bfe77ae0f543b86981e6e486f87c320447b0a04992a8e8"
 
 
 def registry_value(key, name):
@@ -82,9 +83,9 @@ def smoke(artifact, zip_path, upgrade_from=None):
         raise RuntimeError("Use an account with no existing FileLocator installer registration")
     assert artifact.name == f"{zip_path.stem}-setup.exe"
     verify_version_resource(artifact, SETUP_DESCRIPTION)
-    if upgrade_from and sha256(upgrade_from.read_bytes()).hexdigest() != RC1_INSTALLER_SHA256:
-        raise ValueError("Expected the published RC1 Windows installer SHA-256")
-    with TemporaryDirectory(prefix="FileLocator-setup-smoke-") as folder:
+    if upgrade_from and sha256(upgrade_from.read_bytes()).hexdigest() != RC2_INSTALLER_SHA256:
+        raise ValueError("Expected the published RC2 Windows installer SHA-256")
+    with TemporaryDirectory(prefix="kezunor-setup-smoke-") as folder:
         area = Path(folder)
         installed = area / "Release candidate مثال"
         blocked_dir = area / "Nonempty directory"
@@ -123,8 +124,8 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 assert sha256((installed / name).read_bytes()).digest() == digest, name
             assert (installed / "notices" / "NSIS-COPYING").is_file()
 
-        def uninstall():
-            executable = installed / "Uninstall.exe"
+        def uninstall(target=installed):
+            executable = target / "Uninstall.exe"
             run([str(executable), "/S"], check=True, timeout=70)
             deadline = time.monotonic() + 10
             # NSIS hands off to a temporary process. File and registry removal finish separately.
@@ -132,7 +133,8 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 if not executable.exists() and registry_value(KEY, "UninstallString") is None:
                     break
                 time.sleep(.1)
-            assert not (installed / "FileLocator.exe").exists()
+            assert not (target / EXECUTABLE_NAME).exists()
+            assert not (target / LEGACY_EXECUTABLE_NAME).exists()
             assert not executable.exists()
             assert registry_value(KEY, "UninstallString") is None
 
@@ -141,7 +143,7 @@ def smoke(artifact, zip_path, upgrade_from=None):
             verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
             print(f"Installed Apps: {PRODUCT_DISPLAY} ({RELEASE_STATUS}), {__version__}, publisher {AUTHOR}")
             verify_app(installed / EXECUTABLE_NAME, corpus, area / "first.json")
-            with (installed / "FileLocator.exe").open("rb"):
+            with (installed / EXECUTABLE_NAME).open("rb"):
                 assert run_setup(installed).returncode == 2
                 attempt = run(f'"{installed / "Uninstall.exe"}" /S _?={installed}',
                               executable=str(installed / "Uninstall.exe"), timeout=55)
@@ -151,56 +153,64 @@ def smoke(artifact, zip_path, upgrade_from=None):
             unrelated = installed / "Owner document.txt"
             unrelated.write_bytes(b"synthetic user file")
             install()
-            verify_app(installed / "FileLocator.exe", corpus, area / "updated.json")
+            verify_app(installed / EXECUTABLE_NAME, corpus, area / "updated.json")
             uninstall()
             assert unrelated.read_bytes() == b"synthetic user file"
             # Reinstall to the same path after moving the fixture aside. Setup rejects nonempty unregistered locations.
             unrelated.rename(area / unrelated.name)
             install()
-            verify_app(installed / "FileLocator.exe", corpus, area / "reinstalled.json")
+            verify_app(installed / EXECUTABLE_NAME, corpus, area / "reinstalled.json")
             uninstall()
             assert raw == {path.name: path.read_bytes() for path in corpus.iterdir()}
             if upgrade_from:
                 run_setup(installed, check=True, package=upgrade_from)
-                assert registry_value(KEY, "DisplayVersion") == "0.3.0rc1"
+                assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
                 assert registry_value(SETTINGS, "InstallLocation") == str(installed)
-                verify_app(installed / EXECUTABLE_NAME, corpus, area / "published-rc1.json")
+                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "published-rc2.json")
 
-                # Use the product's per-user cache layout under a test-owned local data directory.
-                previous_appdata = os.environ.get("LOCALAPPDATA")
-                os.environ["LOCALAPPDATA"] = str(area / "LocalAppData")
+                # Only the Python cache lookup uses the test-owned profile path.
+                appdata = area / "LocalAppData"
+                cache_path = appdata / "FileLocator" / "extractions.sqlite3"
+                cache_path.parent.mkdir(parents=True)
+                preferences = cache_path.parent / "synthetic-preferences.json"
+                preferences.write_text('{"test_preference":"retain"}', encoding="utf-8")
+                cache = ExtractionCache(cache_path)
                 try:
-                    cache_path = default_cache_path()
-                    cache_path.parent.mkdir(parents=True)
-                    preferences = cache_path.parent / "synthetic-preferences.json"
-                    preferences.write_text('{"test_preference":"retain"}', encoding="utf-8")
-                    cache = ExtractionCache(cache_path)
-                    try:
-                        source = corpus / "line.txt"
-                        cache.put(source, "2:7.3.1:1.2.0:3.1.5:6.2.1:0.7.1",
-                                  fingerprint(source, lambda: False, 1024),
-                                  [{"text": "synthetic retained cache", "page": None, "label": "",
-                                    "lines": True, "method": "text"}])
-                    finally:
-                        cache.close()
-                    user_data = {item: item.read_bytes() for item in (preferences, cache_path)}
-                    keep = installed / "Synthetic document.txt"
-                    keep.write_bytes(b"preserve during upgrade and uninstall")
-                    generate_large_pdf(corpus)
-                    originals = {path: path.read_bytes() for path in corpus.iterdir()}
-                    install()
-                    verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
-                    verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-rc2.json", large=True)
-                    assert all(path.read_bytes() == content for path, content in user_data.items())
-                    uninstall()
-                    assert keep.read_bytes() == b"preserve during upgrade and uninstall"
-                    assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
-                    print("Upgrade PASS: verified public RC1 setup to RC2, PDFium page 178, settings and byte preservation")
+                    source = corpus / "line.txt"
+                    cache.put(source, "2:7.3.1:1.2.0:3.1.5:6.2.1:0.7.1",
+                              fingerprint(source, lambda: False, 1024),
+                              [{"text": "synthetic retained cache", "page": None, "label": "",
+                                "lines": True, "method": "text"}])
                 finally:
-                    if previous_appdata is None:
-                        os.environ.pop("LOCALAPPDATA", None)
-                    else:
-                        os.environ["LOCALAPPDATA"] = previous_appdata
+                    cache.close()
+                user_data = {item: item.read_bytes() for item in (preferences, cache_path)}
+                keep = installed / "Synthetic document.txt"
+                keep.write_bytes(b"preserve during upgrade and uninstall")
+                generate_large_pdf(corpus)
+                originals = {path: path.read_bytes() for path in corpus.iterdir()}
+                with (installed / LEGACY_EXECUTABLE_NAME).open("rb"):
+                    assert run_setup(installed).returncode == 2
+                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                install()
+                verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
+                with patch.dict(os.environ, {"LOCALAPPDATA": str(appdata)}):
+                    assert default_cache_path() == cache_path
+                assert (installed / LEGACY_EXECUTABLE_NAME).read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
+                verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-kezunor.json", large=True)
+                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "legacy-shortcut.json", large=True)
+                assert all(path.read_bytes() == content for path, content in user_data.items())
+                uninstall()
+                assert keep.read_bytes() == b"preserve during upgrade and uninstall"
+                assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
+                rollback = area / "Rollback RC2"
+                run_setup(rollback, check=True, package=upgrade_from)
+                try:
+                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                    verify_app(rollback / LEGACY_EXECUTABLE_NAME, corpus, area / "rollback-rc2.json", large=True)
+                    assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
+                finally:
+                    uninstall(rollback)
+                print("Upgrade and rollback PASS: public RC2, Kezunor, PDF page 178 and data preservation")
         finally:
             if registry_value(KEY, "InstallLocation") == str(installed) and (installed / "Uninstall.exe").is_file():
                 uninstall()
@@ -213,7 +223,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installer", type=Path)
     parser.add_argument("portable", type=Path)
-    parser.add_argument("--upgrade-from", type=Path, help="Verified public RC1 installer")
+    parser.add_argument("--upgrade-from", type=Path, help="Verified public RC2 installer")
     args = parser.parse_args()
     previous = args.upgrade_from.resolve(strict=True) if args.upgrade_from else None
     smoke(args.installer.resolve(strict=True), args.portable.resolve(strict=True), previous)

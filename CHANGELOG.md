@@ -1,5 +1,9 @@
 # Changelog
 
+## Kezunor 0.4 · Release Candidate 1
+
+In review as `v0.4.0-rc.1` with Python version `0.4.0rc1`. Includes the new product identity and opt-in update notifications. The Windows migration retains the FileLocator registry entries and preserves user files. See [candidate notes](docs/RELEASE_NOTES.md).
+
 ## FileLocator 0.3 · Release Candidate 2
 
 Proposed prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.

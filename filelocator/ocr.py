@@ -118,7 +118,7 @@ def read_text(path, settings, cancelled, *, page=None):
             try:
                 from PIL import Image
             except ImportError as exc:
-                raise ValueError("Install FileLocator with the OCR extra") from exc
+                raise ValueError("Install Kezunor with the OCR extra") from exc
             with Image.open(path) as image:
                 if image.width * image.height > 24_000_000 or getattr(image, "n_frames", 1) > 1:
                     raise ValueError("OCR requires a single image of at most 24 million pixels")
