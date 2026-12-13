@@ -10,7 +10,7 @@ Dossavio, formerly FileLocator, finds words and phrases inside documents on your
 
 ## Download
 
-The **Windows x64 installer** is the recommended package. The portable ZIP runs from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. The Dossavio candidate is in verification. [Published downloads and verification](docs/DOWNLOAD.md)
+The **Windows x64 installer** is the recommended package. The portable ZIP runs from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Official downloads and verification](docs/DOWNLOAD.md)
 
 Already using FileLocator? See the [migration and rollback guide](docs/MIGRATION.md).
 

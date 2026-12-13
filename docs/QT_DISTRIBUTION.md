@@ -2,7 +2,7 @@
 
 Dossavio's application source remains MIT. The Qt option uses the open-source Qt 6.12.1, PySide6 Essentials 6.12.1 and shiboken6 6.12.1 under LGPLv3. Qt libraries and the Python extension modules are shared libraries in the extracted native package. This distribution permits modification, replacement and reverse engineering for debugging modifications to the LGPL components.
 
-The license texts are in this directory under `qt-licenses` in the source distribution and under `notices/qt-licenses` in native packages. The upstream Qt source packages also include their module-level third-party notices. [Qt licensing terms](https://doc.qt.io/qt-6/lgpl.html) · [Qt for Python license notices](https://doc.qt.io/qtforpython-6/licenses.html)
+The license texts are in this directory under `qt-licenses` in the source distribution and under `notices/qt-licenses` in native packages. The supported PySide6 Essentials and shiboken6 wheels declare the LGPL option on all three platforms. Dossavio bundles the GPLv3 and LGPLv3 texts on each platform and preserves any notice files supplied by the wheels. The upstream Qt source packages also include their module-level third-party notices. [Qt licensing terms](https://doc.qt.io/qt-6/lgpl.html) · [Qt for Python license notices](https://doc.qt.io/qtforpython-6/licenses.html)
 
 ## Corresponding source and rebuilding
 

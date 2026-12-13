@@ -41,9 +41,14 @@ def notices(destination):
     shutil.copytree(ROOT / "docs" / "images", destination / "docs" / "images")
     for guide in sorted((ROOT / "docs").glob("*.md")):
         shutil.copyfile(guide, destination / "docs" / guide.name)
-    if "PySide6-Essentials" in included_distributions():
-        shutil.copytree(ROOT / "docs" / "qt-licenses", destination / "qt-licenses")
-    for name in (*included_distributions(), "pyinstaller"):
+    distributions = included_distributions()
+    qt_terms = destination / "qt-licenses"
+    if "PySide6-Essentials" in distributions:
+        shutil.copytree(ROOT / "docs" / "qt-licenses", qt_terms)
+        for name in ("LGPL-3.0-only.txt", "GPL-3.0-only.txt"):
+            if not (qt_terms / name).is_file():
+                raise ValueError(f"Required Qt license text is missing: {name}")
+    for name in (*distributions, "pyinstaller"):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
         for entry in package.files or ():
@@ -58,7 +63,12 @@ def notices(destination):
                 target = folder / entry
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
-        if not folder.is_dir():
+        if name in QT_DISTRIBUTIONS:
+            # Some official wheels declare the license without duplicating its text in dist-info.
+            expression = package.metadata.get("License-Expression", "")
+            if "LGPL-3.0-only" not in expression.split(" OR "):
+                raise ValueError(f"{name} does not declare the expected LGPL option")
+        elif not folder.is_dir():
             raise ValueError(f"No upstream license files were found for {name}")
     base = Path(sys.base_prefix)
     for name in ("LICENSE.txt", "LICENSE"):

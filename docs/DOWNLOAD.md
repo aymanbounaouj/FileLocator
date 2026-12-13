@@ -1,8 +1,10 @@
 # Dossavio downloads
 
-*Dossavio 0.4 · Release Candidate 1 in verification*
+*Dossavio 0.4 · Release Candidate 1*
 
-Dossavio packages will appear with the verified prerelease. See the [migration and rollback guide](MIGRATION.md). Published FileLocator downloads below retain their original names and checksums.
+Choose the release for your platform and verify its checksum before installation. The recommended Windows download ends in `windows-x86_64-setup.exe`. The portable alternative ends in `windows-x86_64.zip`. [Official Dossavio releases](https://github.com/aymanbounaouj/Dossavio/releases) · [Migration and rollback](MIGRATION.md)
+
+Historical FileLocator downloads below retain their original names and checksums.
 
 **Private. Precise. Local.**
 
