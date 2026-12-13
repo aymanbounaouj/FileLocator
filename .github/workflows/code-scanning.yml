@@ -2,7 +2,7 @@ name: Code scanning
 on:
   pull_request:
   push:
-    branches: [main, codex/r7-1-desktop-design, feature/r7-product-quality-security-distribution, codex/r9-pdf-reliability]
+    branches: [main, codex/r7-1-desktop-design, feature/r7-product-quality-security-distribution, codex/r9-pdf-reliability, codex/r90d-continuity-review]
 permissions:
   contents: read
 jobs:
