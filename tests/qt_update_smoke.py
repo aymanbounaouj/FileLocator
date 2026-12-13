@@ -11,7 +11,7 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
-from filelocator.identity import LEGACY_PRODUCT_NAME, PRODUCT_NAME, PROJECT_URL
+from filelocator.identity import LEGACY_UPDATE_SETTINGS_NAMESPACE, PROJECT_URL, UPDATE_SETTINGS_NAMESPACE
 from filelocator.qt_desktop import Desktop, create_application
 from filelocator.qt_updates import load_update_settings
 from filelocator.update_strings import update_text
@@ -34,7 +34,7 @@ def verify_migration(folder):
         result.setFallbacksEnabled(False)
         return result
 
-    legacy = settings(LEGACY_PRODUCT_NAME)
+    legacy = settings(LEGACY_UPDATE_SETTINGS_NAMESPACE)
     for key, value in {
         "automatic": True, "channel": "preview", "last_success": 1_800_000_000,
         "retry_after": "invalid", "remind/preview": 1_800_000_100,
@@ -43,7 +43,7 @@ def verify_migration(folder):
         legacy.setValue(key, value)
     legacy.sync()
     before = Path(legacy.fileName()).read_bytes()
-    current = settings(PRODUCT_NAME)
+    current = settings(UPDATE_SETTINGS_NAMESPACE)
     current.setValue("channel", "stable")
     current.sync()
     migrated = load_update_settings()

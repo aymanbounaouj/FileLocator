@@ -37,5 +37,5 @@ def verify(slug):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--expect-slug", required=True, choices=("FileLocator", "Dossavio"))
+    parser.add_argument("--expect-slug", required=True, metavar="REPOSITORY")
     verify(parser.parse_args().expect_slug)

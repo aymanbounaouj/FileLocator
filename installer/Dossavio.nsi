@@ -32,7 +32,7 @@ VIFileVersion "${NUMERIC_VERSION}"
   ${If} ${FileExists} "$INSTDIR\${Executable}"
     System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
     ${If} $3 == -1
-      MessageBox MB_OK|MB_ICONSTOP "Close Dossavio and FileLocator and check that you have access to its installation folder, then try again." /SD IDOK
+      MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
       SetErrorLevel 2
       Quit
     ${EndIf}

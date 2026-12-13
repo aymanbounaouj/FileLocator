@@ -1,16 +1,17 @@
-# Dossavio product roadmap
+# Product roadmap
 
 | Phase | Outcome and acceptance |
 | --- | --- |
-| R9.0-A — PDF reliability | The protected RC2 release corrected large-PDF search and verified clean upgrade and document preservation. |
-| R9.0-B — Brand clearance | Public migration is on hold for human review of a potentially conflicting DOSSIVO trademark lead. [Screening](BRAND_SCREENING.md) |
-| R9.1 — Safe Rebranding & Migration | The candidate includes rebranding, CLI aliases, in-place cache compatibility and one-time update preference migration. Hosted installer upgrade, rollback and repository rename are release gates. |
-| R9.2 — Secure Software Update System | The candidate has private-by-default notifications, channel selection, cancellation and version/platform checks. Review signing and a secure download path separately before installation automation. |
-| R9.3 — Premium GitHub Repository Presentation & Security | Prepare a concise README, genuine privacy-safe screenshots, accessible release navigation, clear support and contribution links, public CI evidence and protected workflows. Update the repository's public presentation when the protected migration lands. |
-| R9.4 — Official Product Website | Prepare requirements for an accessible, localized explanation of local search, honest limitations, official platform downloads first, provenance and privacy details, and links to support. Publish branding after approval. |
-| R9.5 — Security & Distribution Trust | Maintain least privilege, reproducibility, dependency and secret scans, reviewable provenance, license notices and transparent signing status. |
-| R9.6 — Integrated Product Verification | Verify installation, migration, update flow, document search, OCR, localization, accessibility, privacy, performance and recovery on supported platforms. |
-| R9.7 — Public Transition Release | Publish an owner-approved exact commit and verified assets after protected CI and integrated acceptance. |
-| R9.8 — Promotion & User Feedback | Use the approved identity, synthetic demonstrations, privacy-safe feedback and existing support channels. |
-| R9.9 — Maintenance & Stabilization | Resolve field regressions and verify compatibility, recovery, throughput and support boundaries. |
-| R10 — Official Stable Release 1.0 | Apply stable naming after every stable gate passes and the owner explicitly approves publication. |
+| R9.0-A — PDF reliability | Published FileLocator RC2 corrects large-PDF search. Retain the private full-document regression and synthetic hosted cases. |
+| R9.0-B — Brand screening | Dossavio is suspended because the indexed DOSSIVO filing overlaps document-management and OCR software. Official detail and similarity checks remain open. [Screening background](BRAND_SCREENING.md) |
+| R9.0-C — Product continuity | Preserve both review heads and published downloads. Screen alternatives and separate compatibility identifiers from the public display. [Identity plan](IDENTITY_CONTINUITY.md) |
+| R9.1 — Migration | Retain draft PR #7 and its upgrade, rollback, cache, OCR and rendering evidence for reuse. Run fresh verification for a new build. |
+| R9.2 — Secure updates | Review draft PR #6 separately under FileLocator. Obtain exact-commit approval and verify the upgrade path for a future prefix change. |
+| R9.3 — GitHub presentation | Preserve the editorial documentation, authentic media and attribution. Adapt the public presentation after approval. |
+| R9.4 — Product website | Prepare the static English, French and Arabic site using verified FileLocator downloads. Reuse the template and locale files after identity approval. |
+| R9.5 — Security and distribution | Maintain least privilege, scanning, SBOMs, provenance and notices. Review tag controls, release immutability and free code-signing eligibility separately. |
+| R9.6 — Integrated verification | Validate installer and rollback, PDF and OCR, localization, accessibility, privacy and recovery across supported platforms from the approved source. |
+| R9.7 — Public transition | Publish after owner approval of the identity and exact commit and protected release verification. |
+| R9.8 — Promotion and feedback | Use authentic demonstrations with synthetic data and established support channels. |
+| R9.9 — Maintenance and stabilization | Resolve regressions and verify compatibility, recovery and performance. |
+| R10 — Official stable release 1.0 | Apply stable naming after stable gates pass and the owner explicitly approves publication. |

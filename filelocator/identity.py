@@ -1,4 +1,4 @@
-"""Official product identity and release metadata."""
+"""Product display, repository and native distribution identifiers."""
 
 PRODUCT_NAME = "Dossavio"
 LEGACY_PRODUCT_NAME = "FileLocator"
@@ -9,9 +9,21 @@ MAINTAINER = AUTHOR
 DEVELOPER_PROFILE = "https://github.com/aymanbounaouj"
 REPOSITORY_ID = 1493157359
 REPOSITORY_OWNER = "aymanbounaouj"
-REPOSITORY_SLUG = PRODUCT_NAME
-RELEASE_ARTIFACT_PREFIX = PRODUCT_NAME
-FIRST_DOSSAVIO_VERSION = "0.4.0rc1"
+# Keep the current remote route until an owner-approved rename is complete.
+REPOSITORY_SLUG = "FileLocator"
+
+# Native archive contracts are versioned independently of the display name.
+RELEASE_ARTIFACT_PREFIX = "Dossavio"
+LEGACY_RELEASE_ARTIFACT_PREFIX = "FileLocator"
+RELEASE_ARTIFACT_PREFIXES = (("0.4.0rc1", RELEASE_ARTIFACT_PREFIX),)
+
+# Retain these namespaces across future display-name changes.
+CACHE_NAMESPACE = "Dossavio"
+LEGACY_CACHE_NAMESPACE = "FileLocator"
+UPDATE_SETTINGS_NAMESPACE = "Dossavio"
+LEGACY_UPDATE_SETTINGS_NAMESPACE = "FileLocator"
+ICON_PNG = "icon.png"
+ICON_ICO = "icon.ico"
 MACOS_BUNDLE_ID = "io.github.aymanbounaouj.dossavio"
 PROJECT_URL = f"https://github.com/{REPOSITORY_OWNER}/{REPOSITORY_SLUG}"
 LICENSE = "MIT"

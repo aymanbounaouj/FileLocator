@@ -13,8 +13,8 @@ import tkinter
 from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 from filelocator.identity import (
-    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, MACOS_BUNDLE_ID, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
-    RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
+    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, ICON_ICO, ICON_PNG, MACOS_BUNDLE_ID, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    RELEASE_ARTIFACT_PREFIX, RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
     windows_version_strings,
 )
 
@@ -155,7 +155,7 @@ def native_build_stem():
     platform_tag = {"Windows": "windows", "Darwin": "macos", "Linux": "linux"}[system]
     machine = platform.machine().lower()
     machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(machine, machine)
-    return f"{PRODUCT_NAME}-{__version__}-{platform_tag}-{machine}"
+    return f"{RELEASE_ARTIFACT_PREFIX}-{__version__}-{platform_tag}-{machine}"
 
 
 def macos_spec(options, work):
@@ -197,15 +197,15 @@ def build(output):
         if system == "Windows":
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
-            options.extend(("--icon", str(ROOT / "filelocator/icon.ico"), "--version-file", str(metadata)))
-        options.extend(("--add-data", f"{ROOT / 'filelocator/icon.png'}:filelocator",
+            options.extend(("--icon", str(ROOT / "filelocator" / ICON_ICO), "--version-file", str(metadata)))
+        options.extend(("--add-data", f"{ROOT / 'filelocator' / ICON_PNG}:filelocator",
                         "--collect-binaries", "pypdfium2_raw",
                         "--collect-data", "pypdfium2_raw", "--collect-data", "pypdfium2"))
         for name in included_distributions():
             options.extend(("--copy-metadata", name))
         options.extend(_bundled_drag_data())
         if system == "Darwin":
-            options.extend(("--icon", str(ROOT / "filelocator/icon.png"), "--osx-bundle-identifier", MACOS_BUNDLE_ID))
+            options.extend(("--icon", str(ROOT / "filelocator" / ICON_PNG), "--osx-bundle-identifier", MACOS_BUNDLE_ID))
         options.append(str(ROOT / "scripts" / "native_entry.py"))
         if system == "Darwin":
             options = [str(macos_spec(options, work))]

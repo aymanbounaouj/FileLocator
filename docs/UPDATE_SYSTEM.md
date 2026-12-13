@@ -35,10 +35,10 @@ Before adding verified in-app downloads, establish a signed metadata format and 
 
 ## Live rename verification
 
-Run the read-only probe with `python scripts/verify_update_discovery.py --expect-slug FileLocator` before rename. After an approved rename and before publishing a new release, run it with `--expect-slug Dossavio`. It checks the resolved repository, the RC2 Preview offer and historical asset names on all supported platforms, and Stable channel exclusion. See the [protected migration plan](PROTECTED_MIGRATION.md).
+Run the read-only probe with `python scripts/verify_update_discovery.py --expect-slug FileLocator` before rename. After an approved rename and before publishing a new release, run it with `--expect-slug` set to the approved live repository slug. It checks the resolved repository, the RC2 Preview offer and historical asset names on all supported platforms, and Stable channel exclusion. See the [protected migration plan](PROTECTED_MIGRATION.md).
 
 The 20-second budget is applied between operations and by the UI. OS DNS and individual response operations can outlast the UI deadline. Cancellation suppresses the result, prevents further requests for that check, and leaves a single worker until the transport returns.
 
-## Dossavio transition
+## Archived migration candidate
 
-The repository ID stays 1493157359. Published FileLocator assets keep their original names. Version 0.4.0rc1 and later use the Dossavio artifact prefix. The published FileLocator RC1 and RC2 builds predate the checker. Their first upgrade is a manual download from the official release. The update draft's known preferences migrate once per profile. [Migration and rollback](MIGRATION.md)
+The repository ID stays 1493157359. Published FileLocator assets keep their original names. The suspended candidate uses the Dossavio artifact prefix from 0.4.0rc1. A FileLocator update-only release must keep its prefix and verify the future transition. The published FileLocator RC1 and RC2 builds predate the checker. Their first upgrade is a manual download from the official release. The update draft's known preferences migrate once per profile. [Migration and rollback](MIGRATION.md)

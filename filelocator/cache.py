@@ -8,7 +8,7 @@ import stat
 import sys
 
 from .file_access import open_regular
-from .identity import LEGACY_PRODUCT_NAME, PRODUCT_NAME
+from .identity import CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE
 from .ocr import Cancelled
 
 APPLICATION_ID = 0x464C4F43
@@ -25,7 +25,7 @@ def cache_paths():
     else:
         supplied = Path(os.environ.get("XDG_DATA_HOME", ""))
         base = supplied if supplied.is_absolute() else Path.home() / ".local" / "share"
-    return tuple(base / name / "extractions.sqlite3" for name in (PRODUCT_NAME, LEGACY_PRODUCT_NAME))
+    return tuple(base / name / "extractions.sqlite3" for name in (CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE))
 
 
 def default_cache_path():
@@ -126,7 +126,7 @@ class ExtractionCache:
             app = self.connection.execute("PRAGMA application_id").fetchone()[0]
             version = self.connection.execute("PRAGMA user_version").fetchone()[0]
             if app != APPLICATION_ID or version != SCHEMA_VERSION:
-                raise ValueError("The specified file is not a compatible Dossavio cache")
+                raise ValueError("The specified file is not a compatible extraction cache")
             self.connection.execute("PRAGMA secure_delete=ON")
             self.epoch = self.connection.execute("SELECT epoch FROM state").fetchone()[0]
         except BaseException:

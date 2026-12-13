@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QWidget,
 )
 
-from .identity import LEGACY_PRODUCT_NAME, PRODUCT_NAME, __version__
+from .identity import LEGACY_UPDATE_SETTINGS_NAMESPACE, UPDATE_SETTINGS_NAMESPACE, __version__
 from .update_strings import update_text
 from .updates import CHANNELS, CHECK_INTERVAL, CHECK_TIMEOUT, Result, automatic_due, check_updates
 
@@ -37,10 +37,10 @@ def _timestamp(value):
 
 def load_update_settings():
     """Copy known preferences once, leaving the legacy file available for rollback."""
-    settings = _settings_for(PRODUCT_NAME)
+    settings = _settings_for(UPDATE_SETTINGS_NAMESPACE)
     if settings.contains(MIGRATED):
         return settings
-    legacy = _settings_for(LEGACY_PRODUCT_NAME)
+    legacy = _settings_for(LEGACY_UPDATE_SETTINGS_NAMESPACE)
     if not legacy.allKeys():
         return settings
     values = {}

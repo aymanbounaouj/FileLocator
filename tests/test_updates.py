@@ -47,6 +47,7 @@ def check(entries, *, channel="preview", installed="0.3.0rc2", repo=None):
 
 
 @pytest.mark.parametrize(("tag", "installed", "channel", "expected"), [
+    ("v0.0.0-alpha.1", "0.0.0a0", "preview", "available"),
     ("v0.3.0-rc.10", "0.3.0rc2", "preview", "available"),
     ("v0.3.0-rc.2", "0.3.0rc2", "preview", "up_to_date"),
     ("v0.3.0-rc.1", "0.3.0rc2", "preview", "up_to_date"),

@@ -23,10 +23,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/aymanbounaouj/Dossavio"
-Source = "https://github.com/aymanbounaouj/Dossavio"
-Issues = "https://github.com/aymanbounaouj/Dossavio/issues"
-Documentation = "https://github.com/aymanbounaouj/Dossavio/blob/HEAD/docs/USER_GUIDE.md"
+Homepage = "https://github.com/aymanbounaouj/FileLocator"
+Source = "https://github.com/aymanbounaouj/FileLocator"
+Issues = "https://github.com/aymanbounaouj/FileLocator/issues"
+Documentation = "https://github.com/aymanbounaouj/FileLocator/blob/HEAD/docs/USER_GUIDE.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=9.2,<10"]
