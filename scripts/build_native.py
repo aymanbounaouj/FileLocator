@@ -19,6 +19,7 @@ from filelocator.identity import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME_LICENSES = ROOT / "docs" / "runtime-licenses"
 BUNDLED_DISTRIBUTIONS = (
     "pypdf", "pypdfium2", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
     "typing-extensions", "Pillow", "tkinterdnd2", "packaging",
@@ -32,6 +33,23 @@ def included_distributions():
     except PackageNotFoundError:
         return BUNDLED_DISTRIBUTIONS
     return (*BUNDLED_DISTRIBUTIONS, *QT_DISTRIBUTIONS)
+
+
+def copy_runtime_notices(destination):
+    base = Path(sys.base_prefix)
+    version = platform.python_version()
+    candidates = (base / "LICENSE.txt", base / "LICENSE", RUNTIME_LICENSES / f"CPython-{version}.txt")
+    for license_file in candidates:
+        if license_file.is_file():
+            contents = license_file.read_bytes()
+            if b"PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2" in contents:
+                (destination / "CPython-LICENSE.txt").write_bytes(contents)
+                break
+    else:
+        raise FileNotFoundError(f"Missing CPython {version} license for the bundled runtime")
+
+    for name in ("Tcl-license.terms", "Tk-license.terms"):
+        shutil.copyfile(RUNTIME_LICENSES / name, destination / name)
 
 
 def notices(destination):
@@ -70,11 +88,7 @@ def notices(destination):
                 raise ValueError(f"{name} does not declare the expected LGPL option")
         elif not folder.is_dir():
             raise ValueError(f"No upstream license files were found for {name}")
-    base = Path(sys.base_prefix)
-    for name in ("LICENSE.txt", "LICENSE"):
-        if (base / name).is_file():
-            shutil.copyfile(base / name, destination / "CPython-LICENSE.txt")
-            break
+    copy_runtime_notices(destination)
     interpreter = tkinter.Tcl()
     tcl_dir = Path(interpreter.eval("info library"))
     for library in (tcl_dir, tcl_dir.with_name(f"tk{tkinter.TkVersion:.1f}")):
