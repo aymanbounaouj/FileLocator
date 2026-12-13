@@ -1,6 +1,6 @@
 # Kezunor 0.4 Release Candidate 1
 
-Proposed tag `v0.4.0-rc.1`. Python version `0.4.0rc1`. This candidate is under review.
+Git tag `v0.4.0-rc.1`. Python version `0.4.0rc1`. Release type: GitHub prerelease. FileLocator users need a manual first upgrade.
 
 - New Kezunor product identity with English, French and Arabic desktop, preserved FileLocator command aliases and in-place Windows upgrade compatibility.
 - Opt-in update notifications in Qt with Stable and Preview channels and explicit browser navigation.

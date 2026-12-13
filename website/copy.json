@@ -1,5 +1,7 @@
 {
   "en": {
+    "published_download_info": "Download Kezunor 0.4 Release Candidate 1. Verify the SHA-256 checksum before opening a package. Windows packages are unsigned.",
+    "published_updates": "FileLocator users need a manual first upgrade. Kezunor offers opt-in Qt notifications on Stable and Preview channels.",
     "description": "Search inside PDFs, Word documents, spreadsheets and notes on your device.",
     "skip": "Skip to content",
     "sections": "Sections",
@@ -50,6 +52,8 @@
     "support": "Support on GitHub"
   },
   "fr": {
+    "published_download_info": "Téléchargez Kezunor 0.4, version candidate 1. Vérifiez la somme SHA-256 avant d’ouvrir une archive. Les paquets Windows sont sans signature.",
+    "published_updates": "La première mise à niveau depuis FileLocator est manuelle. Kezunor propose des notifications facultatives dans Qt, sur les canaux Stable et Aperçu.",
     "description": "Recherchez dans vos PDF, documents Word, tableurs et notes directement sur votre appareil.",
     "skip": "Aller au contenu",
     "sections": "Rubriques",
@@ -100,6 +104,8 @@
     "support": "Assistance sur GitHub"
   },
   "ar": {
+    "published_download_info": "نزّل Kezunor 0.4، الإصدار المرشح الأول. تحقّق من بصمة SHA-256 قبل فتح الحزمة. حزم ويندوز غير موقّعة.",
+    "published_updates": "تتطلب الترقية الأولى من FileLocator تثبيتًا يدويًا. يقدّم Kezunor إشعارات اختيارية في Qt عبر القناتين المستقرة والتجريبية.",
     "description": "ابحث داخل ملفات PDF ومستندات Word والجداول والملاحظات على جهازك.",
     "skip": "انتقل إلى المحتوى",
     "sections": "الأقسام",
