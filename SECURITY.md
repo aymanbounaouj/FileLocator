@@ -1,6 +1,6 @@
 # Security and privacy
 
-FileLocator searches the file or directory you select. Text, document paths, matches, and previews are processed locally. The app has no account, telemetry, cloud OCR, or update client. Installing dependencies and running the dependency audit use network services.
+Dossavio searches the file or directory you select. Text, document paths, matches, and previews are processed locally. The app has no account, telemetry or cloud OCR. The Qt update checker requests public release metadata on demand or with automatic-check consent. Installing dependencies and running the dependency audit use network services.
 
 ## Local content and reports
 
@@ -14,6 +14,6 @@ Text files are capped at 50 MiB. PDF, Office, and OCR inputs run in a separate p
 
 Optional OCR invokes local Tesseract and, for scanned PDF pages, Poppler pdftoppm. The PDF raster is capped at 2,400 pixels on its longest edge. Use trusted, supported installations and keep them patched independently. Opening a source delegates to an external application. Review unknown files in an isolated OS environment.
 
-Please [report vulnerabilities privately](https://github.com/aymanbounaouj/FileLocator/security/advisories/new). Include the FileLocator and OS versions and use a synthetic fixture or redacted description.
+Please [report vulnerabilities privately](https://github.com/aymanbounaouj/Dossavio/security/advisories/new). Include the Dossavio and OS versions and use a synthetic fixture or redacted description.
 
 See [the threat model](docs/THREAT_MODEL.md) for trust boundaries and remaining risks.

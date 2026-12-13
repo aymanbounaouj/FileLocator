@@ -1,6 +1,8 @@
-# FileLocator 0.3
+# Dossavio downloads
 
-*Release Candidate 2*
+*Dossavio 0.4 · Release Candidate 1 in verification*
+
+Dossavio packages will appear with the verified prerelease. See the [migration and rollback guide](MIGRATION.md). Published FileLocator downloads below retain their original names and checksums.
 
 **Private. Precise. Local.**
 

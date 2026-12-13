@@ -1,8 +1,16 @@
 # Changelog
 
+## Dossavio 0.4 · Release Candidate 1
+
+Candidate Git tag `v0.4.0-rc.1` and Python build `0.4.0rc1`.
+
+- Dossavio replaces the FileLocator product name and introduces new native package and command names. Existing Windows installations and legacy commands have a compatibility path.
+- The Qt desktop can check official GitHub releases on demand or with automatic-check consent. It supports Stable and Preview channels, reminders and version skipping.
+- The optional cache reuses an existing FileLocator database in place under the same explicit consent rules. [Migration and rollback](docs/MIGRATION.md)
+
 ## FileLocator 0.3 · Release Candidate 2
 
-Proposed prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.
+Published prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.
 
 - Large PDFs use the isolated PDFium text extractor. Completed pages are searched as they arrive.
 - A later parser failure or cancellation preserves confirmed matches and reports incomplete coverage. The preview shows the first confirmed match as soon as it is available.

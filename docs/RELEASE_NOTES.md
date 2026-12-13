@@ -1,5 +1,11 @@
 # Release notes
 
+## Dossavio 0.4 — Release Candidate 1
+
+Candidate tag `v0.4.0-rc.1`. Python package `dossavio-desktop` version `0.4.0rc1`.
+
+Dossavio continues FileLocator under the new name. Search, preview and optional OCR run locally. The Qt desktop adds a consent-based release checker with Stable and Preview channels. See the [migration and rollback guide](MIGRATION.md) and [current download status](DOWNLOAD.md).
+
 ## FileLocator 0.3 — Release Candidate 2
 
 Maintenance prerelease. Git tag `v0.3.0-rc.2`, Python distribution `0.3.0rc2`.

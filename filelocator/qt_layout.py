@@ -1,4 +1,4 @@
-"""FileLocator's desktop composition using standard Qt Widgets."""
+"""Dossavio's desktop composition using standard Qt Widgets."""
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (

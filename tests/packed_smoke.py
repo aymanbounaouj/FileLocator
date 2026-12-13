@@ -9,7 +9,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from filelocator.identity import COPYRIGHT, PRODUCT_DISPLAY, RELEASE_STATUS, RELEASE_VERSION, __version__
+from filelocator.identity import COPYRIGHT, EXECUTABLE_NAME, MACOS_BUNDLE_ID, PRODUCT_NAME, PRODUCT_DISPLAY, RELEASE_STATUS, RELEASE_VERSION, __version__
 from filelocator.launcher import SMOKE_FLAG
 from pdf_fixtures import write_pdf
 
@@ -51,11 +51,11 @@ def main():
             with ZipFile(args.artifact) as archive:
                 assert archive.testzip() is None
                 archive.extractall(unpack)
-            binary, = [*unpack.glob("FileLocator.exe"), *unpack.glob("*/FileLocator/FileLocator.exe")]
+            binary, = [*unpack.glob(EXECUTABLE_NAME), *unpack.glob(f"*/{PRODUCT_NAME}/{EXECUTABLE_NAME}")]
         else:
             with tarfile.open(args.artifact) as archive:
                 archive.extractall(unpack, filter="data")
-            expression = "*/FileLocator.app/Contents/MacOS/FileLocator" if system == "Darwin" else "*/FileLocator/FileLocator"
+            expression = f"*/{PRODUCT_NAME}.app/Contents/MacOS/{PRODUCT_NAME}" if system == "Darwin" else f"*/{PRODUCT_NAME}/{PRODUCT_NAME}"
             binary, = unpack.glob(expression)
             if system == "Darwin":
                 contents = binary.parents[1]
@@ -63,11 +63,12 @@ def main():
                     observed = plistlib.load(plist)
                 expected = {
                     "CFBundleDisplayName": PRODUCT_DISPLAY,
+                    "CFBundleIdentifier": MACOS_BUNDLE_ID,
                     "CFBundleShortVersionString": RELEASE_VERSION,
                     "CFBundleVersion": RELEASE_VERSION,
                     "NSHumanReadableCopyright": COPYRIGHT,
-                    "FileLocatorPackageVersion": __version__,
-                    "FileLocatorReleaseStatus": RELEASE_STATUS,
+                    "DossavioPackageVersion": __version__,
+                    "DossavioReleaseStatus": RELEASE_STATUS,
                 }
                 assert {key: observed.get(key) for key in expected} == expected, observed
                 icon = observed["CFBundleIconFile"]

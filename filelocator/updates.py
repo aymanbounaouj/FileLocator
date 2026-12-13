@@ -12,7 +12,10 @@ import unicodedata
 
 from packaging.version import Version
 
-from .identity import RELEASE_ARTIFACT_PREFIX, REPOSITORY_ID, REPOSITORY_OWNER, __version__
+from .identity import (
+    FIRST_DOSSAVIO_VERSION, LEGACY_PRODUCT_NAME, RELEASE_ARTIFACT_PREFIX, REPOSITORY_ID, REPOSITORY_OWNER,
+    __version__,
+)
 
 API_HOST = "api.github.com"
 REPOSITORY_API = f"/repositories/{REPOSITORY_ID}"
@@ -175,8 +178,9 @@ def _compatible_assets(assets, target, repository, tag, version):
         return ()
     platform_name, *types = target
     compatible = []
+    prefix = RELEASE_ARTIFACT_PREFIX if version >= Version(FIRST_DOSSAVIO_VERSION) else LEGACY_PRODUCT_NAME
     for kind, suffix in types:
-        name = f"{RELEASE_ARTIFACT_PREFIX}-{version}-{platform_name}{suffix}"
+        name = f"{prefix}-{version}-{platform_name}{suffix}"
         url = f"{repository}/releases/download/{tag}/{name}"
         observed = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
         if len(observed) != 1:

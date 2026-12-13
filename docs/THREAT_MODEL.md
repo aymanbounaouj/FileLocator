@@ -1,8 +1,8 @@
-# FileLocator threat model
+# Dossavio threat model
 
 ## Surface and assets
 
-FileLocator is an offline search tool with a Tk window and a Python CLI. The operator selects local inputs and chooses whether to export or cache results. Assets include the original documents, their paths, extracted or OCR text, the integrity of generated artifacts, and responsiveness of the desktop.
+Dossavio is a local search tool with a Qt desktop, Tk fallback and Python CLI. The operator selects local inputs and chooses whether to export or cache results. Assets include the original documents, their paths, extracted or OCR text, the integrity of generated artifacts, and responsiveness of the desktop.
 
 | Boundary | Risk | Implemented control |
 | --- | --- | --- |

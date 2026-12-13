@@ -1,4 +1,4 @@
-"""Palette and Tk drawing primitives for the FileLocator desktop."""
+"""Palette and Tk drawing primitives for the Dossavio desktop."""
 
 from base64 import b64encode
 from math import hypot

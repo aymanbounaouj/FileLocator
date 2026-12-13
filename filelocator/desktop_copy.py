@@ -92,7 +92,7 @@ STRINGS = {
         "أنت تتحكم في التقارير والملفات التي تفتحها في تطبيقات أخرى.",
     ),
     "privacy_limits": (
-        "Document parsing and OCR use temporary local files. FileLocator cleans these up after normal completion "
+        "Document parsing and OCR use temporary local files. Dossavio cleans these up after normal completion "
         "or cancellation. Clearing data is logical deletion. System backups, paging, crash recovery and other "
         "applications can retain copies.",
         "L’analyse et l’OCR utilisent des fichiers temporaires locaux, nettoyés après une fin normale ou une "
@@ -140,13 +140,13 @@ STRINGS = {
     ),
     "ocr_help": (
         "Install Tesseract 4 or later with the language data you need. Add Poppler (pdftoppm) to search scanned "
-        "PDFs. Place the tools on your user PATH and restart FileLocator. Use eng, fra, ara, or a combination "
+        "PDFs. Place the tools on your user PATH and restart Dossavio. Use eng, fra, ara, or a combination "
         "such as eng+ara. OCR runs on this device.",
         "Installez Tesseract 4 ou ultérieur avec les langues souhaitées. Ajoutez Poppler (pdftoppm) pour les PDF "
-        "numérisés. Ajoutez les outils à votre PATH utilisateur et relancez FileLocator. Utilisez eng, fra, ara "
+        "numérisés. Ajoutez les outils à votre PATH utilisateur et relancez Dossavio. Utilisez eng, fra, ara "
         "ou une combinaison comme eng+ara. L’OCR s’effectue sur cet appareil.",
         "ثبّت Tesseract 4 أو أحدث مع اللغات اللازمة. أضف Poppler ‏(pdftoppm) للبحث في مستندات PDF الممسوحة. "
-        "أضف الأدوات إلى PATH الخاص بالمستخدم وأعد تشغيل FileLocator. استخدم eng أو fra أو ara أو eng+ara. "
+        "أضف الأدوات إلى PATH الخاص بالمستخدم وأعد تشغيل Dossavio. استخدم eng أو fra أو ara أو eng+ara. "
         "يُجرى التعرّف على هذا الجهاز.",
     ),
     "troubleshoot": (

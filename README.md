@@ -1,26 +1,26 @@
-# FileLocator 0.3
+# Dossavio 0.4
 
-*Release Candidate 2*
+*Release Candidate 1*
 
 **Private. Precise. Local.**
 
-FileLocator finds words and phrases inside documents on your computer. Use it to locate a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Search and optional OCR run on your device.
+Dossavio, formerly FileLocator, finds words and phrases inside documents on your computer. Use it to locate a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Search and optional OCR run on your device.
 
-[![Tests](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml)
+[![Tests](https://github.com/aymanbounaouj/Dossavio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Dossavio/actions/workflows/ci.yml)
 
 ## Download
 
-For FileLocator 0.3 Release Candidate 2, download the **Windows x64 installer**. The portable ZIP is the alternative if you prefer to run it from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Download Windows installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe) · [Download portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip) · [Other platforms and verification](docs/DOWNLOAD.md)
+The **Windows x64 installer** is the recommended package. The portable ZIP runs from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. The Dossavio candidate is in verification. [Published downloads and verification](docs/DOWNLOAD.md)
 
-Already using RC1? [Upgrade to RC2](docs/INSTALLATION.md#upgrade-from-rc1). The [RC1 release and its original downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.1) remain available.
+Already using FileLocator? See the [migration and rollback guide](docs/MIGRATION.md).
 
 The Qt desktop can check GitHub for updates from **Help → Check for updates**. Automatic checks are off by default. [Update settings and privacy](docs/UPDATE_SYSTEM.md)
 
-The screenshots below show the dashboard design. [Desktop design notes](docs/R7_1_DESIGN.md) · [Qt and Unicode rendering](docs/R7_2_BIDI.md)
+The Qt desktop shown below is searching a generated sample. [Qt and Unicode rendering](docs/R7_2_BIDI.md)
 
-![FileLocator showing a highlighted match in a synthetic document](docs/images/filelocator-search.png)
+![Dossavio showing a highlighted match in a synthetic document](docs/images/dossavio-search.png)
 
-[Dark theme](docs/images/filelocator-dark.png) · [No-match state](docs/images/filelocator-empty.png) · [User guide · English, Français, العربية](docs/USER_GUIDE.md) · [Support](SUPPORT.md) · [Code signing policy](docs/CODE_SIGNING.md)
+[French dark theme](docs/images/dossavio-dark-fr.png) · [Arabic right-to-left layout](docs/images/dossavio-arabic.png) · [Light theme and no-match state](docs/images/dossavio-empty.png) · [User guide · English, Français, العربية](docs/USER_GUIDE.md) · [Support](SUPPORT.md) · [Code signing policy](docs/CODE_SIGNING.md)
 
 ## Run this development checkout
 
@@ -30,12 +30,12 @@ For a source checkout, install CPython with Tk. The current Windows build uses P
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-build.lock
 .\.venv\Scripts\python.exe -m pip install --no-build-isolation -c requirements-dev.lock -e ".[qt,ocr,drag]"
-.\.venv\Scripts\python.exe -m filelocator
+.\.venv\Scripts\python.exe -m dossavio
 ~~~
 
 On Linux and macOS use .venv/bin/python. Install your distribution's Tk support if needed. After Windows setup, start-windows.bat launches the desktop app.
 
-Install the `qt` extra to use the Unicode desktop, with native Arabic shaping and bidirectional layout. A checkout with that extra launches Qt by default. Start the previous Tk desktop with `python -m filelocator --tk`. [Qt distribution and source notices](docs/QT_DISTRIBUTION.md)
+Install the `qt` extra to use the Unicode desktop, with native Arabic shaping and bidirectional layout. A checkout with that extra launches Qt by default. Start the previous Tk desktop with `python -m dossavio --tk`. [Qt distribution and source notices](docs/QT_DISTRIBUTION.md)
 
 | Capability | Requirements |
 | --- | --- |
@@ -68,18 +68,18 @@ Ctrl+F focuses the query. Ctrl+L focuses the path. Ctrl+O opens a file chooser. 
 ## CLI
 
 ~~~text
-filelocator ./documents "search phrase" --mode flexible --type pdf --name "notes-*" --output report.json
-filelocator ./documents "reference [0-9]+" --mode regex --modified-after 2026-01-01
-filelocator ./scans "target phrase" --ocr --ocr-language eng+fra
+dossavio ./documents "search phrase" --mode flexible --type pdf --name "notes-*" --output report.json
+dossavio ./documents "reference [0-9]+" --mode regex --modified-after 2026-01-01
+dossavio ./scans "target phrase" --ocr --ocr-language eng+fra
 ~~~
 
-The installed entry point is filelocator. You can also run python -m filelocator.cli. Run it with --help to see all options.
+Run the CLI with `dossavio --help`. The `filelocator` command continues to work for existing scripts.
 
-The technical Python build version appears in `filelocator --version`. The desktop About dialog also shows the proposed Git tag.
+The technical Python build version appears in `dossavio --version`. The desktop About dialog also shows the proposed Git tag.
 
 ## Creator and maintainers
 
-Designed & developed by Ayman Bounaouj, the creator and maintainer of FileLocator. FileLocator contributors and third-party authors retain their respective credits. [Developer profile](https://github.com/aymanbounaouj) · [Official project](https://github.com/aymanbounaouj/FileLocator) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Designed & developed by Ayman Bounaouj, the creator and maintainer of Dossavio. FileLocator contributors and third-party authors retain their respective credits. [Developer profile](https://github.com/aymanbounaouj) · [Official project](https://github.com/aymanbounaouj/Dossavio) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## OCR and caching
 
@@ -91,7 +91,7 @@ The optional cache uses SQLite to reuse successful extractions. The desktop prom
 
 - PDF reading order depends on the document. Scans require OCR, and OCR can miss or misread text. DOCX drawing text, headers, footers, nested tables, and tracked changes have limited or no coverage. PowerPoint and legacy Office formats are outside the supported set.
 - Text decoding supports UTF-8 and BOM-marked UTF-16. Files are capped at 50 MiB, expanded Office archives at 250 MiB, and PDFs at 5,000 pages. Result and extraction limits produce warnings when the report is partial.
-- An associated PDF viewer may open at its default page. The FileLocator preview and result navigation show the extracted page and location.
+- An associated PDF viewer may open at its default page. The Dossavio preview and result navigation show the extracted page and location.
 - Searches leave source documents unchanged. Exports can contain private text and paths. Cache and parser behavior is documented in [SECURITY.md](SECURITY.md).
 
 For installation checks, synthetic fixtures, and native build commands, see [CONTRIBUTING.md](CONTRIBUTING.md).

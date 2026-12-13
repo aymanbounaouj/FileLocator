@@ -1,6 +1,6 @@
 # Third-party notices
 
-FileLocator project source is MIT. Python packages installed separately or included in a portable bundle keep their original notices. The native build copies installed distribution licenses into the archive's notices directory.
+Dossavio project source is MIT. Python packages installed separately or included in a portable bundle keep their original notices. The native build copies installed distribution licenses into the archive's notices directory.
 
 | Component | Upstream terms |
 | --- | --- |
@@ -20,6 +20,6 @@ FileLocator project source is MIT. Python packages installed separately or inclu
 
 Qt Toolkit copyright (C) 2018 The Qt Company Ltd. and other contributors. Native packages include copies of the GNU GPLv3 and LGPLv3 in `notices/qt-licenses`. [Qt licensing notice](https://doc.qt.io/qt-6/lgpl.html)
 
-Tesseract and Poppler are separately installed tools. FileLocator invokes them only when OCR is selected. Their binaries and language packs are not shipped in FileLocator artifacts.
+Tesseract and Poppler are separately installed tools. Dossavio invokes them only when OCR is selected. Their binaries and language packs are not shipped in Dossavio artifacts.
 
-The FileLocator icon and generated demo documents are original project assets under the project MIT license. [NSIS upstream terms](https://nsis.sourceforge.io/License)
+The Dossavio icon and generated demo documents are original project assets under the project MIT license. [NSIS upstream terms](https://nsis.sourceforge.io/License)

@@ -11,8 +11,9 @@ from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
-from filelocator.identity import PROJECT_URL
+from filelocator.identity import LEGACY_PRODUCT_NAME, PRODUCT_NAME, PROJECT_URL
 from filelocator.qt_desktop import Desktop, create_application
+from filelocator.qt_updates import load_update_settings
 from filelocator.update_strings import update_text
 from filelocator.updates import Asset, Release, Result
 
@@ -25,8 +26,47 @@ def wait(app, condition, timeout=4):
     assert condition()
 
 
+def verify_migration(folder):
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, folder)
+
+    def settings(product):
+        result = QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope, product, "Updates")
+        result.setFallbacksEnabled(False)
+        return result
+
+    legacy = settings(LEGACY_PRODUCT_NAME)
+    for key, value in {
+        "automatic": True, "channel": "preview", "last_success": 1_800_000_000,
+        "retry_after": "invalid", "remind/preview": 1_800_000_100,
+        "skip/preview": "0.4.0rc1", "search_query": "synthetic private field",
+    }.items():
+        legacy.setValue(key, value)
+    legacy.sync()
+    before = Path(legacy.fileName()).read_bytes()
+    current = settings(PRODUCT_NAME)
+    current.setValue("channel", "stable")
+    current.sync()
+    migrated = load_update_settings()
+    assert migrated.value("channel") == "stable"
+    assert migrated.value("automatic", type=bool)
+    assert migrated.value("last_success", type=int) == 1_800_000_000
+    assert migrated.value("remind/preview", type=int) == 1_800_000_100
+    assert migrated.value("skip/preview") == "0.4.0rc1"
+    assert not migrated.contains("retry_after") and not migrated.contains("search_query")
+    window = Desktop()
+    try:
+        window.updates.reset_preferences()
+    finally:
+        window.close()
+    restarted = load_update_settings()
+    assert not restarted.contains("automatic") and not restarted.contains("channel")
+    assert Path(legacy.fileName()).read_bytes() == before
+
+
 def main():
     app = create_application()
+    with TemporaryDirectory(prefix="dossavio-settings-migration-") as folder:
+        verify_migration(folder)
     with TemporaryDirectory(prefix="filelocator-update-test-") as folder:
         QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, folder)
         window = Desktop()
@@ -38,8 +78,8 @@ def main():
         running = Event()
         page = f"{PROJECT_URL}/releases/tag/v1.0.0"
         update = Result("available", Release(Version("1.0.0"), page, "Arabic مرحبا · HTML <b>literal</b>", (
-            Asset("installer", "FileLocator-1.0.0-windows-x86_64-setup.exe"),
-            Asset("portable", "FileLocator-1.0.0-windows-x86_64.zip"),
+            Asset("installer", "Dossavio-1.0.0-windows-x86_64-setup.exe"),
+            Asset("portable", "Dossavio-1.0.0-windows-x86_64.zip"),
         )))
 
         def checker(channel, *, cancelled):

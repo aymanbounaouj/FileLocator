@@ -21,10 +21,10 @@ jobs:
       - name: Require the reviewed ref and a green CI gate for its exact commit
         shell: bash
         run: |
-          [[ "$GITHUB_REPOSITORY" = aymanbounaouj/FileLocator ]]
+          [[ "$GITHUB_REPOSITORY_ID" = 1493157359 && "$GITHUB_REPOSITORY_OWNER" = aymanbounaouj ]]
           [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" = "$GITHUB_SHA" ]]
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design|refs/heads/codex/r9-pdf-reliability) ;;
+            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design|refs/heads/codex/r9-pdf-reliability|refs/heads/codex/dossavio-migration) ;;
             *) exit 1 ;;
           esac
           gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE/check-runs?filter=latest&check_name=FileLocator%20CI%20gate" \
@@ -55,26 +55,26 @@ jobs:
       - run: python scripts/build_native.py --out release-output
       - if: runner.os == 'Linux'
         shell: bash
-        run: xvfb-run -a python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt --large-pdf
+        run: xvfb-run -a python tests/packed_smoke.py release-output/Dossavio-*.tar.gz --require-qt --large-pdf
       - if: runner.os == 'macOS'
         shell: bash
-        run: python tests/packed_smoke.py release-output/FileLocator-*.tar.gz --require-qt --large-pdf
+        run: python tests/packed_smoke.py release-output/Dossavio-*.tar.gz --require-qt --large-pdf
       - if: runner.os == 'Windows'
         shell: bash
         run: |
-          python tests/packed_smoke.py release-output/FileLocator-*.zip --require-qt --large-pdf
-          python tests/packed_smoke.py release-output/FileLocator-*.zip --tk
+          python tests/packed_smoke.py release-output/Dossavio-*.zip --require-qt --large-pdf
+          python tests/packed_smoke.py release-output/Dossavio-*.zip --tk
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $compiler = ./scripts/get_installer_compiler.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'nsis')
-          $zip = Get-ChildItem release-output/FileLocator-*.zip
+          $zip = Get-ChildItem release-output/Dossavio-*.zip
           $setup = Join-Path $zip.DirectoryName "$($zip.BaseName)-setup.exe"
           python scripts/build_installer.py $zip.FullName --compiler $compiler --output $setup
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $rc1 = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc1-windows-x86_64-setup.exe'
-          Invoke-WebRequest -Uri 'https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.1/FileLocator-0.3.0rc1-windows-x86_64-setup.exe' -OutFile $rc1
-          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $rc1
+          $rc2 = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc2-windows-x86_64-setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/${{ github.repository }}/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe' -OutFile $rc2
+          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $rc2
       - if: runner.os == 'Linux'
         shell: bash
         run: xvfb-run -a python scripts/release_sbom.py --commit "$GITHUB_SHA" --output-directory release-output
@@ -86,12 +86,12 @@ jobs:
         run: |
           export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
           python -m build --no-isolation --outdir release-output
-          python scripts/inspect_artifacts.py release-output/*.whl release-output/filelocator_desktop-*.tar.gz release-output/FileLocator-*.zip
+          python scripts/inspect_artifacts.py release-output/*.whl release-output/dossavio_desktop-*.tar.gz release-output/Dossavio-*.zip
       - shell: bash
         run: python scripts/checksums.py --output release-output/SHA256SUMS.txt release-output/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: filelocator-candidate-${{ matrix.os }}
+          name: dossavio-candidate-${{ matrix.os }}
           path: release-output/
           if-no-files-found: error
           retention-days: 14
@@ -108,7 +108,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: filelocator-candidate-${{ matrix.os }}
+          name: dossavio-candidate-${{ matrix.os }}
           path: artifacts
       - name: Locate the platform SBOM
         id: inventory
@@ -125,5 +125,5 @@ jobs:
       - name: Bind native packages to their SBOM
         uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
         with:
-          subject-path: 'artifacts/FileLocator-*'
+          subject-path: 'artifacts/Dossavio-*'
           sbom-path: ${{ steps.inventory.outputs.path }}

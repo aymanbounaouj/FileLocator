@@ -32,3 +32,7 @@ Automatic checks are off by default. You can opt in to a check at most once a da
 Before adding verified in-app downloads, establish a signed metadata format and trusted root keys provisioned with the application. Evaluate The Update Framework for expiring timestamp and snapshot metadata, signed target hashes and lengths, rollback protection, key rotation and recovery. Verify repository, commit, workflow and artifact digest when consuming GitHub provenance. Define platform signing and verification for eventual installation, an explicit confirmation step, safe staging, and a recovery path. Hashes verify byte integrity. Publisher authentication requires an independent trust anchor and a verified signature. No signing keys or signatures have been created by this work.
 
 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases) · [Python version rules](https://packaging.python.org/en/latest/specifications/version-specifiers/) · [TUF specification](https://theupdateframework.github.io/specification/latest/) · [GitHub artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+
+## Dossavio transition
+
+The repository ID stays 1493157359. Published FileLocator assets keep their original names. Version 0.4.0rc1 and later use the Dossavio artifact prefix. The published FileLocator RC1 and RC2 builds predate the checker. Their first upgrade is a manual download from the official release. The update draft's known preferences migrate once per profile. [Migration and rollback](MIGRATION.md)

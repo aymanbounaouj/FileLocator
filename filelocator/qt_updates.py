@@ -5,24 +5,77 @@ from threading import Event, Thread
 from time import monotonic, time
 import webbrowser
 
+from packaging.version import InvalidVersion, Version
+
 from PySide6.QtCore import QDateTime, QLocale, QObject, QSettings, QTimer, Qt
 from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QWidget,
 )
 
-from .identity import __version__
+from .identity import LEGACY_PRODUCT_NAME, PRODUCT_NAME, __version__
 from .update_strings import update_text
 from .updates import CHANNELS, CHECK_INTERVAL, CHECK_TIMEOUT, Result, automatic_due, check_updates
+
+
+MIGRATED = "migration/update_preferences_v1"
+
+
+def _settings_for(product):
+    settings = QSettings(QSettings.Format.IniFormat, QSettings.Scope.UserScope, product, "Updates")
+    settings.setFallbacksEnabled(False)
+    return settings
+
+
+def _timestamp(value):
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return seconds if 0 < seconds < 4_102_444_800 else 0
+
+
+def load_update_settings():
+    """Copy known preferences once, leaving the legacy file available for rollback."""
+    settings = _settings_for(PRODUCT_NAME)
+    if settings.contains(MIGRATED):
+        return settings
+    legacy = _settings_for(LEGACY_PRODUCT_NAME)
+    if not legacy.allKeys():
+        return settings
+    values = {}
+    automatic = str(legacy.value("automatic", "")).lower()
+    if automatic in {"true", "false"}:
+        values["automatic"] = automatic == "true"
+    channel = legacy.value("channel")
+    if channel in CHANNELS:
+        values["channel"] = channel
+    for key in ("last_success", "last_automatic_attempt", "retry_after",
+                *(f"remind/{channel}" for channel in CHANNELS)):
+        seconds = _timestamp(legacy.value(key))
+        if seconds:
+            values[key] = seconds
+    for channel in CHANNELS:
+        key = f"skip/{channel}"
+        value = legacy.value(key)
+        if isinstance(value, str) and len(value) <= 50:
+            try:
+                values[key] = str(Version(value))
+            except InvalidVersion:
+                pass
+    for key, value in values.items():
+        if not settings.contains(key):
+            settings.setValue(key, value)
+    settings.setValue(MIGRATED, True)
+    settings.sync()
+    return settings
 
 
 class DesktopUpdates(QObject):
     def __init__(self, window, settings=None, checker=check_updates):
         super().__init__(window)
         self.window = window
-        self.settings = settings if settings is not None else QSettings(
-            QSettings.Format.IniFormat, QSettings.Scope.UserScope, "FileLocator", "Updates",
-        )
+        self.settings = settings if settings is not None else load_update_settings()
         self.settings.setFallbacksEnabled(False)
         self.checker = checker
         self.pending = None
@@ -51,11 +104,7 @@ class DesktopUpdates(QObject):
         return str(self.settings.value("automatic", False)).lower() == "true"
 
     def timestamp(self, key):
-        try:
-            seconds = int(self.settings.value(key, 0))
-        except (TypeError, ValueError, OverflowError):
-            return 0
-        return seconds if 0 < seconds < 4_102_444_800 else 0
+        return _timestamp(self.settings.value(key))
 
     def save(self, key, value):
         self.settings.setValue(key, value)
@@ -142,7 +191,10 @@ class DesktopUpdates(QObject):
 
     def reset_preferences(self):
         self.cancel_check("idle")
+        migrated = self.settings.contains(MIGRATED)
         self.settings.clear()
+        if migrated:
+            self.settings.setValue(MIGRATED, True)
         self.settings.sync()
         self.last_attempt = 0
         self.retry_after = 0

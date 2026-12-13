@@ -1,4 +1,8 @@
-# Verify FileLocator downloads
+# Verify downloads
+
+For Dossavio 0.4 Release Candidate 1, the expected tag is `v0.4.0-rc.1`, the Python build is `0.4.0rc1`, and native filenames begin with `Dossavio-0.4.0rc1-`. Verify provenance using the actual repository and workflow identity shown by the release attestation. Windows metadata is available on `Dossavio.exe`. The macOS plist records `DossavioPackageVersion` and `DossavioReleaseStatus`. The release record will carry the candidate commit and final checksums after the build is verified.
+
+## Published FileLocator releases
 
 FileLocator 0.3 Release Candidate 2 uses Git tag `v0.3.0-rc.2` and Python build `0.3.0rc2`. The release artifacts were built from protected main at commit `98343bc79dba7f37a70bd5ce2042d9c3167aa323`. [Published downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.2) · [SHA-256 manifest](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/SHA256SUMS.txt)
 

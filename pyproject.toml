@@ -3,7 +3,7 @@ requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "filelocator-desktop"
+name = "dossavio-desktop"
 dynamic = ["version"]
 description = "Local document content search with precise source locations"
 readme = "README.md"
@@ -23,10 +23,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/aymanbounaouj/FileLocator"
-Source = "https://github.com/aymanbounaouj/FileLocator"
-Issues = "https://github.com/aymanbounaouj/FileLocator/issues"
-Documentation = "https://github.com/aymanbounaouj/FileLocator/blob/HEAD/docs/USER_GUIDE.md"
+Homepage = "https://github.com/aymanbounaouj/Dossavio"
+Source = "https://github.com/aymanbounaouj/Dossavio"
+Issues = "https://github.com/aymanbounaouj/Dossavio/issues"
+Documentation = "https://github.com/aymanbounaouj/Dossavio/blob/HEAD/docs/USER_GUIDE.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=9.2,<10"]
@@ -34,11 +34,13 @@ ocr = ["Pillow>=13,<14; python_version >= '3.11'"]
 drag = ["tkinterdnd2>=0.7,<0.8"]
 qt = ["PySide6-Essentials==6.12.1"]
 [project.scripts]
+dossavio = "filelocator.cli:main"
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]
+dossavio-gui = "filelocator.launcher:main"
 filelocator-gui = "filelocator.launcher:main"
 [tool.setuptools.packages.find]
-include = ["filelocator*"]
+include = ["filelocator*", "dossavio*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "filelocator.identity.__version__"}

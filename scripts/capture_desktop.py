@@ -109,7 +109,7 @@ def extra_states(app, output, corpus, arabic):
     app.view.show_options()
     capture(root, output / "08-advanced.png")
     app.filters.grid_remove()
-    with patch("filelocator.gui.default_cache_path", return_value=Path("Example app data/FileLocator/extractions.sqlite3")):
+    with patch("filelocator.gui.default_cache_path", return_value=Path("Example app data/Dossavio/extractions.sqlite3")):
         modal(app, app.settings, output / "09-privacy.png")
     with patch.dict(os.environ, {"PATH": str(Path.cwd() / "Empty demo tools")}):
         def ready(dialog):

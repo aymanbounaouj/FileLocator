@@ -13,7 +13,7 @@ import tkinter
 from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 from filelocator.identity import (
-    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
+    AUTHOR, COPYRIGHT, EXECUTABLE_NAME, FILE_DESCRIPTION, MACOS_BUNDLE_ID, PRODUCT_DISPLAY, PRODUCT_NAME, PROJECT_URL,
     RELEASE_CANDIDATE, RELEASE_STATUS, RELEASE_VERSION, TAGLINE, WINDOWS_VERSION, __version__,
     windows_version_strings,
 )
@@ -156,8 +156,8 @@ def macos_spec(options, work):
         "CFBundleShortVersionString": RELEASE_VERSION,
         "CFBundleVersion": RELEASE_VERSION,
         "NSHumanReadableCopyright": COPYRIGHT,
-        "FileLocatorPackageVersion": __version__,
-        "FileLocatorReleaseStatus": RELEASE_STATUS,
+        "DossavioPackageVersion": __version__,
+        "DossavioReleaseStatus": RELEASE_STATUS,
     }
     spec.write_text(f"{prefix}{bundle}{fields[:-2]}    info_plist={plist!r},\n)\n", encoding="utf-8")
     return spec
@@ -190,13 +190,13 @@ def build(output):
             options.extend(("--copy-metadata", name))
         options.extend(_bundled_drag_data())
         if system == "Darwin":
-            options.extend(("--icon", str(ROOT / "filelocator/icon.png")))
+            options.extend(("--icon", str(ROOT / "filelocator/icon.png"), "--osx-bundle-identifier", MACOS_BUNDLE_ID))
         options.append(str(ROOT / "scripts" / "native_entry.py"))
         if system == "Darwin":
             options = [str(macos_spec(options, work))]
         command.extend(options)
         subprocess.run(command, cwd=ROOT, check=True)
-        binary = work / "bundle" / ("FileLocator.app" if system == "Darwin" else "FileLocator")
+        binary = work / "bundle" / (f"{PRODUCT_NAME}.app" if system == "Darwin" else PRODUCT_NAME)
         package = work / base
         if system == "Windows":
             binary.rename(package)
@@ -210,7 +210,7 @@ def build(output):
             binary.rename(package / binary.name)
         notices(package / "notices")
         if system == "Linux":
-            linux_library_notices(package / "notices", work / "work" / "FileLocator" / "COLLECT-00.toc")
+            linux_library_notices(package / "notices", work / "work" / PRODUCT_NAME / "COLLECT-00.toc")
         if system == "Windows":
             with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=9) as archive:
                 for path in sorted(package.rglob("*")):

@@ -1,8 +1,8 @@
-# FileLocator user guide
+# Dossavio user guide
 
 The desktop footer identifies the product and release status. Open **Help → About** for the technical build, Git tag, creator and maintainer, licenses, and privacy information. [Ayman Bounaouj’s profile](https://github.com/aymanbounaouj)
 
-Get the appropriate native package, then open FileLocator. [Downloads](DOWNLOAD.md) · [Installation and uninstall](INSTALLATION.md)
+Get the appropriate native package, then open Dossavio. [Downloads](DOWNLOAD.md) · [Installation and uninstall](INSTALLATION.md)
 
 ## English
 
@@ -10,7 +10,7 @@ Choose **File** or **Folder**, type a word or phrase, and press Enter. Results s
 
 Open **Advanced** for file types, date and name filters, exact or flexible text search, fuzzy search and OCR. Exact is case-sensitive. Flexible search handles common accents and Arabic spelling variants. Fuzzy scores express text similarity. PDF page numbers count physical pages, and PDF or OCR lines refer to extracted text. Word shows paragraph or table position, Excel shows sheet and cell, and plain text shows line and column.
 
-An empty result list after a completed search means the query found no matches in the selected files. If FileLocator shows an incomplete search, open **Warnings** before relying on the result. Use **Settings** to review the cache, start a private session or reset the current session. Export only the fields you need. Press F1 for offline help.
+An empty result list after a completed search means the query found no matches in the selected files. If Dossavio shows an incomplete search, open **Warnings** before relying on the result. Use **Settings** to review the cache, start a private session or reset the current session. Export only the fields you need. Press F1 for offline help.
 
 ## Français
 

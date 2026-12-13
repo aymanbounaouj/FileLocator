@@ -1,22 +1,27 @@
 """Official product identity and release metadata."""
 
-PRODUCT_NAME = "FileLocator"
+PRODUCT_NAME = "Dossavio"
+LEGACY_PRODUCT_NAME = "FileLocator"
+DISTRIBUTION_NAME = "dossavio-desktop"
+LEGACY_DISTRIBUTION_NAME = "filelocator-desktop"
 AUTHOR = "Ayman Bounaouj"
 MAINTAINER = AUTHOR
 DEVELOPER_PROFILE = "https://github.com/aymanbounaouj"
 REPOSITORY_ID = 1493157359
 REPOSITORY_OWNER = "aymanbounaouj"
-REPOSITORY_SLUG = "FileLocator"
-RELEASE_ARTIFACT_PREFIX = "FileLocator"
+REPOSITORY_SLUG = PRODUCT_NAME
+RELEASE_ARTIFACT_PREFIX = PRODUCT_NAME
+FIRST_DOSSAVIO_VERSION = "0.4.0rc1"
+MACOS_BUNDLE_ID = "io.github.aymanbounaouj.dossavio"
 PROJECT_URL = f"https://github.com/{REPOSITORY_OWNER}/{REPOSITORY_SLUG}"
 LICENSE = "MIT"
-COPYRIGHT = f"Copyright (c) 2026 {AUTHOR} and {PRODUCT_NAME} contributors"
+COPYRIGHT = f"Copyright (c) 2026 {AUTHOR} and {LEGACY_PRODUCT_NAME} contributors"
 QT_COPYRIGHT = "Qt Toolkit: Copyright (C) 2018 The Qt Company Ltd. and other contributors."
 TAGLINE = "Private. Precise. Local."
 FILE_DESCRIPTION = f"{PRODUCT_NAME} Desktop Document Search"
 SETUP_DESCRIPTION = f"{FILE_DESCRIPTION} Setup"
 
-__version__ = "0.3.0rc2"
+__version__ = "0.4.0rc1"
 RELEASE_VERSION, _, _candidate = __version__.partition("rc")
 RELEASE_CANDIDATE = int(_candidate) if _candidate else None
 DISPLAY_VERSION = ".".join(RELEASE_VERSION.split(".")[:2])
@@ -26,6 +31,7 @@ RELEASE_STATUS = f"Release Candidate {RELEASE_CANDIDATE}" if RELEASE_CANDIDATE e
 RELEASE_TITLE = f"{PRODUCT_DISPLAY} — {RELEASE_STATUS}"
 WINDOWS_VERSION = (*map(int, RELEASE_VERSION.split(".")), RELEASE_CANDIDATE or 0)
 EXECUTABLE_NAME = f"{PRODUCT_NAME}.exe"
+LEGACY_EXECUTABLE_NAME = f"{LEGACY_PRODUCT_NAME}.exe"
 
 
 def windows_version_strings(filename, description):

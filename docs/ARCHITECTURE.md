@@ -1,6 +1,6 @@
 # Architecture
 
-`filelocator/identity.py` defines the product identity and technical version. The desktop, Windows resources, installer and SBOM generator consume these values directly. Setuptools reads the Python version from that module, and package checks compare the declared author, maintainer, license and URLs against it.
+`filelocator/identity.py` defines the product identity and technical version. The desktop, Windows resources, installer and SBOM generator consume these values directly. Setuptools reads the Python version from that module, and package checks compare the declared distribution, author, maintainer, license and URLs against it. The new dossavio package entry point and legacy filelocator entry point share the same launcher and isolated parser.
 
 Qt and Tk each own their desktop event loop. Search runs on a background thread and reports progress, the first confirmed match, and the final result through a queue. Reset and shutdown request cancellation before discarding session data. The CLI calls the same engine directly.
 
