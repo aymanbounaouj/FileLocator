@@ -1,6 +1,7 @@
 """Compare staged Python distributions to the committed source and inspect the native bundle."""
 import argparse
 from email.parser import BytesParser
+from importlib.metadata import version
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
@@ -95,7 +96,16 @@ def inspect(wheel, source, portable):
         for suffix in (EXECUTABLE_NAME, "notices/LICENSE", "notices/CPython-LICENSE.txt",
                        "notices/THIRD_PARTY_NOTICES.md"):
             assert sum(name == suffix or name.endswith("/" + suffix) for name in names) == 1, suffix
-        print(f"Windows native archive contains {len(names)} reviewed entries")
+        for package, metadata, licenses in (
+            ("openpyxl", "openpyxl", ("LICENCE.rst",)),
+            ("et-xmlfile", "et_xmlfile", ("LICENCE.rst", "LICENCE.python")),
+            ("packaging", "packaging", ("licenses/LICENSE.APACHE", "licenses/LICENSE.BSD")),
+        ):
+            prefix = f"notices/{package}-{version(package)}/{metadata}-{version(package)}.dist-info/"
+            for license_file in licenses:
+                assert prefix + license_file in names, prefix + license_file
+        assert not any(path.startswith("notices/") and Path(path).suffix in {".py", ".pyc"} for path in names)
+        print(f"Windows native archive contains {len(names)} reviewed entries and required license files")
     print(f"Wheel and source archive match all {len(modules)} committed application modules")
     print(f"Package metadata verified for {__version__}, author {AUTHOR}, maintainer {MAINTAINER}, license {LICENSE}")
 

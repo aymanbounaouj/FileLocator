@@ -47,14 +47,19 @@ def notices(destination):
         package = distribution(name)
         folder = destination / f"{name}-{package.version}"
         for entry in package.files or ():
-            lower = entry.name.casefold()
-            if ("license" in lower or lower in {"copying", "copyright", "notice", "license.terms"}
-                    or "licenses" in entry.parts):
-                source = Path(package.locate_file(entry))
-                if source.is_file() and ".." not in entry.parts:
-                    target = folder / entry
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(source, target)
+            parts = tuple(part.casefold() for part in entry.parts)
+            if entry.is_absolute() or ".." in parts or not parts[0].endswith((".dist-info", ".egg-info")):
+                continue
+            if not (parts[1:-1] and parts[1] in {"licenses", "licences"}
+                    or parts[-1].startswith(("license", "licence", "copying", "copyright", "notice"))):
+                continue
+            source = Path(package.locate_file(entry))
+            if source.is_file():
+                target = folder / entry
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+        if not folder.is_dir():
+            raise ValueError(f"No upstream license files were found for {name}")
     base = Path(sys.base_prefix)
     for name in ("LICENSE.txt", "LICENSE"):
         if (base / name).is_file():
