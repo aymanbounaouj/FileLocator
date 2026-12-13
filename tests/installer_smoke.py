@@ -8,6 +8,7 @@ from pathlib import Path
 from subprocess import check_output, run
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import time
 from zipfile import ZipFile
 
@@ -84,7 +85,7 @@ def smoke(artifact, zip_path, upgrade_from=None):
     verify_version_resource(artifact, SETUP_DESCRIPTION)
     if upgrade_from and sha256(upgrade_from.read_bytes()).hexdigest() != RC2_INSTALLER_SHA256:
         raise ValueError("Expected the published RC2 Windows installer SHA-256")
-    with TemporaryDirectory(prefix="FileLocator-setup-smoke-") as folder:
+    with TemporaryDirectory(prefix="dossavio-setup-smoke-") as folder:
         area = Path(folder)
         installed = area / "Release candidate مثال"
         blocked_dir = area / "Nonempty directory"
@@ -123,8 +124,8 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 assert sha256((installed / name).read_bytes()).digest() == digest, name
             assert (installed / "notices" / "NSIS-COPYING").is_file()
 
-        def uninstall():
-            executable = installed / "Uninstall.exe"
+        def uninstall(target=installed):
+            executable = target / "Uninstall.exe"
             run([str(executable), "/S"], check=True, timeout=70)
             deadline = time.monotonic() + 10
             # NSIS hands off to a temporary process. File and registry removal finish separately.
@@ -132,8 +133,8 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 if not executable.exists() and registry_value(KEY, "UninstallString") is None:
                     break
                 time.sleep(.1)
-            assert not (installed / EXECUTABLE_NAME).exists()
-            assert not (installed / LEGACY_EXECUTABLE_NAME).exists()
+            assert not (target / EXECUTABLE_NAME).exists()
+            assert not (target / LEGACY_EXECUTABLE_NAME).exists()
             assert not executable.exists()
             assert registry_value(KEY, "UninstallString") is None
 
@@ -167,52 +168,49 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 assert registry_value(SETTINGS, "InstallLocation") == str(installed)
                 verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "published-rc2.json")
 
-                # Use the product's per-user cache layout under a test-owned local data directory.
-                previous_appdata = os.environ.get("LOCALAPPDATA")
-                os.environ["LOCALAPPDATA"] = str(area / "LocalAppData")
+                # Only the Python cache lookup uses the test-owned profile path.
+                appdata = area / "LocalAppData"
+                cache_path = appdata / "FileLocator" / "extractions.sqlite3"
+                cache_path.parent.mkdir(parents=True)
+                preferences = cache_path.parent / "synthetic-preferences.json"
+                preferences.write_text('{"test_preference":"retain"}', encoding="utf-8")
+                cache = ExtractionCache(cache_path)
                 try:
-                    cache_path = Path(os.environ["LOCALAPPDATA"]) / "FileLocator" / "extractions.sqlite3"
-                    cache_path.parent.mkdir(parents=True)
-                    preferences = cache_path.parent / "synthetic-preferences.json"
-                    preferences.write_text('{"test_preference":"retain"}', encoding="utf-8")
-                    cache = ExtractionCache(cache_path)
-                    try:
-                        source = corpus / "line.txt"
-                        cache.put(source, "2:7.3.1:1.2.0:3.1.5:6.2.1:0.7.1",
-                                  fingerprint(source, lambda: False, 1024),
-                                  [{"text": "synthetic retained cache", "page": None, "label": "",
-                                    "lines": True, "method": "text"}])
-                    finally:
-                        cache.close()
-                    user_data = {item: item.read_bytes() for item in (preferences, cache_path)}
-                    keep = installed / "Synthetic document.txt"
-                    keep.write_bytes(b"preserve during upgrade and uninstall")
-                    generate_large_pdf(corpus)
-                    originals = {path: path.read_bytes() for path in corpus.iterdir()}
-                    install()
-                    verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
-                    assert default_cache_path() == cache_path
-                    assert (installed / LEGACY_EXECUTABLE_NAME).read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
-                    verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-dossavio.json", large=True)
-                    verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "legacy-shortcut.json", large=True)
-                    assert all(path.read_bytes() == content for path, content in user_data.items())
-                    uninstall()
-                    assert keep.read_bytes() == b"preserve during upgrade and uninstall"
-                    assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
-                    rollback = area / "Rollback RC2"
-                    run_setup(rollback, check=True, package=upgrade_from)
-                    try:
-                        assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
-                        verify_app(rollback / LEGACY_EXECUTABLE_NAME, corpus, area / "rollback-rc2.json", large=True)
-                        assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
-                    finally:
-                        run([str(rollback / "Uninstall.exe"), "/S"], check=True, timeout=70)
-                    print("Upgrade and rollback PASS: public RC2, Dossavio, PDF page 178 and data preservation")
+                    source = corpus / "line.txt"
+                    cache.put(source, "2:7.3.1:1.2.0:3.1.5:6.2.1:0.7.1",
+                              fingerprint(source, lambda: False, 1024),
+                              [{"text": "synthetic retained cache", "page": None, "label": "",
+                                "lines": True, "method": "text"}])
                 finally:
-                    if previous_appdata is None:
-                        os.environ.pop("LOCALAPPDATA", None)
-                    else:
-                        os.environ["LOCALAPPDATA"] = previous_appdata
+                    cache.close()
+                user_data = {item: item.read_bytes() for item in (preferences, cache_path)}
+                keep = installed / "Synthetic document.txt"
+                keep.write_bytes(b"preserve during upgrade and uninstall")
+                generate_large_pdf(corpus)
+                originals = {path: path.read_bytes() for path in corpus.iterdir()}
+                with (installed / LEGACY_EXECUTABLE_NAME).open("rb"):
+                    assert run_setup(installed).returncode == 2
+                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                install()
+                verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
+                with patch.dict(os.environ, {"LOCALAPPDATA": str(appdata)}):
+                    assert default_cache_path() == cache_path
+                assert (installed / LEGACY_EXECUTABLE_NAME).read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
+                verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-dossavio.json", large=True)
+                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "legacy-shortcut.json", large=True)
+                assert all(path.read_bytes() == content for path, content in user_data.items())
+                uninstall()
+                assert keep.read_bytes() == b"preserve during upgrade and uninstall"
+                assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
+                rollback = area / "Rollback RC2"
+                run_setup(rollback, check=True, package=upgrade_from)
+                try:
+                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                    verify_app(rollback / LEGACY_EXECUTABLE_NAME, corpus, area / "rollback-rc2.json", large=True)
+                    assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
+                finally:
+                    uninstall(rollback)
+                print("Upgrade and rollback PASS: public RC2, Dossavio, PDF page 178 and data preservation")
         finally:
             if registry_value(KEY, "InstallLocation") == str(installed) and (installed / "Uninstall.exe").is_file():
                 uninstall()
