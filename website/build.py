@@ -3,6 +3,7 @@ import argparse
 from html import escape
 import json
 from pathlib import Path
+import re
 from runpy import run_path
 from shutil import copyfile
 from string import Template
@@ -12,11 +13,19 @@ ROOT = SITE.parent
 LANGUAGES = {"en": "English", "fr": "Français", "ar": "العربية"}
 
 
-def render(output):
+def render(output, published_source=None):
     profile = json.loads((SITE / "preview.json").read_text(encoding="utf-8"))
     identity = run_path(str(ROOT / "filelocator/identity.py"))
     template = Template((SITE / "index.html").read_text(encoding="utf-8"))
     content = json.loads((SITE / "copy.json").read_text(encoding="utf-8"))
+    if published_source:
+        if not re.fullmatch(r"[a-f0-9]{40}", published_source):
+            raise ValueError("The published source must be a full Git commit SHA")
+        profile.update(
+            owner=identity["REPOSITORY_OWNER"], slug=identity["REPOSITORY_SLUG"],
+            tag=identity["GIT_TAG"], artifactPrefix=identity["RELEASE_ARTIFACT_PREFIX"],
+            downloadVersion=identity["__version__"], sourceSha=published_source,
+        )
     repository = f"https://github.com/{profile['owner']}/{profile['slug']}"
     downloads = f"{repository}/releases/download/{profile['tag']}"
     artifact = f"{profile['artifactPrefix']}-{profile['downloadVersion']}"
@@ -39,6 +48,9 @@ def render(output):
         base = "." if language == "en" else ".."
         variables = {
             **profile, **content[language], **assets,
+            "download_info": content[language]["published_download_info" if published_source else "download_info"],
+            "updates_description": content[language]["published_updates" if published_source else "updates_description"],
+            "robots": "index, follow" if published_source else "noindex, nofollow",
             "product": identity["PRODUCT_NAME"], "creator": identity["AUTHOR"],
             "displayVersion": identity["DISPLAY_VERSION"], "candidate": identity["RELEASE_CANDIDATE"],
             "tagline": identity["TAGLINE"], "base": base, "language": language,
@@ -61,4 +73,6 @@ def render(output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    render(parser.parse_args().output.resolve())
+    parser.add_argument("--published-source", help="Exact source commit of the verified public prerelease")
+    options = parser.parse_args()
+    render(options.output.resolve(), options.published_source)

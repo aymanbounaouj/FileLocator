@@ -9,8 +9,7 @@ MAINTAINER = AUTHOR
 DEVELOPER_PROFILE = "https://github.com/aymanbounaouj"
 REPOSITORY_ID = 1493157359
 REPOSITORY_OWNER = "aymanbounaouj"
-# Keep the current remote route until an owner-approved rename is complete.
-REPOSITORY_SLUG = "FileLocator"
+REPOSITORY_SLUG = "Kezunor"
 
 # Native archive contracts are versioned independently of the display name.
 RELEASE_ARTIFACT_PREFIX = "Kezunor"

@@ -6,7 +6,7 @@
 
 Search inside PDFs, Word documents, spreadsheets and notes. Kezunor shows the original match in context, with a page, cell, paragraph or line you can navigate to.
 
-[![Protected main CI](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml) · [Published FileLocator RC2](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.2) · [MIT license](LICENSE)
+[![Protected main CI](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [Published FileLocator RC2](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.2) · [MIT license](LICENSE)
 
 ![Kezunor highlighting the search phrase in synthetic release notes](docs/images/kezunor-search.png)
 
@@ -14,15 +14,15 @@ Search inside PDFs, Word documents, spreadsheets and notes. Kezunor shows the or
 
 ## Download
 
-**Kezunor 0.4 RC1 is under review.** These downloads are for the published **FileLocator 0.3 RC2**.
+Find the Windows installer, portable ZIP, Linux and macOS packages, Python distributions, SHA-256 manifest and SBOMs on the [official releases page](https://github.com/aymanbounaouj/Kezunor/releases). FileLocator users need a manual first upgrade. The following links are the historical FileLocator 0.3 RC2 downloads.
 
 | Platform | Download |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip) |
-| Linux x64 | [Ubuntu-compatible package](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-linux-x86_64.tar.gz) |
-| macOS Apple silicon | [ARM64 package](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-macos-arm64.tar.gz) |
+| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip) |
+| Linux x64 | [Ubuntu-compatible package](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-linux-x86_64.tar.gz) |
+| macOS Apple silicon | [ARM64 package](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-macos-arm64.tar.gz) |
 
-[SHA-256 manifest](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/SHA256SUMS.txt) · [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [Verify a build](docs/RELEASE_VERIFICATION.md)
+[SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/SHA256SUMS.txt) · [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [Verify a build](docs/RELEASE_VERIFICATION.md)
 
 ## Search on your device
 
@@ -45,6 +45,6 @@ python -m venv .venv
 
 Use `.venv/bin/python` on Linux and macOS. Use `python -m kezunor --tk` for the Tk desktop. After installation, `kezunor ./documents "project notes" --mode flexible --type pdf` runs the CLI. The existing `filelocator` commands remain aliases.
 
-[Architecture](docs/ARCHITECTURE.md) · [Updates](docs/UPDATE_SYSTEM.md) · [OCR setup](docs/OCR.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Website preview](website/README.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
+[Architecture](docs/ARCHITECTURE.md) · [Updates](docs/UPDATE_SYSTEM.md) · [OCR setup](docs/OCR.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Website source](website/README.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
 
 Designed & developed by Ayman Bounaouj. [Developer profile](https://github.com/aymanbounaouj) · [Third-party notices](THIRD_PARTY_NOTICES.md)

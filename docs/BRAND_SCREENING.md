@@ -1,6 +1,6 @@
 # Brand screening
 
-Ayman Bounaouj approved **Kezunor** for technical implementation. Public transition is gated by the official and common-law review in the intended markets. The earlier archived migration remains preserved with its evidence.
+Ayman Bounaouj selected **Kezunor** and accepted the documented residual naming risk for public transition. Preliminary screening leaves similarity, pending filings and unregistered rights unresolved. The earlier archived migration remains preserved with its evidence.
 
 The U.S. combined-mark search returned no matches across the reviewed variants in classes 9 and 42. The targeted class 9 and 42 prefix search also found no matches for the reviewed Kezunor prefixes. Indexed EU basic search and targeted variants surfaced no exact match. The OMPIC search of 22 official 2026 gazettes covered 8,244 searchable pages and yielded no occurrence of the tested terms. That screen covers the available text layers. [USPTO wordmark search](https://tmsearch.uspto.gov/) · [EUIPO eSearch](https://euipo.europa.eu/eSearch/) · [OMPIC gazettes](https://www.ompic.ma/index.php/fr/marques/Catalogue-Officiel-des-Marques)
 

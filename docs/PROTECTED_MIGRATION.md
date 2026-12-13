@@ -1,6 +1,6 @@
 # Protected Kezunor transition
 
-Current public repository `aymanbounaouj/FileLocator`, permanent ID `1493157359`. Intended slug `aymanbounaouj/Kezunor`. Technical implementation is approved. Exact candidate acceptance, merge, rename, release and website publication have separate owner gates.
+Canonical repository `aymanbounaouj/Kezunor`, permanent ID `1493157359`. Historical repository route `aymanbounaouj/FileLocator`. This sequence records the protections used for the transition and the conditions for future releases.
 
 1. Build a clean review branch from protected main with the update checker integrated once. Preserve historical drafts and releases. Review naming evidence and keep public work on hold if a material conflict appears.
 2. Obtain owner approval of the exact review head. Require CI, CodeQL, privacy, license and native evidence. Merge through repository protections after the exact-head approval. Verify the resulting commit, post-merge CI and CodeQL.
