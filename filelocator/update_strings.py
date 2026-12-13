@@ -55,9 +55,9 @@ _TEXT = {
     "invalid_source": ("GitHub returned update information that could not be verified.",
                        "Les informations de mise à jour de GitHub n’ont pas pu être vérifiées.",
                        "تعذّر التحقق من معلومات التحديث التي أعادها GitHub."),
-    "tk": ("For a manual check in your browser, open the official FileLocator releases. Automatic checks are available in the Qt desktop.",
-           "Ouvrez les versions officielles de FileLocator dans votre navigateur. La vérification automatique est disponible dans l’interface Qt.",
-           "افتح إصدارات FileLocator الرسمية في متصفحك. يتوفر التحقق التلقائي في واجهة Qt."),
+    "tk": ("For a manual check in your browser, open the official Kezunor releases. Automatic checks are available in the Qt desktop.",
+           "Ouvrez les versions officielles de Kezunor dans votre navigateur. La vérification automatique est disponible dans l’interface Qt.",
+           "افتح إصدارات Kezunor الرسمية في متصفحك. يتوفر التحقق التلقائي في واجهة Qt."),
 }
 
 

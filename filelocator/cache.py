@@ -7,8 +7,9 @@ import sqlite3
 import stat
 import sys
 
-from .ocr import Cancelled
 from .file_access import open_regular
+from .identity import CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE
+from .ocr import Cancelled
 
 APPLICATION_ID = 0x464C4F43
 SCHEMA_VERSION = 1
@@ -16,7 +17,7 @@ MAX_CACHE_BYTES = 128 * 1024**2
 MAX_ENTRY_BYTES = 16 * 1024**2
 
 
-def default_cache_path():
+def cache_paths():
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
     elif sys.platform == "darwin":
@@ -24,7 +25,21 @@ def default_cache_path():
     else:
         supplied = Path(os.environ.get("XDG_DATA_HOME", ""))
         base = supplied if supplied.is_absolute() else Path.home() / ".local" / "share"
-    return base / "FileLocator" / "extractions.sqlite3"
+    return tuple(base / name / "extractions.sqlite3" for name in (CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE))
+
+
+def default_cache_path():
+    """Open an existing legacy store in place so the previous app can still use it."""
+    current, legacy = cache_paths()
+    for path in (current, legacy):
+        try:
+            _guard_path(path.absolute())
+            if path.is_file():
+                return path
+        except (OSError, ValueError):
+            # Let the cache consumer report the inaccessible store and fall back to direct search.
+            return path
+    return current
 
 
 def fingerprint(path, cancelled, max_bytes):
@@ -42,7 +57,11 @@ def fingerprint(path, cancelled, max_bytes):
 
 
 def _guard_path(path):
-    for part in (path, *path.parents):
+    # The engine imports this module. Resolve its policy only when checking a path.
+    from .engine import require_local_path
+
+    require_local_path(path)
+    for part in (*reversed(path.parents), path):
         try:
             info = part.lstat()
         except FileNotFoundError:
@@ -59,9 +78,9 @@ def _cache_files(path):
 
 def cache_size(path=None):
     """Measure cache storage without opening the database or creating anything."""
-    path = Path(path or default_cache_path()).expanduser().absolute()
+    paths = (Path(path),) if path is not None else cache_paths()
     total = 0
-    for item in _cache_files(path):
+    for item in (item for entry in paths for item in _cache_files(entry.expanduser().absolute())):
         _guard_path(item)
         try:
             total += item.stat().st_size
@@ -107,7 +126,7 @@ class ExtractionCache:
             app = self.connection.execute("PRAGMA application_id").fetchone()[0]
             version = self.connection.execute("PRAGMA user_version").fetchone()[0]
             if app != APPLICATION_ID or version != SCHEMA_VERSION:
-                raise ValueError("The specified file is not a compatible FileLocator cache")
+                raise ValueError("The specified file is not a compatible extraction cache")
             self.connection.execute("PRAGMA secure_delete=ON")
             self.epoch = self.connection.execute("SELECT epoch FROM state").fetchone()[0]
         except BaseException:
@@ -149,12 +168,13 @@ class ExtractionCache:
 
 
 def clear_cache(path=None):
-    path = Path(path) if path is not None else default_cache_path()
-    _guard_path(path.absolute())
-    if not path.exists():
-        return
-    cache = ExtractionCache(path, create=False)
-    try:
-        cache.clear()
-    finally:
-        cache.close()
+    paths = (Path(path),) if path is not None else cache_paths()
+    for entry in paths:
+        cache_size(entry)
+    for entry in paths:
+        if entry.expanduser().exists():
+            cache = ExtractionCache(entry, create=False)
+            try:
+                cache.clear()
+            finally:
+                cache.close()

@@ -1,16 +1,15 @@
-# FileLocator product roadmap
+# Kezunor roadmap
 
-| Phase | Outcome and acceptance |
+| Phase | Scope and acceptance |
 | --- | --- |
-| R9.0-A — PDF reliability | The protected RC2 release corrected large-PDF search and verified clean upgrade and document preservation. |
-| R9.0-B — Brand clearance | Candidate screening remains under review. Owner selection and registry clearance precede public use. |
-| R9.1 — Safe Rebranding & Migration | Inventory installer identity, settings, cache, CLI aliases, package names, repo links and update routes. Preserve existing files, opt-in state, historical release URLs and upgrade continuity. |
-| R9.2 — Secure Software Update System | Review private-by-default notification, channel selection, cancellation and version/platform checks. Review signing and a secure download path separately before installation automation. |
-| R9.3 — Premium GitHub Repository Presentation & Security | Prepare a concise README, genuine privacy-safe screenshots, accessible release navigation, clear support and contribution links, public CI evidence and protected workflows. Use the current identity until the owner approves a new name. |
-| R9.4 — Official Product Website | Prepare requirements for an accessible, localized explanation of local search, honest limitations, official platform downloads first, provenance and privacy details, and links to support. Publish branding after approval. |
-| R9.5 — Security & Distribution Trust | Maintain least privilege, reproducibility, dependency and secret scans, reviewable provenance, license notices and transparent signing status. |
-| R9.6 — Integrated Product Verification | Verify installation, migration, update flow, document search, OCR, localization, accessibility, privacy, performance and recovery on supported platforms. |
-| R9.7 — Public Transition Release | Publish an owner-approved exact commit and verified assets after protected CI and integrated acceptance. |
-| R9.8 — Promotion & User Feedback | Use the approved identity, synthetic demonstrations, privacy-safe feedback and existing support channels. |
-| R9.9 — Maintenance & Stabilization | Resolve field regressions and verify compatibility, recovery, throughput and support boundaries. |
-| R10 — Official Stable Release 1.0 | Apply stable naming after every stable gate passes and the owner explicitly approves publication. |
+| R9.0 — Reliability and continuity | Preserve published FileLocator RC2 and its PDF reliability baseline, original branches and archived verification. Kezunor is selected for candidate implementation. [Screening](BRAND_SCREENING.md) |
+| R9.1 — Identity and migration | Kezunor 0.4 RC1, stable FileLocator registry and local data compatibility, native upgrade and rollback. [Migration](MIGRATION.md) |
+| R9.2 — Secure updates | Repository-ID-based discovery, explicit browser navigation and opt-in checks. Verify future slug and historical assets across channels. [Update system](UPDATE_SYSTEM.md) |
+| R9.3 — GitHub presentation | Branded README, genuine localized media, helpful download paths, original author credit and a separately approved presentation update. |
+| R9.4 — Official website | Prepare static English, French and Arabic Pages from the verified profile. Publish after release and website approval. [Site build](../website/README.md) |
+| R9.5 — Distribution trust | Preserve pinned workflows, least privilege, audits, license notices, SBOMs and signed provenance. Evaluate signing eligibility separately. |
+| R9.6 — Integrated verification | Test the exact candidate on Windows, Ubuntu and macOS. Verify accessibility, Unicode, PDF, OCR, Office, cache, settings, install and rollback. |
+| R9.7 — Protected public transition | Exact SHA approval, protected merge, separately approved rename and fresh prerelease and website publication. [Sequence](PROTECTED_MIGRATION.md) |
+| R9.8 — Promotion and feedback | Use real synthetic-data demonstrations and privacy-safe support channels after prerelease. Record actionable feedback without collecting document content. |
+| R9.9 — Maintenance and stabilization | Track and reproduce regressions, verify fixes and refresh dependency, privacy and platform evidence. |
+| R10 — Kezunor 1.0 Stable | Prepare stable naming after all stable acceptance gates and explicit owner approval. |

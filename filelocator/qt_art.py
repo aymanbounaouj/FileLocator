@@ -1,4 +1,4 @@
-"""Render the FileLocator desktop glyphs and empty states with Qt."""
+"""Render the Kezunor desktop glyphs and empty states with Qt."""
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap

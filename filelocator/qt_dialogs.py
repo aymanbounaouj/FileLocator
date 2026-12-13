@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from .cache import cache_size, clear_cache, default_cache_path
 from .desktop_logic import report_fields
-from .engine import export, require_local_path
+from .engine import export
 from .i18n import release_status
 from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_DISPLAY, QT_COPYRIGHT, __version__
 from .ocr import LANGUAGE_CODES, diagnose
@@ -131,9 +131,7 @@ class DesktopDialogs:
         if self.busy or not self.confirm("cache_clear", self.text("cache_clear_confirm")):
             return
         try:
-            location = default_cache_path()
-            require_local_path(location)
-            clear_cache(location)
+            clear_cache()
         except (ValueError, OSError, sqlite3.Error):
             self.show_state("cache_unavailable")
             return
@@ -149,8 +147,11 @@ class DesktopDialogs:
         for key in ("privacy_info", "privacy_limits"):
             self.paragraph(layout, self.text(key))
         badge = self.paragraph(layout, "")
-        location = default_cache_path()
-        layout.addWidget(QLineEdit(str(location), readOnly=True))
+        try:
+            location = str(default_cache_path())
+        except (ValueError, OSError):
+            location = self.text("unavailable")
+        layout.addWidget(QLineEdit(location, readOnly=True))
         private = QCheckBox(self.text("private"), checked=self.private)
         private.clicked.connect(self.set_private)
         layout.addWidget(private)
@@ -166,8 +167,7 @@ class DesktopDialogs:
 
         def refresh():
             try:
-                require_local_path(location)
-                size = self.text("privacy_size", size=f"{cache_size(location):,} B")
+                size = self.text("privacy_size", size=f"{cache_size():,} B")
             except (ValueError, OSError):
                 size = self.text("unavailable")
             active = "cache_ocr_off" if self.ocr.isChecked() and self.cache_allowed else (

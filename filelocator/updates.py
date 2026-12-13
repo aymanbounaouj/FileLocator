@@ -12,7 +12,10 @@ import unicodedata
 
 from packaging.version import Version
 
-from .identity import RELEASE_ARTIFACT_PREFIX, REPOSITORY_ID, REPOSITORY_OWNER, __version__
+from .identity import (
+    LEGACY_RELEASE_ARTIFACT_PREFIX, RELEASE_ARTIFACT_PREFIXES, REPOSITORY_ID, REPOSITORY_OWNER,
+    __version__,
+)
 
 API_HOST = "api.github.com"
 REPOSITORY_API = f"/repositories/{REPOSITORY_ID}"
@@ -24,6 +27,7 @@ REQUEST_TIMEOUT = 7
 CHECK_TIMEOUT = 20
 CHECK_INTERVAL = 24 * 60 * 60
 CHANNELS = ("stable", "preview")
+_ASSET_PREFIXES = tuple((Version(minimum), prefix) for minimum, prefix in RELEASE_ARTIFACT_PREFIXES)
 _TAG = re.compile(r"v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})"
                   r"(?:-(alpha|beta|rc)\.(0|[1-9][0-9]{0,8}))?", re.ASCII)
 _SLUG = re.compile(r"[A-Za-z0-9_.-]{1,100}", re.ASCII)
@@ -175,8 +179,10 @@ def _compatible_assets(assets, target, repository, tag, version):
         return ()
     platform_name, *types = target
     compatible = []
+    prefix = next((prefix for minimum, prefix in _ASSET_PREFIXES if version >= minimum),
+                  LEGACY_RELEASE_ARTIFACT_PREFIX)
     for kind, suffix in types:
-        name = f"{RELEASE_ARTIFACT_PREFIX}-{version}-{platform_name}{suffix}"
+        name = f"{prefix}-{version}-{platform_name}{suffix}"
         url = f"{repository}/releases/download/{tag}/{name}"
         observed = [asset for asset in assets if isinstance(asset, dict) and asset.get("name") == name]
         if len(observed) != 1:

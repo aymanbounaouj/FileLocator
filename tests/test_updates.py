@@ -23,7 +23,8 @@ def repository(url=REPOSITORY, **changes):
 def release(tag, *, url=REPOSITORY, target=WINDOWS, draft=False):
     version = updates.tag_version(tag)
     name, *formats = target
-    asset_prefix = f"FileLocator-{version}-{name}"
+    brand = "Kezunor" if version >= Version("0.4.0rc1") else "FileLocator"
+    asset_prefix = f"{brand}-{version}-{name}"
     return {
         "tag_name": tag, "draft": draft, "prerelease": version.is_prerelease,
         "html_url": f"{url}/releases/tag/{tag}", "body": "Release notes",
@@ -46,6 +47,7 @@ def check(entries, *, channel="preview", installed="0.3.0rc2", repo=None):
 
 
 @pytest.mark.parametrize(("tag", "installed", "channel", "expected"), [
+    ("v0.0.0-alpha.1", "0.0.0a0", "preview", "available"),
     ("v0.3.0-rc.10", "0.3.0rc2", "preview", "available"),
     ("v0.3.0-rc.2", "0.3.0rc2", "preview", "up_to_date"),
     ("v0.3.0-rc.1", "0.3.0rc2", "preview", "up_to_date"),
@@ -96,7 +98,7 @@ def test_incompatible_or_untrusted_assets(mutation):
     asset, _ = entry["assets"]
     entry["assets"] = [] if mutation == "missing" else [asset, asset] if mutation == "duplicate" else [asset]
     if mutation == "name":
-        asset["name"] = "../FileLocator-1.0.0-windows-x86_64-setup.exe"
+        asset["name"] = "../Kezunor-1.0.0-windows-x86_64-setup.exe"
     if mutation == "URL":
         asset["browser_download_url"] = "https://example.invalid/download"
     if mutation == "state":
@@ -137,6 +139,18 @@ def test_rename_uses_same_repository_even_when_slug_changes():
     result, paths = check([release("v0.4.0", url=new)], repo=repository(new))
     assert result.release.page == f"{new}/releases/tag/v0.4.0"
     assert all(path.startswith(updates.REPOSITORY_API) for path in paths)
+
+
+def test_migration_selects_new_packages_and_historical_packages_on_renamed_repository():
+    renamed = "https://github.com/aymanbounaouj/Kezunor"
+    for tag, installed, brand in (
+        ("v0.3.0-rc.2", "0.3.0rc1", "FileLocator"),
+        ("v0.4.0-rc.1", "0.3.0rc2", "Kezunor"),
+    ):
+        result, _ = check([release(tag, url=renamed)], installed=installed, repo=repository(renamed))
+        assert result.state == "available"
+        assert result.release.page == f"{renamed}/releases/tag/{tag}"
+        assert all(asset.name.startswith(f"{brand}-") for asset in result.release.assets)
 
 
 def test_metadata_with_substituted_page_or_channel_is_refused():

@@ -1,5 +1,7 @@
 # Installation
 
+For the Kezunor review build, follow [migration and rollback](MIGRATION.md) using artifacts provided for the exact verified candidate. The published download remains FileLocator RC2. The instructions below cover that public baseline.
+
 Start with the [FileLocator 0.3 Release Candidate 2 downloads](DOWNLOAD.md). Pick the installer for a Start menu shortcut or the portable ZIP to run from an extracted folder.
 
 For FileLocator 0.3 Release Candidate 2, the Windows x64 installer is the recommended download. Open setup and follow the per-user installation steps. It adds a Start menu shortcut and offers a desktop shortcut. Close FileLocator before repairing or uninstalling it. Use Windows **Settings → Apps → Installed apps** to uninstall it. Original documents, reports, and optional cache entries stay on disk. To clear FileLocator’s stored content before uninstalling, use **Settings → Clear local app data** in FileLocator. [Download information](DOWNLOAD.md)

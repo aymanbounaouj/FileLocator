@@ -277,7 +277,6 @@ class App:
             return False
         if messagebox.askyesno(self.text("cache_clear"), self.text("cache_clear_confirm"), parent=self.root):
             try:
-                require_local_path(default_cache_path())
                 clear_cache()
                 self.cache_enabled.set(False)
                 self.set_status("cache_cleared")
@@ -563,7 +562,10 @@ class App:
         self.paragraph(frame, "privacy_info")
         self.paragraph(frame, "privacy_limits")
         badge = tk.StringVar(master=dialog)
-        location = default_cache_path()
+        try:
+            location = str(default_cache_path())
+        except (ValueError, OSError):
+            location = self.text("unavailable")
         ttk.Label(frame, textvariable=badge, style="PanelNote.TLabel").pack(anchor="w")
         entry = ttk.Entry(frame)
         entry.insert(0, str(location))
@@ -575,8 +577,7 @@ class App:
             if not dialog.winfo_exists():
                 return
             try:
-                require_local_path(location)
-                size = self.text("privacy_size", size=f"{cache_size(location):,} B")
+                size = self.text("privacy_size", size=f"{cache_size():,} B")
             except (ValueError, OSError):
                 size = self.text("unavailable")
             active = "cache_ocr_off" if self.ocr.get() and self.cache_enabled.get() else (

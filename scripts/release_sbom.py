@@ -1,4 +1,4 @@
-"""Write a CycloneDX inventory for one exact FileLocator native build."""
+"""Write a CycloneDX inventory for one exact Kezunor native build."""
 import argparse
 from importlib.metadata import distribution
 import json

@@ -6,5 +6,5 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" -m filelocator
+".venv\Scripts\python.exe" -m kezunor
 if errorlevel 1 pause

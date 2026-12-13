@@ -1,0 +1,10 @@
+{
+  "owner": "aymanbounaouj",
+  "slug": "FileLocator",
+  "tag": "v0.3.0-rc.2",
+  "artifactPrefix": "FileLocator",
+  "sourceSha": "98343bc79dba7f37a70bd5ce2042d9c3167aa323",
+  "screenshot": "docs/images/kezunor-search.png",
+  "icon": "filelocator/icon.png",
+  "downloadVersion": "0.3.0rc2"
+}

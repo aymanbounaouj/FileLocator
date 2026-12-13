@@ -1,4 +1,4 @@
-"""Qt application controller sharing FileLocator's existing search workflow."""
+"""Qt application controller sharing Kezunor's existing search workflow."""
 
 from datetime import date, datetime, time
 from pathlib import Path

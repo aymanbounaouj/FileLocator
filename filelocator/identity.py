@@ -1,22 +1,39 @@
-"""Official product identity and release metadata."""
+"""Product display, repository and native distribution identifiers."""
 
-PRODUCT_NAME = "FileLocator"
+PRODUCT_NAME = "Kezunor"
+LEGACY_PRODUCT_NAME = "FileLocator"
+DISTRIBUTION_NAME = "kezunor-desktop"
+LEGACY_DISTRIBUTION_NAME = "filelocator-desktop"
 AUTHOR = "Ayman Bounaouj"
 MAINTAINER = AUTHOR
 DEVELOPER_PROFILE = "https://github.com/aymanbounaouj"
 REPOSITORY_ID = 1493157359
 REPOSITORY_OWNER = "aymanbounaouj"
+# Keep the current remote route until an owner-approved rename is complete.
 REPOSITORY_SLUG = "FileLocator"
-RELEASE_ARTIFACT_PREFIX = "FileLocator"
+
+# Native archive contracts are versioned independently of the display name.
+RELEASE_ARTIFACT_PREFIX = "Kezunor"
+LEGACY_RELEASE_ARTIFACT_PREFIX = "FileLocator"
+RELEASE_ARTIFACT_PREFIXES = (("0.4.0rc1", RELEASE_ARTIFACT_PREFIX),)
+
+# Retain these namespaces across future display-name changes.
+CACHE_NAMESPACE = "Kezunor"
+LEGACY_CACHE_NAMESPACE = "FileLocator"
+UPDATE_SETTINGS_NAMESPACE = "Kezunor"
+LEGACY_UPDATE_SETTINGS_NAMESPACE = "FileLocator"
+ICON_PNG = "icon.png"
+ICON_ICO = "icon.ico"
+MACOS_BUNDLE_ID = "io.github.aymanbounaouj.kezunor"
 PROJECT_URL = f"https://github.com/{REPOSITORY_OWNER}/{REPOSITORY_SLUG}"
 LICENSE = "MIT"
-COPYRIGHT = f"Copyright (c) 2026 {AUTHOR} and {PRODUCT_NAME} contributors"
+COPYRIGHT = f"Copyright (c) 2026 {AUTHOR} and {LEGACY_PRODUCT_NAME} contributors"
 QT_COPYRIGHT = "Qt Toolkit: Copyright (C) 2018 The Qt Company Ltd. and other contributors."
 TAGLINE = "Private. Precise. Local."
 FILE_DESCRIPTION = f"{PRODUCT_NAME} Desktop Document Search"
 SETUP_DESCRIPTION = f"{FILE_DESCRIPTION} Setup"
 
-__version__ = "0.3.0rc2"
+__version__ = "0.4.0rc1"
 RELEASE_VERSION, _, _candidate = __version__.partition("rc")
 RELEASE_CANDIDATE = int(_candidate) if _candidate else None
 DISPLAY_VERSION = ".".join(RELEASE_VERSION.split(".")[:2])
@@ -26,6 +43,7 @@ RELEASE_STATUS = f"Release Candidate {RELEASE_CANDIDATE}" if RELEASE_CANDIDATE e
 RELEASE_TITLE = f"{PRODUCT_DISPLAY} — {RELEASE_STATUS}"
 WINDOWS_VERSION = (*map(int, RELEASE_VERSION.split(".")), RELEASE_CANDIDATE or 0)
 EXECUTABLE_NAME = f"{PRODUCT_NAME}.exe"
+LEGACY_EXECUTABLE_NAME = f"{LEGACY_PRODUCT_NAME}.exe"
 
 
 def windows_version_strings(filename, description):

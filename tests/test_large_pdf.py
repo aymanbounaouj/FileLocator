@@ -141,6 +141,7 @@ def test_confirmed_matches_survive_failure_and_cancel(tmp_path, monkeypatch, sce
 
     options = engine.SearchOptions(cache_path=tmp_path / "cache.db")
     report = engine.search(path, QUERY, "exact", options=options, cancelled=lambda: cancelled, first_match=confirm)
+    assert len(report.hits) == 1, (scenario, report.files_attempted, [issue.message for issue in report.issues])
     hit, = report.hits
     assert (hit.page, hit.start, hit.end, hit.matched) == (1, 10, 16, QUERY)
     if scenario == "cancel":

@@ -3,7 +3,7 @@ requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "filelocator-desktop"
+name = "kezunor-desktop"
 dynamic = ["version"]
 description = "Local document content search with precise source locations"
 readme = "README.md"
@@ -34,11 +34,13 @@ ocr = ["Pillow>=13,<14; python_version >= '3.11'"]
 drag = ["tkinterdnd2>=0.7,<0.8"]
 qt = ["PySide6-Essentials==6.12.1"]
 [project.scripts]
+kezunor = "filelocator.cli:main"
 filelocator = "filelocator.cli:main"
 [project.gui-scripts]
+kezunor-gui = "filelocator.launcher:main"
 filelocator-gui = "filelocator.launcher:main"
 [tool.setuptools.packages.find]
-include = ["filelocator*"]
+include = ["filelocator*", "kezunor*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "filelocator.identity.__version__"}
