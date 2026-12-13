@@ -3,7 +3,7 @@
 | Phase | Outcome and acceptance |
 | --- | --- |
 | R9.0-A — PDF reliability | The protected RC2 release corrected large-PDF search and verified clean upgrade and document preservation. |
-| R9.0-B — Brand clearance | The owner approved Dossavio. Preliminary software and registry screening found no material conflict in the sources checked. Formal and gated registry checks remain separate. |
+| R9.0-B — Brand clearance | Public migration is on hold for human review of a potentially conflicting DOSSIVO trademark lead. [Screening](BRAND_SCREENING.md) |
 | R9.1 — Safe Rebranding & Migration | The candidate includes rebranding, CLI aliases, in-place cache compatibility and one-time update preference migration. Hosted installer upgrade, rollback and repository rename are release gates. |
 | R9.2 — Secure Software Update System | The candidate has private-by-default notifications, channel selection, cancellation and version/platform checks. Review signing and a secure download path separately before installation automation. |
 | R9.3 — Premium GitHub Repository Presentation & Security | Prepare a concise README, genuine privacy-safe screenshots, accessible release navigation, clear support and contribution links, public CI evidence and protected workflows. Update the repository's public presentation when the protected migration lands. |

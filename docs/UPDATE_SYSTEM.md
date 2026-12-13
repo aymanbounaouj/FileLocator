@@ -33,6 +33,12 @@ Before adding verified in-app downloads, establish a signed metadata format and 
 
 [GitHub Releases API](https://docs.github.com/en/rest/releases/releases) · [Python version rules](https://packaging.python.org/en/latest/specifications/version-specifiers/) · [TUF specification](https://theupdateframework.github.io/specification/latest/) · [GitHub artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
 
+## Live rename verification
+
+Run the read-only probe with `python scripts/verify_update_discovery.py --expect-slug FileLocator` before rename. After an approved rename and before publishing a new release, run it with `--expect-slug Dossavio`. It checks the resolved repository, the RC2 Preview offer and historical asset names on all supported platforms, and Stable channel exclusion. See the [protected migration plan](PROTECTED_MIGRATION.md).
+
+The 20-second budget is applied between operations and by the UI. OS DNS and individual response operations can outlast the UI deadline. Cancellation suppresses the result, prevents further requests for that check, and leaves a single worker until the transport returns.
+
 ## Dossavio transition
 
 The repository ID stays 1493157359. Published FileLocator assets keep their original names. Version 0.4.0rc1 and later use the Dossavio artifact prefix. The published FileLocator RC1 and RC2 builds predate the checker. Their first upgrade is a manual download from the official release. The update draft's known preferences migrate once per profile. [Migration and rollback](MIGRATION.md)

@@ -1,30 +1,39 @@
+<img src="filelocator/icon.png" width="58" height="58" align="left" alt="">
+
 # Dossavio 0.4
 
-*Release Candidate 1*
+**Release Candidate 1** · Formerly FileLocator
 
 **Private. Precise. Local.**
 
-Dossavio, formerly FileLocator, finds words and phrases inside documents on your computer. Use it to locate a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Search and optional OCR run on your device.
+Find a passage in a PDF, a cell in a spreadsheet, or a line in a folder of notes. Dossavio shows where each match came from and highlights it in the extracted source.
 
-[![Tests](https://github.com/aymanbounaouj/Dossavio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Dossavio/actions/workflows/ci.yml)
+[![Protected main tests](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/FileLocator/actions/workflows/ci.yml)
+[![Published FileLocator release v0.3.0-rc.2](https://img.shields.io/badge/published%20release-v0.3.0--rc.2-2d6e49)](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.2)
+[![MIT license](https://img.shields.io/badge/license-MIT-2d6e49)](LICENSE)
 
-## Download
+## Download for Windows
 
-The **Windows x64 installer** is the recommended package. The portable ZIP runs from an extracted folder. Windows packages are unsigned and may show a SmartScreen warning. [Official downloads and verification](docs/DOWNLOAD.md)
+**[Windows x64 installer](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe)** · [Portable ZIP](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip)
 
-Already using FileLocator? See the [migration and rollback guide](docs/MIGRATION.md).
+These downloads are the published **FileLocator 0.3 Release Candidate 2**. Dossavio 0.4 is under review. Windows binaries are unsigned and may show a SmartScreen warning. [Verify the SHA-256 checksums](docs/RELEASE_VERIFICATION.md)
 
-The Qt desktop can check GitHub for updates from **Help → Check for updates**. Automatic checks are off by default. [Update settings and privacy](docs/UPDATE_SYSTEM.md)
+[Linux x64](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-linux-x86_64.tar.gz) · [macOS Apple silicon](https://github.com/aymanbounaouj/FileLocator/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-macos-arm64.tar.gz) · [Python packages and checksums](docs/DOWNLOAD.md) · [Install and upgrade](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md)
 
-The Qt desktop shown below is searching a generated sample. [Qt and Unicode rendering](docs/R7_2_BIDI.md)
+## See the match in context
 
-![Dossavio showing a highlighted match in a synthetic document](docs/images/dossavio-search.png)
+![Dossavio highlights a phrase in a synthetic project note and shows the matching line and column.](docs/images/dossavio-search.png)
 
-[French dark theme](docs/images/dossavio-dark-fr.png) · [Arabic right-to-left layout](docs/images/dossavio-arabic.png) · [Light theme and no-match state](docs/images/dossavio-empty.png) · [User guide · English, Français, العربية](docs/USER_GUIDE.md) · [Support](SUPPORT.md) · [Code signing policy](docs/CODE_SIGNING.md)
+[Watch the desktop demo](docs/images/dossavio-demo.mp4) · [Read the transcript](docs/DEMO.md) · [French dark theme](docs/images/dossavio-dark-fr.png) · [Arabic right-to-left screenshot](docs/images/dossavio-arabic.png)
 
-## Run this development checkout
+- Search PDF, Word, Excel and text files using exact, normalized, flexible Arabic-aware, fuzzy or bounded regex matching.
+- Preview the surrounding passage and jump between hits by PDF page, Word paragraph or table cell, spreadsheet cell, or text line and column.
+- Use optional on-device OCR for images and scans. [OCR setup](docs/OCR.md)
+- Filter results locally and choose which fields to export. Search leaves source documents unchanged. [Supported formats and controls](docs/USER_GUIDE.md#english)
 
-For a source checkout, install CPython with Tk. The current Windows build uses Python 3.14.11.
+## Run a source checkout
+
+Install CPython with Tk for Windows desktop support.
 
 ~~~powershell
 python -m venv .venv
@@ -33,65 +42,22 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m dossavio
 ~~~
 
-On Linux and macOS use .venv/bin/python. Install your distribution's Tk support if needed. After Windows setup, start-windows.bat launches the desktop app.
-
-Install the `qt` extra to use the Unicode desktop, with native Arabic shaping and bidirectional layout. A checkout with that extra launches Qt by default. Start the previous Tk desktop with `python -m dossavio --tk`. [Qt distribution and source notices](docs/QT_DISTRIBUTION.md)
-
-| Capability | Requirements |
-| --- | --- |
-| Desktop and CLI search | Python 3.10 or later on Windows, macOS, or Linux. The desktop also requires Tk. |
-| Windows installer and portable desktop | x86-64 Windows. Both packages include the application runtime. |
-| Local OCR for images and scanned PDFs | Python 3.11 or later with the OCR extra, Tesseract, and installed language data. Scanned PDFs also need Poppler. |
-| Drag-and-drop | Built into Qt. The Tk fallback uses the optional drag extra and native extension. |
-
-## Search and preview
-
-1. Choose a file or folder. When the optional native drag-and-drop extension loads, you can also drop a path onto the source field.
-2. Enter a phrase and select **Search**. Use **Advanced** to change search mode, file filters, or OCR settings.
-3. The first result opens automatically in the preview. Use **Previous**, **Next**, or the arrow keys to navigate. **Result actions** copies the match, location, or path and opens the containing folder.
-4. Review **Warnings** if the result is incomplete. When exporting, choose which text to include and whether to retain full source paths.
-
-| Format | Location |
-| --- | --- |
-| PDF | Page and extracted-text lines |
-| DOCX | Body paragraph or top-level table, row and column |
-| XLSX | Worksheet and cell, using stored values and formulas |
-| TXT, MD, CSV, LOG, JSON, XML, HTML and selected source formats | Logical line and starting character column |
-| OCR image or scanned page | OCR text lines and the source image or PDF page |
-
-**Exact** is case-sensitive. **Normalized** folds case and whitespace and applies Unicode compatibility normalization. **Flexible** also folds accents, Arabic marks, and common alef and ya variants. **Fuzzy** compares equal-word-count windows against a configurable score. **Regex** matches the original decoded text with case-sensitive semantics by default and a time limit per extracted unit. Zero-length regex matches are omitted.
-
-JSON exports include zero-based character offsets within the decoded source unit, with an exclusive end. The match and preview retain source newlines. The context field is a compact whitespace-folded excerpt. PDF and OCR positions describe the extracted text stream. They do not represent coordinates on a rendered page.
-
-Ctrl+F focuses the query. Ctrl+L focuses the path. Ctrl+O opens a file chooser. Escape cancels an active search. Alt+Left and Alt+Right move between matches. F1 opens offline help. Controls are available in English, French and Arabic.
-
-## CLI
+Use `.venv/bin/python` on Linux and macOS. The `qt` extra gives the desktop native Arabic and bidirectional layout. Use `python -m dossavio --tk` for the Tk fallback. [Platform requirements](docs/INSTALLATION.md) · [Qt distribution and notices](docs/QT_DISTRIBUTION.md)
 
 ~~~text
-dossavio ./documents "search phrase" --mode flexible --type pdf --name "notes-*" --output report.json
-dossavio ./documents "reference [0-9]+" --mode regex --modified-after 2026-01-01
-dossavio ./scans "target phrase" --ocr --ocr-language eng+fra
+dossavio ./documents "project notes" --mode flexible --type pdf
 ~~~
 
-Run the CLI with `dossavio --help`. The `filelocator` command continues to work for existing scripts.
+Run `dossavio --help` for filters and export options. Existing `filelocator` commands remain compatible. About and `dossavio --version` show the technical build.
 
-The technical Python build version appears in `dossavio --version`. The desktop About dialog also shows the proposed Git tag.
+## Your documents stay local
 
-## Creator and maintainers
+Search, preview and OCR run on your device. Extraction caching is opt-in and can be cleared from Settings. Exports may contain text or paths, depending on the fields you choose. Dossavio’s optional update checker reads public GitHub metadata on demand or when automatic checks are enabled. Automatic checks start off, scheduled checks pause in private sessions, and the release page opens in your browser when you select **Open release on GitHub**. [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Update design](docs/UPDATE_SYSTEM.md)
 
-Designed & developed by Ayman Bounaouj, the creator and maintainer of Dossavio. FileLocator contributors and third-party authors retain their respective credits. [Developer profile](https://github.com/aymanbounaouj) · [Official project](https://github.com/aymanbounaouj/Dossavio) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+## Project and support
 
-## OCR and caching
+[English](docs/USER_GUIDE.md#english) · [Français](docs/USER_GUIDE.md#fran%C3%A7ais) · [العربية](docs/USER_GUIDE.md#العربية)
 
-Open **Help → OCR setup** to check Tesseract, Poppler and the English, French and Arabic recognition models. Setup is optional. See the [OCR setup guide](docs/OCR.md).
+[Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
 
-The optional cache uses SQLite to reuse successful extractions. The desktop prompts before enabling it for a session. Use --cache in the CLI to consent, --clear-cache to clear stored extracts, and --cache --rebuild-cache followed by a search to clear and refill it. OCR searches work directly from the source. See [security and privacy](SECURITY.md) for what the cache stores and how to clear it.
-
-## Limitations
-
-- PDF reading order depends on the document. Scans require OCR, and OCR can miss or misread text. DOCX drawing text, headers, footers, nested tables, and tracked changes have limited or no coverage. PowerPoint and legacy Office formats are outside the supported set.
-- Text decoding supports UTF-8 and BOM-marked UTF-16. Files are capped at 50 MiB, expanded Office archives at 250 MiB, and PDFs at 5,000 pages. Result and extraction limits produce warnings when the report is partial.
-- An associated PDF viewer may open at its default page. The Dossavio preview and result navigation show the extracted page and location.
-- Searches leave source documents unchanged. Exports can contain private text and paths. Cache and parser behavior is documented in [SECURITY.md](SECURITY.md).
-
-For installation checks, synthetic fixtures, and native build commands, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Designed & developed by Ayman Bounaouj. FileLocator contributors and third-party authors retain their credits. [Author profile](https://github.com/aymanbounaouj) · [Third-party notices](THIRD_PARTY_NOTICES.md)

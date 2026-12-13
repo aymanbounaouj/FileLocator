@@ -1,5 +1,7 @@
 # Protected release publication
 
+See the [protected migration plan](PROTECTED_MIGRATION.md) for the repository rename, exact-commit gates, historical integrity checks and recorded owner hold.
+
 Dossavio 0.4 Release Candidate 1 uses `v0.4.0-rc.1` and `0.4.0rc1`. Record the exact reviewed commit, mandatory CI and CodeQL, native package verification and owner approval. Keep previous releases and their artifacts intact. The recommended download is `Dossavio-0.4.0rc1-windows-x86_64-setup.exe`. The portable alternative is `Dossavio-0.4.0rc1-windows-x86_64.zip`.
 
 Use **Dossavio 1.0** with tag `v1.0.0`, package `1.0.0` and title **Dossavio 1.0 — Official Release** after stable acceptance and explicit approval.
