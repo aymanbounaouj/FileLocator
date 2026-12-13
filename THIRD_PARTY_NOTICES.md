@@ -9,6 +9,7 @@ FileLocator project source is MIT. Python packages installed separately or inclu
 | pypdf and lxml | BSD-3-Clause. lxml wheels include additional native component notices. |
 | pypdfium2 and PDFium | The bindings offer Apache-2.0 or BSD-3-Clause. PDFium uses a BSD-style license. Native bundles retain the wheel's upstream PDFium and third-party notices. |
 | python-docx, openpyxl, and et-xmlfile | MIT |
+| packaging | Apache-2.0 OR BSD-2-Clause. Native bundles retain the upstream license files. |
 | defusedxml | Python Software Foundation License |
 | regex | Apache-2.0 and CNRI-Python terms |
 | Pillow | MIT-CMU, with additional terms for bundled libraries |

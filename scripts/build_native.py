@@ -21,7 +21,7 @@ from filelocator.identity import (
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLED_DISTRIBUTIONS = (
     "pypdf", "pypdfium2", "python-docx", "openpyxl", "regex", "defusedxml", "lxml", "et-xmlfile",
-    "typing-extensions", "Pillow", "tkinterdnd2",
+    "typing-extensions", "Pillow", "tkinterdnd2", "packaging",
 )
 QT_DISTRIBUTIONS = ("PySide6-Essentials", "shiboken6")
 

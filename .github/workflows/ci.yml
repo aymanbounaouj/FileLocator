@@ -39,6 +39,7 @@ jobs:
       - if: matrix.python == '3.14.11'
         run: |
           python -X utf8 tests/qt_desktop_smoke.py
+          python -X utf8 tests/qt_update_smoke.py
           python -X utf8 tests/identity_desktop_smoke.py
         env:
           QT_QPA_PLATFORM: offscreen

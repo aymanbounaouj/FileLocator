@@ -20,13 +20,14 @@ from .identity import ABOUT_LINKS, AUTHOR, COPYRIGHT, GIT_TAG, LICENSE, PRODUCT_
 from .ocr import LANGUAGE_CODES, diagnose
 from .qt_preview import Preview
 from .states import issue_state, state_text
+from .update_strings import update_text
 
 
 class DesktopDialogs:
-    def dialog(self, key, *, heading=True):
+    def dialog(self, key, *, heading=True, width=520):
         dialog = QDialog(self)
         dialog.setWindowTitle(self.text(key))
-        dialog.setMinimumWidth(520)
+        dialog.setMinimumWidth(width)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(16, 16, 16, 16)
@@ -67,6 +68,9 @@ class DesktopDialogs:
         for key in ("first_steps", "locations_help", "troubleshoot"):
             self.paragraph(layout, self.text(key))
         self.dialog_button(layout, "ocr_setup", self.ocr_setup)
+        updates = QPushButton(update_text(self.lang, "check"))
+        updates.clicked.connect(lambda: self.updates.show(manual=True))
+        layout.addWidget(updates)
         self.dialog_button(layout, "about", self.about)
         return self.show_dialog(dialog, layout)
 
@@ -116,6 +120,7 @@ class DesktopDialogs:
 
     def set_private(self, checked):
         self.private = checked
+        self.updates.privacy_changed(checked)
         self.cache_allowed = False
         self.cache_box.setChecked(False)
         self.update_controls()
@@ -135,6 +140,7 @@ class DesktopDialogs:
         self.cache_allowed = False
         self.cache_box.setChecked(False)
         if reset:
+            self.updates.reset_preferences()
             self.reset()
         self.show_state("cache_cleared")
 
@@ -151,6 +157,9 @@ class DesktopDialogs:
         cache = QCheckBox(self.text("cache"), checked=self.cache_allowed)
         cache.clicked.connect(self.set_cache)
         layout.addWidget(cache)
+        updates = QPushButton(update_text(self.lang, "title"))
+        updates.clicked.connect(lambda: self.updates.show())
+        layout.addWidget(updates)
         remove = self.dialog_button(layout, "cache_clear", lambda: self.clear_cache())
         self.dialog_button(layout, "reset_session", self.reset)
         remove_data = self.dialog_button(layout, "clear_data", lambda: self.clear_cache(reset=True))

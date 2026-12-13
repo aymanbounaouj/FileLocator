@@ -14,6 +14,8 @@ For FileLocator 0.3 Release Candidate 2, download the **Windows x64 installer**.
 
 Already using RC1? [Upgrade to RC2](docs/INSTALLATION.md#upgrade-from-rc1). The [RC1 release and its original downloads](https://github.com/aymanbounaouj/FileLocator/releases/tag/v0.3.0-rc.1) remain available.
 
+The Qt desktop can check GitHub for updates from **Help → Check for updates**. Automatic checks are off by default. [Update settings and privacy](docs/UPDATE_SYSTEM.md)
+
 The screenshots below show the dashboard design. [Desktop design notes](docs/R7_1_DESIGN.md) · [Qt and Unicode rendering](docs/R7_2_BIDI.md)
 
 ![FileLocator showing a highlighted match in a synthetic document](docs/images/filelocator-search.png)
