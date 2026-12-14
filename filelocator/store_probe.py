@@ -11,6 +11,7 @@ from .cache import cache_size, default_cache_path
 from .distribution import distribution_channel
 from .engine import SearchOptions, export, is_link, require_local_path, search
 from .ocr import LANGUAGE_CODES, OCR, diagnose
+from .states import issue_state
 
 
 PROBE_FLAG = "--filelocator-store-probe"
@@ -98,7 +99,8 @@ def _ocr(directory):
         passed = (not report.issues and not report.cancelled and not report.truncated and len(report.hits) == 1
                   and report.hits[0].method == "ocr" and report.hits[0].page == (1 if kind == "pdf" else None))
         results.append({"language": lang, "format": kind, "status": "PASS" if passed else "FAIL",
-                        "matches": len(report.hits), "warnings": len(report.issues)})
+                        "matches": len(report.hits), "warnings": len(report.issues),
+                        "warning_states": [issue_state(issue.message) for issue in report.issues]})
 
     cancelled = None
     if available and "eng" in languages:

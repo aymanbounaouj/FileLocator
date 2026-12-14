@@ -1,12 +1,16 @@
 """Create only synthetic fixtures for testing an installed MSIX."""
 import argparse
+import os
 from pathlib import Path
 
 from docx import Document
 from openpyxl import Workbook
 from PIL import Image
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QGuiApplication, QImage, QPainter, QTextDocument, QTextOption
+from PySide6.QtGui import (
+    QAbstractTextDocumentLayout, QFont, QFontDatabase, QGuiApplication, QImage, QPainter, QPalette, QRawFont,
+    QTextDocument, QTextOption,
+)
 
 from filelocator.store_probe import FIXTURE_MARKER, PHRASES
 from ocr_fixtures import render_sample
@@ -15,11 +19,19 @@ from packed_smoke import generate, generate_large_pdf
 
 def arabic_sample(phrase):
     """Use the app's own text-shaping backend when Windows Pillow lacks libraqm."""
-    app = QGuiApplication(["kezunor-fixtures", "-platform", "offscreen"])
+    app = QGuiApplication(["kezunor-fixtures", "-platform", "windows"])
     image = QImage(1600, 500, QImage.Format.Format_RGBA8888)
     image.fill(Qt.GlobalColor.white)
-    font = QFont("Arial")
+    font_file = Path(os.environ["SystemRoot"]) / "Fonts" / "arial.ttf"
+    handle = QFontDatabase.addApplicationFont(str(font_file))
+    families = QFontDatabase.applicationFontFamilies(handle)
+    if not families:
+        raise RuntimeError("Windows Arial could not be loaded for the synthetic Arabic fixture")
+    font = QFont(families[0])
     font.setPixelSize(64)
+    glyphs = QRawFont.fromFont(font)
+    if not glyphs.isValid() or not all(glyphs.supportsCharacter(ord(char)) for char in phrase if not char.isspace()):
+        raise RuntimeError("The synthetic Arabic OCR fixture has missing glyphs")
     option = QTextOption(Qt.AlignmentFlag.AlignRight)
     option.setTextDirection(Qt.LayoutDirection.RightToLeft)
     document = QTextDocument()
@@ -33,7 +45,9 @@ def arabic_sample(phrase):
     )))
     painter = QPainter(image)
     painter.translate(0, 65)
-    document.drawContents(painter)
+    context = QAbstractTextDocumentLayout.PaintContext()
+    context.palette.setColor(QPalette.ColorRole.Text, Qt.GlobalColor.black)
+    document.documentLayout().draw(painter, context)
     painter.end()
     picture = Image.frombytes("RGBA", (image.width(), image.height()), bytes(image.bits())).convert("RGB")
     app.quit()
