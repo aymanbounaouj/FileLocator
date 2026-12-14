@@ -115,6 +115,8 @@ public static class PackageActivation {
 
 $certificate = $null
 $trusted = $null
+$networkRule = $null
+$networkEvidence = 'NOT RUN'
 try {
     $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=B977AE43-FE47-4742-8947-CF28EAA3C5DA' -FriendlyName 'Ephemeral Kezunor package test' -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(1)
     $cer = Join-Path $root.FullName 'test.cer'
@@ -132,6 +134,26 @@ try {
     $exportBefore = (Get-FileHash -LiteralPath $export).Hash
 
     Install-ReviewPackage $fixture $Version
+    # Restrict only this candidate executable on the disposable test runner.
+    # Its parser workers run from the same path. Test services and the host keep Internet access.
+    $program = Join-Path (Get-AppxPackage -Name $name).InstallLocation 'Kezunor.exe'
+    try {
+        $profiles = @(Get-NetConnectionProfile | ForEach-Object {
+            if ($_.NetworkCategory -eq 'DomainAuthenticated') { 'Domain' } else { $_.NetworkCategory.ToString() }
+        } | Select-Object -Unique)
+        if ($profiles.Count -and !(Get-NetFirewallProfile -PolicyStore ActiveStore -Name $profiles |
+                                     Where-Object { $_.Enabled -ne 'True' })) {
+            $networkRule = 'KezunorReview-' + [guid]::NewGuid().ToString()
+            New-NetFirewallRule -Name $networkRule -DisplayName $networkRule -Program $program `
+                -Direction Outbound -Action Block -Profile Any | Out-Null
+            if (Get-NetFirewallRule -PolicyStore ActiveStore -Name $networkRule -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Enabled -eq 'True' -and $_.Action -eq 'Block' }) {
+                $networkEvidence = 'OUTBOUND BLOCK ACTIVE'
+            }
+        }
+    } catch {
+        Write-Warning 'The isolated runner could not verify a candidate-specific outbound block.'
+    }
     $retention = Invoke-StateProbe 'retained'
     $observed = @()
     foreach ($backend in @('qt','tk')) {
@@ -169,6 +191,7 @@ try {
         baseline_version=$BaselineVersion.ToString(); upgraded_version=$Version.ToString()
         launch_checks=$observed; clean_install=$seed; retained=$retention; reinstalled=$reinstalled
         coexistence=$coexistence; external_files_preserved=$true; ocr=$ocr
+        packaged_executable_network_check=$networkEvidence
     } | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path $Evidence
 
     $kit = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/App Certification Kit/appcert.exe'
@@ -190,6 +213,7 @@ try {
         @{status='NOT RUN'; checks=@()} | ConvertTo-Json | Set-Content -Encoding utf8 $destination
     }
 } finally {
+    if ($networkRule) { Remove-NetFirewallRule -Name $networkRule -ErrorAction SilentlyContinue }
     Get-AppxPackage -Name $name | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue }
     if ($trusted) { Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($trusted.Thumbprint)" -ErrorAction SilentlyContinue }
     if ($certificate) { Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($certificate.Thumbprint)" -ErrorAction SilentlyContinue }

@@ -4,10 +4,40 @@ from pathlib import Path
 
 from docx import Document
 from openpyxl import Workbook
+from PIL import Image
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QFont, QGuiApplication, QImage, QPainter, QTextDocument, QTextOption
 
 from filelocator.store_probe import FIXTURE_MARKER, PHRASES
 from ocr_fixtures import render_sample
 from packed_smoke import generate, generate_large_pdf
+
+
+def arabic_sample(phrase):
+    """Use the app's own text-shaping backend when Windows Pillow lacks libraqm."""
+    app = QGuiApplication(["kezunor-fixtures", "-platform", "offscreen"])
+    image = QImage(1600, 500, QImage.Format.Format_RGBA8888)
+    image.fill(Qt.GlobalColor.white)
+    font = QFont("Arial")
+    font.setPixelSize(64)
+    option = QTextOption(Qt.AlignmentFlag.AlignRight)
+    option.setTextDirection(Qt.LayoutDirection.RightToLeft)
+    document = QTextDocument()
+    document.setDefaultFont(font)
+    document.setDefaultTextOption(option)
+    document.setTextWidth(1450)
+    document.setPlainText("\n".join((
+        "تعليمات استخدام البرنامج",
+        f"يمكنك استخدام {phrase} للعثور على الملفات",
+        "يعمل التطبيق بدون إنترنت",
+    )))
+    painter = QPainter(image)
+    painter.translate(0, 65)
+    document.drawContents(painter)
+    painter.end()
+    picture = Image.frombytes("RGBA", (image.width(), image.height()), bytes(image.bits())).convert("RGB")
+    app.quit()
+    return picture
 
 
 if __name__ == "__main__":
@@ -30,6 +60,6 @@ if __name__ == "__main__":
     ocr = folder / "ocr"
     ocr.mkdir()
     for language, phrase in PHRASES.items():
-        sample = render_sample(language, phrase, "arial.ttf")
+        sample = arabic_sample(phrase) if language == "ara" else render_sample(language, phrase, "arial.ttf")
         sample.save(ocr / f"sample-{language}.png", dpi=(150, 150))
         sample.save(ocr / f"sample-{language}.pdf")
