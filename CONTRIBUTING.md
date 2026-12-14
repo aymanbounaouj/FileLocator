@@ -26,3 +26,7 @@ Build native packages on their target OS with a clean release environment. Insta
 On Windows, use `scripts/get_installer_compiler.ps1` to fetch and verify the fixed NSIS compiler ZIP. Pass its reported executable and the portable ZIP to `scripts/build_installer.py`. Run `tests/installer_smoke.py` only under an account with no current Kezunor or FileLocator installer registration. It validates setup and uninstall with a synthetic document set.
 
 Run `scripts/release_sbom.py --commit FULL_SHA --output release-output/SBOM.cdx.json` from the clean checked-out commit. The hosted workflow separates read-only build jobs from attestation jobs. Use the [provenance verification guide](docs/RELEASE_VERIFICATION.md) to validate a hosted artifact.
+
+Create a virtual environment before installing dependencies. On Windows use .venv\Scripts\python.exe, and on Linux or macOS use .venv/bin/python. Include the Qt extra for the main desktop interface and run python -m kezunor. Use python -m kezunor --tk to start the Tk fallback. After installation, the CLI accepts searches such as kezunor ./documents "project notes" --mode flexible --type pdf.
+
+Use the [website preview workflow](website/README.md) when editing public pages. Include only reviewed public assets and generated fixtures in distributable output. See the [developer archive](docs/developer/archive/README.md) for historical engineering records.

@@ -10,6 +10,7 @@
 | R9.5 — Distribution trust | Published checksums, native provenance and CycloneDX SBOMs. Protected workflows and upstream license notices verified. Windows Authenticode signing remains pending. [Verification](RELEASE_VERIFICATION.md) |
 | R9.6 — Integrated verification | Verified the exact release on Windows, Ubuntu and macOS. Independently downloaded and checked all ten public assets. [Native acceptance run](https://github.com/aymanbounaouj/Kezunor/actions/runs/49184413194) |
 | R9.7 — Protected public transition | Completed for RC1. Repository ID preserved, owner accepted residual naming risk, protected merges verified, prerelease and exact-source website published. [Release](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) |
+| R9.7.1 — Public trust and release portal | Reviewed portal, privacy and packaging changes. The draft requires protected CI, owner approval and a separately approved Pages deployment. Windows signing depends on provider approval. [Public trust review](PUBLIC_TRUST_REVIEW.md) · [Signing](CODE_SIGNING.md) |
 | R9.8 — Promotion and feedback | Use real synthetic-data demonstrations and privacy-safe support channels after prerelease. Record actionable feedback without collecting document content. |
 | R9.9 — Maintenance and stabilization | Track and reproduce regressions, verify fixes and refresh dependency, privacy and platform evidence. |
 | R10 — Kezunor 1.0 Stable | Prepare stable naming after all stable acceptance gates and explicit owner approval. |

@@ -1,7 +1,21 @@
-# Kezunor static website
+# Kezunor product site
 
-Run `python website/build.py dist/website-preview` from the repository root. Open `dist/website-preview/index.html` or serve it with `python -m http.server 8765 --bind 127.0.0.1 --directory dist/website-preview`.
+Run the local preview from the repository root.
 
-The site renders English, French and RTL Arabic from a shared template using genuine synthetic-data screenshots, local assets and system fonts. Navigation and downloads work without JavaScript. The theme switch stores only the local appearance setting. The default preview points to the historical FileLocator RC2 downloads and carries a noindex directive.
+~~~sh
+python website/build.py dist/website-preview
+python -m http.server 8765 --bind 127.0.0.1 --directory dist/website-preview
+~~~
 
-The **Deploy Kezunor website** workflow accepts only the verified, published Kezunor tag on protected main. It checks the repository ID, tag commit, prerelease identity, SHA-256 metadata and canonical release asset links before rendering all locales. Independently verify the released bytes and attestations before dispatch, then verify the HTTPS Pages deployment. [Protected transition](../docs/PROTECTED_MIGRATION.md) · [Release verification](../docs/RELEASE_VERIFICATION.md)
+Open http://127.0.0.1:8765/. English, French and right-to-left Arabic each have 13 pages. The preview uses the reviewed current release catalog and sets noindex. Navigation and download links work without JavaScript. Theme preference is stored in the browser. The site uses no analytics, external fonts or third-party runtime libraries.
+
+## Update or deploy
+
+1. Update the copy and layout through a pull request. Update releases.json only when reviewing a public release inventory change. Preserve the historical entries and digests.
+2. Check the rendered locales, internal links and downloads. Run the catalog tests.
+3. After owner approval, merge through protected main and wait for the required CI gate. Run **Deploy Kezunor website** on main with the exact full protected website-source SHA.
+4. Verify the deployed locales and URLs over HTTPS. Record the website source SHA and the software tag and commit separately.
+
+Pages requires the canonical repository ID and protected main. It verifies the required CI result, tags, commit ancestry, metadata, canonical asset URLs, SHA-256 of current release bytes, the manifest and GitHub attestations. A documentation-only commit can update the site while all downloads continue to resolve to the exact reviewed release tag. The deploy job rechecks main and is scoped to the existing github-pages environment.
+
+[Release verification](../docs/RELEASE_VERIFICATION.md) · [Protected migration](../docs/PROTECTED_MIGRATION.md)

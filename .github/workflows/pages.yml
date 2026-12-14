@@ -3,8 +3,8 @@ name: Deploy Kezunor website
 on:
   workflow_dispatch:
     inputs:
-      commit:
-        description: Published prerelease source commit verified against the release assets
+      website_source:
+        description: Exact verified website source SHA currently on protected main
         required: true
         type: string
 
@@ -19,23 +19,32 @@ jobs:
   render:
     if: github.repository_id == '1493157359' && github.repository == 'aymanbounaouj/Kezunor' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      checks: read
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: ${{ github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14.11'
-      - name: Require the published prerelease and its verified source
+      - name: Verify website source and published release independently
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_SOURCE: ${{ inputs.commit }}
+          WEBSITE_SOURCE: ${{ inputs.website_source }}
         shell: bash
         run: |
-          [[ "$RELEASE_SOURCE" =~ ^[a-f0-9]{40}$ && "$RELEASE_SOURCE" = "$GITHUB_SHA" ]]
-          python website/verify_public_release.py "$RELEASE_SOURCE"
-          python website/build.py "$RUNNER_TEMP/website" --published-source "$RELEASE_SOURCE"
+          [[ "$WEBSITE_SOURCE" =~ ^[a-f0-9]{40}$ && "$WEBSITE_SOURCE" = "$GITHUB_SHA" ]]
+          python website/verify_public_release.py "$WEBSITE_SOURCE" --verify-artifacts
+      - name: Render verified site
+        env:
+          WEBSITE_SOURCE: ${{ inputs.website_source }}
+        run: python website/build.py "$RUNNER_TEMP/website" --website-source "$WEBSITE_SOURCE" --published
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/website
@@ -44,6 +53,7 @@ jobs:
   deploy:
     needs: render
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
@@ -52,5 +62,12 @@ jobs:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
+      - name: Recheck protected main before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          branch="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '[.commit.sha, .protected] | @tsv')"
+          [[ "$branch" = "$GITHUB_SHA"$'\t'true ]]
       - id: publish
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
