@@ -22,6 +22,7 @@ from .cache import cache_size, clear_cache, default_cache_path
 from .states import completion_state, issue_state, state_text
 from .update_strings import update_text
 from .distribution import distribution_channel
+from .store_preferences import load_preferences, save_preferences
 
 
 class App:
@@ -40,10 +41,10 @@ class App:
         self.path = tk.StringVar()
         self.query = tk.StringVar()
         self.mode = tk.StringVar(value="flexible")
-        self.lang = "en"
+        self.store_edition = distribution_channel() == "store"
+        self.lang, self.theme_choice = load_preferences() if self.store_edition else ("en", "system")
         self.theme = "light"
         self.applied_theme = None
-        self.theme_choice = "system"
         self.status = tk.StringVar()
         self.guidance = tk.StringVar()
         self.statistics = tk.StringVar()
@@ -187,6 +188,7 @@ class App:
     def change_language(self, _event=None):
         self.lang = tuple(LANGUAGES)[self.language_box.current()]
         self._localize()
+        self._save_display_preferences()
 
     def change_theme(self, _event=None):
         self.theme_choice = ("light", "dark", "system")[self.theme_box.current()]
@@ -204,6 +206,16 @@ class App:
         if self.theme != self.applied_theme:
             self._apply_theme()
             self.applied_theme = self.theme
+        if _event is not None:
+            self._save_display_preferences()
+
+    def _save_display_preferences(self):
+        if self.store_edition:
+            try:
+                save_preferences(self.lang, self.theme_choice)
+            except (OSError, ValueError):
+                # Keep the choices in memory when Windows denies a settings write.
+                pass
 
     def refresh_system_theme(self, event):
         if event.widget is self.root and self.theme_choice == "system" and sys.platform == "win32":

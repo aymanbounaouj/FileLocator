@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import tempfile
 
 from .cache import cache_size, default_cache_path
-from .distribution import PACKAGE_CACHE_NAMESPACE, distribution_channel
+from .distribution import distribution_channel
 from .engine import SearchOptions, export, search
 from .ocr import LANGUAGE_CODES, OCR, diagnose
 
@@ -16,26 +16,21 @@ from .ocr import LANGUAGE_CODES, OCR, diagnose
 PROBE_FLAG = "--filelocator-store-probe"
 FIXTURE_MARKER = "Kezunor isolated review corpus\n"
 PHRASES = {"eng": "LOCAL SEARCH", "fra": "ÉCOLE NATIONALE", "ara": "البحث المحلي"}
-STATE_KEY = "review/upgrade_fixture"
 
 
 def _state(directory, phase):
-    from .qt_updates import _settings_for
+    from .store_preferences import load_preferences, preferences_path, save_preferences
 
-    settings = _settings_for(PACKAGE_CACHE_NAMESPACE)
-    retained = settings.value(STATE_KEY) == FIXTURE_MARKER
+    retained = load_preferences() == ("fr", "dark")
     cache_present = bool(cache_size())
     result = search(directory / "documents", "portable marker",
                     options=SearchOptions(cache_path=default_cache_path()))
     if result.issues or result.cancelled or result.truncated or len(result.hits) != 5:
         raise ValueError("Unexpected installed document or cache result")
     if phase == "seed":
-        if retained or cache_present:
+        if preferences_path().exists() or cache_present:
             raise ValueError("The initial package profile is not clean")
-        settings.setValue(STATE_KEY, FIXTURE_MARKER)
-        settings.sync()
-        if settings.status() != settings.Status.NoError:
-            raise ValueError("Packaged settings could not be written")
+        save_preferences("fr", "dark")
         export(result, directory / "retained-export.csv", redact_paths=True, fields=("path", "location", "matched"))
     elif phase == "retained" and (not retained or not cache_present or result.cache_hits != 5):
         raise ValueError("The installed upgrade did not preserve packaged settings and cache hits")

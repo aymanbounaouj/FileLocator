@@ -43,6 +43,8 @@ def _desktop_smoke(folder, output, *, ocr=False):
                 data["highlighting"] = app.preview.get("highlight.first", "highlight.last") == "portable marker"
             except tk.TclError:
                 pass
+        if data["distribution"] == "store":
+            data["desktop_quality"] = _store_tk_quality(app)
         try:
             with Path(output).open("x", encoding="utf-8") as receipt:
                 json.dump(data, receipt)
@@ -52,6 +54,33 @@ def _desktop_smoke(folder, output, *, ocr=False):
     root.after(50, check)
     root.mainloop()
     return 0
+
+
+def _store_tk_quality(app):
+    """Measure the real frozen preview without changing the user's preferences."""
+    labels = []
+    for language in ("en", "fr", "ar"):
+        app.lang = language
+        app._localize()
+        labels.append(app.text("search"))
+    sample = "البحث المحلي (Q4 2026)."
+    preview = app.preview
+    preview.configure(state="normal")
+    preview.delete("1.0", "end")
+    preview.insert("1.0", sample, "rtl")
+    preview.configure(state="disabled")
+    preview.see("1.0")
+    app.root.update_idletasks()
+    indexes = (0, 2, 4, sample.index("Q"), sample.index("Q") + 1)
+    positions = [preview.bbox(f"1.{offset}") for offset in indexes]
+    x = [box[0] if box else None for box in positions]
+    rtl = None not in x and x[0] > x[1] > x[2] and x[3] < x[4]
+    focus = [app.path_entry, app.query_entry, app.go]
+    focusable = [str(widget.tk_focusNext()) != str(widget) and widget.winfo_viewable()
+                 for widget in focus]
+    return {"localized_search_labels": len(set(labels)), "arabic_preview_rtl": rtl,
+            "arabic_mixed_run_x": x, "logical_preview_preserved": preview.get("1.0", "end-1c") == sample,
+            "all_core_fields_in_focus_cycle": all(focusable)}
 
 
 def _qt_smoke(folder, output, *, ocr=False):
