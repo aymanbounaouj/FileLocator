@@ -5,6 +5,7 @@ include docs/images/*.png
 include docs/images/kezunor-demo.mp4
 include website/*.py website/*.json website/*.html website/*.css website/*.js website/*.md
 include docs/qt-licenses/*.txt
+include docs/runtime-licenses/*.txt docs/runtime-licenses/*.terms
 include docs/*.txt
 include installer/*.nsi
 include scripts/*.py

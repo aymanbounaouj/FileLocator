@@ -74,6 +74,12 @@ def main():
                 icon = observed["CFBundleIconFile"]
                 assert icon != "icon-windowed.icns" and (contents / "Resources" / icon).is_file()
                 print(f"macOS bundle metadata: {json.dumps(expected, sort_keys=True)}")
+        notices, = [*unpack.glob("notices"), *unpack.glob("*/notices")]
+        assert b"PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2" in (notices / "CPython-LICENSE.txt").read_bytes()
+        runtime_terms = Path(__file__).resolve().parents[1] / "docs" / "runtime-licenses"
+        for name in ("Tcl-license.terms", "Tk-license.terms"):
+            assert (notices / name).read_bytes() == (runtime_terms / name).read_bytes(), name
+        print("Bundled CPython, Tcl and Tk license notices verified")
         corpus = staging / "corpus"
         corpus.mkdir()
         generate(corpus, ocr=args.ocr)
