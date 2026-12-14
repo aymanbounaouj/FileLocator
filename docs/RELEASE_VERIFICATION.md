@@ -1,12 +1,22 @@
 # Verify a release or candidate
 
-Kezunor 0.4 RC1 uses `0.4.0rc1` and the proposed tag `v0.4.0-rc.1`. For an unpublished candidate, obtain the artifact and manifest from its exact GitHub Actions run. Verify the source SHA, signer workflow, per-platform SBOM and complete SHA-256 digest. Inspect `Kezunor.exe` or the corresponding native bundle metadata. The following historical verification references continue to apply to FileLocator packages.
+## Kezunor 0.4 Release Candidate 1
+
+The [GitHub prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) uses tag `v0.4.0-rc.1` and Python package version `0.4.0rc1`. The [exact release source](https://github.com/aymanbounaouj/Kezunor/tree/fb82b3558b99ff9b05046262b137671646411b5d) was verified on protected main. Download the package and its [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/SHA256SUMS.txt) before checking provenance.
+
+```text
+gh attestation verify FILE -R aymanbounaouj/Kezunor --source-ref refs/heads/main --source-digest fb82b3558b99ff9b05046262b137671646411b5d --signer-workflow aymanbounaouj/Kezunor/.github/workflows/release-candidate.yml --signer-digest fb82b3558b99ff9b05046262b137671646411b5d --deny-self-hosted-runners
+```
+
+For a native package’s CycloneDX binding, add `--predicate-type https://cyclonedx.org/bom`. SBOMs cover direct runtime components and bundled Python distributions. Native packages include their upstream license notices. [Native build and attestations](https://github.com/aymanbounaouj/Kezunor/actions/runs/49184413194)
+
+A checksum establishes byte integrity. A GitHub attestation establishes build provenance. The Windows installer and portable executable are unsigned. [Signing policy](CODE_SIGNING.md)
+
+## Historical FileLocator verification
 
 FileLocator 0.3 Release Candidate 2 uses Git tag `v0.3.0-rc.2` and Python build `0.3.0rc2`. The release artifacts were built from protected main at commit `98343bc79dba7f37a70bd5ce2042d9c3167aa323`. [Published downloads](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.2) · [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/SHA256SUMS.txt)
 
 FileLocator 0.3 Release Candidate 1 uses Git tag `v0.3.0-rc.1` and Python build `0.3.0rc1`. The public manifest covers all platform and Python packages and their SBOMs. [Published downloads](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.1) · [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.1/SHA256SUMS.txt)
-
-For Kezunor 0.4 Release Candidate 1, check `v0.4.0-rc.1`, Python version `0.4.0rc1` and the exact protected-main source linked from its release. Verify the issuer workflow, commit, and SBOM using GitHub artifact attestations before relying on the build provenance.
 
 Download the artifact and `SHA256SUMS.txt` from the same [official release](https://github.com/aymanbounaouj/Kezunor/releases). In PowerShell, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\your-download.zip` and compare the complete hash. On Linux use `sha256sum --check SHA256SUMS.txt` with the listed downloads present. On macOS use `shasum -a 256 -c SHA256SUMS.txt`.
 
