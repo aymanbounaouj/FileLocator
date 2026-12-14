@@ -1,6 +1,6 @@
 # Microsoft Store candidate
 
-Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.2.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds. This number does not change the application release status.
+Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.3.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds. This number does not change the application release status.
 
 | Partner Center field | Owner-provided value |
 | --- | --- |
@@ -34,3 +34,13 @@ The Store controls the integrity of the installed package and its Qt libraries. 
 The Store entry remains pending. Use the reviewed unsigned artifact only after checking the exact identity on the Product identity page in Partner Center. Begin with an eligible private audience or package flight if the dashboard offers one. Require fresh installed compatibility, owner approval and Microsoft certification before describing the listing as available. Store signing does not confer trust on the separate unsigned GitHub executables.
 
 [Microsoft package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) · [Store readiness](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) · [Packaged desktop behavior](https://learn.microsoft.com/en-us/windows/uwp/porting/desktop-to-uwp-behind-the-scenes) · [Existing installation and rollback](INSTALLATION.md)
+
+## Windows certification preflight
+
+The workflow runs the Windows App Certification Kit on an installed, temporarily signed copy on a disposable Windows runner. It verifies the full report, including package type, identity, version, kit exit code and per-test status. For a Desktop Bridge (Centennial) report, Microsoft lists Blocked executables as an optional S-mode compatibility test. A finding in this test remains visible in the sanitized result. Every failing required check, an incomplete report, and an unexpected optional finding still block preflight acceptance. Microsoft determines certification when an owner-approved submission is made. [Microsoft's Desktop Bridge test policy](https://learn.microsoft.com/en-us/windows/uwp/debug-test-perf/windows-desktop-bridge-app-tests#42-blocked-executables)
+
+PDF and Office parsing starts the installed Kezunor executable as a bounded worker. Tk, Qt, CPython and the freezer bootloader also contain process or shell imports. Shell associations and browser links run only when selected by the user. Optional image OCR uses Tesseract with the requested language installed. Optional scanned-PDF OCR also requires Poppler's pdftoppm. Kezunor launches the discovered local executable with argument arrays when the user enables OCR. It has no tool installer. Users in S mode or a restricted enterprise environment may be unable to run independently installed OCR tools. Native text search remains available. Disclose these conditions in the Store description and certification notes. [Store policy on non-integrated software](https://learn.microsoft.com/windows/apps/publish/store-policies#102-security)
+
+The lifecycle job installs a lower-version fixture, upgrades it in place to the reviewed package, exercises the packaged application, then uninstalls and reinstalls it. It uses only synthetic documents and leaves the fixture package and test signature on the disposable runner. This is local Windows package lifecycle evidence. Verification of delivery and updating through Microsoft Store requires a private audience or published listing.
+
+MakeAppx uses its own ZIP entry timestamps. Two same-input packing runs were verified to produce the same member order and bytes, including the manifest and block map, and different archive digests. Verify the actual release candidate using its exact checksum and build provenance. Microsoft signs the Store-delivered bytes separately.

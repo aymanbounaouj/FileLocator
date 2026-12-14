@@ -1,35 +1,100 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
+    [Parameter(Mandatory)][string]$Baseline,
+    [Parameter(Mandatory)][version]$Version,
+    [Parameter(Mandatory)][version]$BaselineVersion,
     [Parameter(Mandatory)][string]$SignTool,
     [Parameter(Mandatory)][string]$Corpus,
-    [Parameter(Mandatory)][string]$Evidence
+    [Parameter(Mandatory)][string]$Evidence,
+    [Parameter(Mandatory)][string]$LegacyInstaller,
+    [Parameter(Mandatory)][string]$NativeInstaller
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'This certificate and installation test requires an isolated GitHub-hosted Windows runner.'
 }
+if ($BaselineVersion -ge $Version) { throw 'The reviewed package must have a strictly higher version.' }
 $name = 'AymanBounaouj.Kezunor'
 $family = 'AymanBounaouj.Kezunor_s2bdte1vsevj0'
 if (Get-AppxPackage -Name $name) { throw 'Store smoke test requires a clean account.' }
+
 $root = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ('kezunor-msix-test-' + [guid]::NewGuid()))
-$fixture = Join-Path $root.FullName 'test-signed.msix'
+$fixture = Join-Path $root.FullName 'candidate-signed.msix'
+$fixtureBaseline = Join-Path $root.FullName 'baseline-signed.msix'
 Copy-Item -LiteralPath $Package -Destination $fixture
-$certificate = $null
-$trusted = $null
-try {
-    $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=B977AE43-FE47-4742-8947-CF28EAA3C5DA' -FriendlyName 'Ephemeral Kezunor package test' -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(1)
-    $cer = Join-Path $root.FullName 'test.cer'
-    Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
-    $trusted = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople'
-    & $SignTool sign /fd SHA256 /sha1 $certificate.Thumbprint $fixture
-    if ($LASTEXITCODE) { throw 'SignTool could not sign the isolated test copy.' }
-    & $SignTool verify /pa $fixture
-    if ($LASTEXITCODE) { throw 'The isolated test signature did not validate.' }
-    Add-AppxPackage -Path $fixture
+Copy-Item -LiteralPath $Baseline -Destination $fixtureBaseline
+$documents = Join-Path $Corpus 'documents'
+$originals = @{}
+Get-ChildItem -LiteralPath $Corpus -File -Recurse | ForEach-Object {
+    $originals[$_.FullName] = (Get-FileHash -LiteralPath $_.FullName).Hash
+}
+
+function Install-ReviewPackage($path, $version) {
+    Add-AppxPackage -Path $path
     $registered = Get-AppxPackage -Name $name
-    if ($registered.PackageFamilyName -ne $family) { throw 'Windows registered an unexpected package identity.' }
-    Add-Type -TypeDefinition @"
+    if ($registered.PackageFamilyName -ne $family -or [version]$registered.Version -ne $version) {
+        throw 'Windows registered an unexpected package identity or version.'
+    }
+}
+
+function Remove-ReviewPackage {
+    Get-AppxPackage -Name $name | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName }
+    if (Get-AppxPackage -Name $name) { throw 'Package uninstall did not complete.' }
+}
+
+function Invoke-PackagedProbe($label, $command) {
+    $receipt = Join-Path $root.FullName "$label.json"
+    $processId = [PackageActivation]::Start("$family!Kezunor", ($command -f $receipt))
+    $deadline = [DateTime]::UtcNow.AddSeconds(120)
+    while (!(Test-Path -LiteralPath $receipt) -and [DateTime]::UtcNow -lt $deadline) {
+        if (!(Get-Process -Id $processId -ErrorAction SilentlyContinue)) { break }
+        Start-Sleep -Milliseconds 250
+    }
+    if (!(Test-Path -LiteralPath $receipt)) { throw "Installed package produced no $label receipt." }
+    Get-Process -Id $processId -ErrorAction SilentlyContinue | Wait-Process -Timeout 15
+    Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+}
+
+function Invoke-StateProbe($phase) {
+    $result = Invoke-PackagedProbe $phase ('--filelocator-store-probe "' + $Corpus + '" "{0}" ' + $phase)
+    if ($result.phase -ne $phase -or $result.distribution -ne 'store' -or !$result.scratch_clean) {
+        throw "Invalid $phase receipt."
+    }
+    return $result
+}
+
+function Confirm-Coexistence($installer, $variant, $executable) {
+    $installed = Join-Path $root.FullName $variant
+    $instance = Start-Process -FilePath $installer -ArgumentList "/S /D=$installed" -Wait -PassThru -WindowStyle Hidden
+    if ($instance.ExitCode -ne 0) { throw "$variant installation failed." }
+    try {
+        $program = Join-Path $installed $executable
+        $receipt = Join-Path $root.FullName "$variant.json"
+        $arguments = '--filelocator-desktop-smoke "' + $documents + '" "' + $receipt + '"'
+        $launch = Start-Process -FilePath $program -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+        $desktop = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+        if ($launch.ExitCode -ne 0 -or $desktop.matches -ne 5 -or $desktop.warnings -ne 0 -or $desktop.busy) {
+            throw "$variant failed to search while the MSIX was installed."
+        }
+        $packaged = Get-AppxPackage -Name $name
+        if ($packaged.PackageFamilyName -ne $family -or [version]$packaged.Version -ne $Version) {
+            throw "$variant affected Store package registration."
+        }
+    } finally {
+        $uninstaller = Join-Path $installed 'Uninstall.exe'
+        $removal = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+        if ($removal.ExitCode -ne 0) { throw "$variant removal failed." }
+        $deadline = [DateTime]::UtcNow.AddSeconds(15)
+        while ((Test-Path -LiteralPath $uninstaller) -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 200
+        }
+        if (Test-Path -LiteralPath $uninstaller) { throw "$variant removal did not finish." }
+    }
+    return $variant
+}
+
+Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -47,16 +112,31 @@ public static class PackageActivation {
     }
 }
 "@
+
+$certificate = $null
+$trusted = $null
+try {
+    $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=B977AE43-FE47-4742-8947-CF28EAA3C5DA' -FriendlyName 'Ephemeral Kezunor package test' -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddDays(1)
+    $cer = Join-Path $root.FullName 'test.cer'
+    Export-Certificate -Cert $certificate -FilePath $cer | Out-Null
+    $trusted = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople'
+    foreach ($path in @($fixtureBaseline,$fixture)) {
+        & $SignTool sign /fd SHA256 /sha1 $certificate.Thumbprint $path
+        if ($LASTEXITCODE) { throw 'SignTool could not sign the isolated test copy.' }
+        & $SignTool verify /pa $path
+        if ($LASTEXITCODE) { throw 'The isolated test signature did not validate.' }
+    }
+    Install-ReviewPackage $fixtureBaseline $BaselineVersion
+    $seed = Invoke-StateProbe 'seed'
+    $export = Join-Path $Corpus 'retained-export.csv'
+    $exportBefore = (Get-FileHash -LiteralPath $export).Hash
+
+    Install-ReviewPackage $fixture $Version
+    $retention = Invoke-StateProbe 'retained'
     $observed = @()
     foreach ($backend in @('qt','tk')) {
-        $receipt = Join-Path $root.FullName "$backend.json"
         $switch = if ($backend -eq 'tk') { '--tk ' } else { '' }
-        $command = $switch + '--filelocator-desktop-smoke "' + $Corpus + '" "' + $receipt + '"'
-        $processId = [PackageActivation]::Start("$family!Kezunor", $command)
-        $deadline = [DateTime]::UtcNow.AddSeconds(70)
-        while (!(Test-Path -LiteralPath $receipt) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 350 }
-        if (!(Test-Path -LiteralPath $receipt)) { throw "Installed $backend produced no smoke receipt (PID $processId)." }
-        $result = Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
+        $result = Invoke-PackagedProbe $backend ($switch + '--filelocator-desktop-smoke "' + $documents + '" "{0}"')
         if ($result.backend -ne $backend -or $result.distribution -ne 'store' -or !$result.updates_managed -or
             ($result.cache_namespaces -join ',') -ne 'Kezunor.Packaged' -or $result.busy -or !$result.highlighting -or
             $result.warnings -ne 0 -or $result.matches -ne 5 -or
@@ -65,32 +145,50 @@ public static class PackageActivation {
             throw "Installed $backend acceptance failed: $($result | ConvertTo-Json -Compress)"
         }
         $observed += $result
-        Get-Process -Id $processId -ErrorAction SilentlyContinue | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
     }
-    Remove-AppxPackage -Package $registered.PackageFullName
-    if (Get-AppxPackage -Name $name) { throw 'Package uninstall did not complete.' }
-    [ordered]@{family=$family; test_signed=$true; publicly_trusted=$false; removed=$true;
-               launch_checks=$observed} | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 -Path $Evidence
+    $ocr = Invoke-StateProbe 'ocr'
+    $coexistence = @(
+        Confirm-Coexistence $LegacyInstaller 'FileLocator' 'FileLocator.exe'
+        Confirm-Coexistence $NativeInstaller 'Kezunor-installer' 'Kezunor.exe'
+    )
+
+    Remove-ReviewPackage
+    Install-ReviewPackage $fixture $Version
+    $reinstalled = Invoke-StateProbe 'reinstalled'
+    Remove-ReviewPackage
+    if ((Get-FileHash -LiteralPath $export).Hash -ne $exportBefore) {
+        throw 'An external export changed during installed lifecycle testing.'
+    }
+    foreach ($entry in $originals.GetEnumerator()) {
+        if ((Get-FileHash -LiteralPath $entry.Key).Hash -ne $entry.Value) {
+            throw 'An original synthetic document changed.'
+        }
+    }
+    [ordered]@{
+        family=$family; test_signed=$true; publicly_trusted=$false; removed=$true
+        baseline_version=$BaselineVersion.ToString(); upgraded_version=$Version.ToString()
+        launch_checks=$observed; clean_install=$seed; retained=$retention; reinstalled=$reinstalled
+        coexistence=$coexistence; external_files_preserved=$true; ocr=$ocr
+    } | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path $Evidence
+
     $kit = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/App Certification Kit/appcert.exe'
-    $destination = Split-Path $Evidence
-    $certification = [ordered]@{status='NOT RUN'; exit_code=$null; checks=@()}
+    $destination = Join-Path (Split-Path $Evidence) 'wack-summary.json'
     if (Test-Path -LiteralPath $kit) {
         $report = Join-Path $root.FullName 'wack.xml'
         & $kit reset
         if ($LASTEXITCODE) { throw 'Windows App Certification Kit could not reset.' }
         & $kit test -appxpackagepath $fixture -reportoutputpath $report
-        $certification.exit_code = $LASTEXITCODE
+        $kitExitCode = $LASTEXITCODE
         if (Test-Path -LiteralPath $report) {
-            [xml]$result = Get-Content -LiteralPath $report -Raw
-            $certification.status = [string]$result.REPORT.OVERALL_RESULT
-            $certification.checks = @($result.SelectNodes('//TEST') | ForEach-Object {
-                [ordered]@{check=$_.GetAttribute('NAME'); result=$_.SelectSingleNode('RESULT').InnerText}
-            })
+            python scripts/wack_release_gate.py summarize $report $destination $kitExitCode
+            if ($LASTEXITCODE) { throw 'Windows certification report could not be read.' }
         } else {
-            $certification.status = 'NO REPORT'
+            @{status='NO REPORT'; exit_code=$kitExitCode; checks=@()} |
+                ConvertTo-Json | Set-Content -Encoding utf8 $destination
         }
+    } else {
+        @{status='NOT RUN'; checks=@()} | ConvertTo-Json | Set-Content -Encoding utf8 $destination
     }
-    $certification | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $destination 'wack-summary.json')
 } finally {
     Get-AppxPackage -Name $name | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue }
     if ($trusted) { Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($trusted.Thumbprint)" -ErrorAction SilentlyContinue }

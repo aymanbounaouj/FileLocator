@@ -22,6 +22,7 @@ FOUNDATION = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 RESCAP = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities}"
 LOGOS = {"StoreLogo": 50, "Square150x150Logo": 150, "Square44x44Logo": 44}
 BLOCK_BYTES = 65536
+LIFECYCLE_BASELINE = "1.0.2.0"
 BLOCK_MAP = "{http://schemas.microsoft.com/appx/2010/blockmap}"
 DOCX_TEMPLATE_SOURCE = ("_internal", "docx", "templates", "default-docx-template")
 
@@ -32,13 +33,13 @@ def package_family():
     return STORE_NAME + "_" + "".join(alphabet[publisher_hash >> shift & 31] for shift in range(60, -1, -5))
 
 
-def validate_manifest(raw):
+def validate_manifest(raw, version=STORE_VERSION):
     document = ET.fromstring(raw)
     identity = document.find(FOUNDATION + "Identity")
     properties = document.find(FOUNDATION + "Properties")
     platform = document.find(f"{FOUNDATION}Dependencies/{FOUNDATION}TargetDeviceFamily")
     app = document.find(f"{FOUNDATION}Applications/{FOUNDATION}Application")
-    required = {"Name": STORE_NAME, "Publisher": STORE_PUBLISHER, "Version": STORE_VERSION, "ProcessorArchitecture": "x64"}
+    required = {"Name": STORE_NAME, "Publisher": STORE_PUBLISHER, "Version": version, "ProcessorArchitecture": "x64"}
     if identity is None or identity.attrib != required or package_family() != STORE_FAMILY:
         raise ValueError("Manifest identity does not match the reserved Store product")
     if (properties.findtext(FOUNDATION + "PublisherDisplayName") != AUTHOR
@@ -52,13 +53,13 @@ def validate_manifest(raw):
         raise ValueError("Expected only the full-trust desktop capability")
 
 
-def verify_msix(package, expected=None):
+def verify_msix(package, expected=None, version=STORE_VERSION):
     with ZipFile(package) as archive:
         # MakeAppx writes URI-encoded member names and uses native paths in the block map.
         names = {unquote(name, errors="strict").replace("\\", "/"): name for name in archive.namelist()}
         if len({name.casefold() for name in names}) != len(archive.infolist()):
             raise ValueError("Ambiguous MSIX member names")
-        validate_manifest(archive.read("AppxManifest.xml"))
+        validate_manifest(archive.read("AppxManifest.xml"), version)
         block_map = ET.fromstring(archive.read("AppxBlockMap.xml"))
         if block_map.get("HashMethod") != "http://www.w3.org/2001/04/xmlenc#sha256":
             raise ValueError("MSIX block map must use SHA-256")
@@ -111,18 +112,24 @@ def stage_portable(source, folder):
                 shutil.copyfileobj(source_file, destination)
 
 
-def build(portable, makeappx, destination):
+def build(portable, makeappx, destination, *, lifecycle_baseline=False):
     from PIL import Image
 
     if destination.exists():
         raise FileExistsError(destination)
     subprocess.run(["git", "diff", "--exit-code", "HEAD", "--"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     epoch = int(subprocess.check_output(["git", "show", "-s", "--format=%ct", "HEAD"], cwd=ROOT, text=True))
-    validate_manifest(MANIFEST.read_bytes())
+    manifest = MANIFEST.read_bytes()
+    validate_manifest(manifest)
+    version = LIFECYCLE_BASELINE if lifecycle_baseline else STORE_VERSION
+    if lifecycle_baseline:
+        # Both lifecycle builds contain the same application. Only the package identity version changes.
+        manifest = manifest.replace(f'Version="{STORE_VERSION}"'.encode(), f'Version="{version}"'.encode())
+        validate_manifest(manifest, version)
     with TemporaryDirectory(prefix="kezunor-msix-") as staging:
         folder = Path(staging)
         stage_portable(portable, folder)
-        shutil.copyfile(MANIFEST, folder / "AppxManifest.xml")
+        (folder / "AppxManifest.xml").write_bytes(manifest)
         artwork = folder / "Assets"
         artwork.mkdir()
         with Image.open(ROOT / "filelocator" / ICON_PNG) as original:
@@ -140,7 +147,7 @@ def build(portable, makeappx, destination):
                 files[item.relative_to(folder).as_posix()] = digest.hexdigest()
         subprocess.run([str(makeappx), "pack", "/d", staging, "/p", str(destination), "/h", "SHA256"],
                        check=True, timeout=300)
-        verify_msix(destination, files)
+        verify_msix(destination, files, version)
 
 
 def main():
@@ -149,11 +156,13 @@ def main():
     parser.add_argument("--portable", type=Path)
     parser.add_argument("--makeappx", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--lifecycle-baseline", action="store_true", help="Build the lower-version test fixture")
     config = parser.parse_args()
-    if config.verify and not any((config.portable, config.makeappx, config.output)):
+    if config.verify and not any((config.portable, config.makeappx, config.output, config.lifecycle_baseline)):
         print(f"Verified {verify_msix(config.verify)} MSIX payload files and {STORE_FAMILY}")
     elif not config.verify and all((config.portable, config.makeappx, config.output)):
-        build(config.portable.resolve(strict=True), config.makeappx.resolve(strict=True), config.output.resolve())
+        build(config.portable.resolve(strict=True), config.makeappx.resolve(strict=True), config.output.resolve(),
+              lifecycle_baseline=config.lifecycle_baseline)
         print(f"Built and verified {config.output.name}")
     else:
         parser.error("Use --verify PACKAGE or provide --portable, --makeappx and --output")

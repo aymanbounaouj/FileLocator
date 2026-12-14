@@ -8,6 +8,7 @@ from time import monotonic
 from .worker import WORKER_FLAG
 from .distribution import distribution_channel, managed_updates
 from .cache import cache_paths
+from .store_probe import PROBE_FLAG
 
 SMOKE_FLAG = "--filelocator-desktop-smoke"
 
@@ -105,6 +106,10 @@ def main():
     if args[:1] == [WORKER_FLAG]:
         from .worker import main as parse
         return parse(args[1:])
+    if args[:1] == [PROBE_FLAG] and len(args) == 4 and args[-1] in ("seed", "retained", "reinstalled", "ocr"):
+        from .store_probe import read_probe
+
+        return read_probe(*args[1:])
     fallback = args[:1] == ["--tk"]
     if fallback:
         args = args[1:]

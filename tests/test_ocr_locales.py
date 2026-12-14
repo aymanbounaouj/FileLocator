@@ -35,7 +35,9 @@ def installed_languages():
     ("ara", "البحث المحلي"),
 ])
 def test_ocr_locale(tmp_path, installed_languages, language, phrase, format):
-    from PIL import Image, ImageDraw, ImageFont, features
+    from PIL import features
+
+    from ocr_fixtures import render_sample
 
     require_ocr(language in installed_languages, f"Tesseract language {language} is unavailable")
     if format == "pdf":
@@ -44,22 +46,9 @@ def test_ocr_locale(tmp_path, installed_languages, language, phrase, format):
         require_ocr(features.check_feature("raqm"), "Pillow text shaping is unavailable")
     filename = "arial.ttf" if sys.platform == "win32" else "DejaVuSans.ttf"
     try:
-        font = ImageFont.truetype(filename, 64 if language == "ara" else 61)
+        picture = render_sample(language, phrase, filename)
     except OSError:
         require_ocr(False, f"Test font {filename} is unavailable")
-    picture = Image.new("RGB", (1600, 500) if language == "ara" else (930, 200), "white")
-    draw = ImageDraw.Draw(picture)
-    if language == "ara":
-        lines = [
-            "تعليمات استخدام البرنامج",
-            f"يمكنك استخدام {phrase} للعثور على الملفات",
-            "يعمل التطبيق بدون إنترنت",
-        ]
-        for row, line in enumerate(lines):
-            draw.text((1450, 80 + row * 110), line, font=font, fill="black",
-                      anchor="ra", direction="rtl", language="ar")
-    else:
-        draw.text((465, 100), phrase, font=font, fill="black", anchor="mm")
     source = tmp_path / f"synthetic.{format}"
     if format == "png":
         picture.save(source, dpi=(150, 150))
