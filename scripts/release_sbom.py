@@ -67,7 +67,8 @@ def artifact_properties(paths):
     names = set()
     for path in sorted(paths, key=lambda entry: entry.name):
         name = path.name
-        allowed = (f"{native_build_stem()}.zip", f"{native_build_stem()}.tar.gz", f"{native_build_stem()}-setup.exe")
+        allowed = (f"{native_build_stem()}.zip", f"{native_build_stem()}.tar.gz",
+                   f"{native_build_stem()}-setup.exe", f"{native_build_stem()}.msix")
         if name not in allowed or name in names or path.is_symlink() or not path.is_file():
             raise ValueError("Provide unique native release packages with their canonical filenames")
         with path.open("rb") as artifact:
@@ -113,7 +114,7 @@ def inventory(commit, artifacts=()):
         named_component("Tcl", tcl_version, "TCL"),
         named_component("Tk", tk_version, "TCL"),
     ])
-    if platform.system() == "Windows":
+    if platform.system() == "Windows" and (not artifacts or any(path.suffix != ".msix" for path in artifacts)):
         native["NSIS (setup stub)"] = named_component("NSIS (setup stub)", "3.13", "Zlib")
     application = {"type": "application", "bom-ref": f"{PRODUCT_NAME}@{commit}", "name": PRODUCT_NAME,
                    "version": __version__, "licenses": [{"license": {"id": LICENSE}}],

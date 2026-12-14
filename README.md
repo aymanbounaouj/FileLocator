@@ -30,7 +30,7 @@ Search inside PDFs, Word documents, spreadsheets and text files on your device. 
 | macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-macos-arm64.tar.gz) |
 | Python | [Wheel, source distribution and requirements](docs/DOWNLOAD.md) |
 
-The Windows installer is recommended. Both Windows downloads contain unsigned executables and may trigger reputation warnings. The portable ZIP runs from a separate folder. Upgrading from FileLocator requires a manual first upgrade. Kezunor 0.4 RC1 is a prerelease.
+The Windows installer is recommended. Both Windows downloads contain unsigned executables and may trigger reputation warnings. The portable ZIP runs from a separate folder. Upgrading from FileLocator requires a manual first upgrade. Kezunor 0.4 RC1 is a prerelease. A Microsoft Store package is in preparation. [Store packaging and migration](docs/MSIX.md)
 
 [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [SHA-256 and build provenance](docs/RELEASE_VERIFICATION.md) · [Signing and Windows warnings](docs/CODE_SIGNING.md)
 

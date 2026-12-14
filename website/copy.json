@@ -168,6 +168,11 @@
           "Migration and rollback",
           "Keep your original files and exports in place. If you need to roll back, use the verified historical package and the migration guide.",
           "docs/MIGRATION.md"
+        ],
+        [
+          "Microsoft Store candidate",
+          "The Windows x64 Store package is in preparation. Store signing applies to the Store package. The GitHub installer and portable ZIP have their own signature status.",
+          "docs/MSIX.md"
         ]
       ],
       "security": [
@@ -416,6 +421,11 @@
           "Migration et retour arrière",
           "Laissez les documents et exports en place. Le guide et les archives vérifiées permettent de revenir à la version précédente.",
           "docs/MIGRATION.md"
+        ],
+        [
+          "Préversion pour le Microsoft Store",
+          "Le paquet Windows x64 pour le Microsoft Store est en préparation. La signature du Store s’applique à ce paquet. L’installateur et le ZIP portable sur GitHub ont leur propre statut de signature.",
+          "docs/MSIX.md"
         ]
       ],
       "security": [
@@ -664,6 +674,11 @@
           "الترحيل والرجوع",
           "احتفظ بالمستندات الأصلية والتصديرات في أماكنها. استخدم الدليل والحزم السابقة الموثقة للرجوع عند الحاجة.",
           "docs/MIGRATION.md"
+        ],
+        [
+          "نسخة قيد الإعداد لمتجر Microsoft",
+          "تجري تهيئة حزمة ويندوز x64 للمتجر. يسري توقيع المتجر على حزمته. لمثبّت GitHub وملف ZIP المحمول حالة توقيع مستقلة.",
+          "docs/MSIX.md"
         ]
       ],
       "security": [

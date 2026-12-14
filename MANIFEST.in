@@ -16,3 +16,4 @@ include .github/workflows/*.yml
 include .github/dependabot.yml
 include .github/ISSUE_TEMPLATE/*.yml
 include .github/PULL_REQUEST_TEMPLATE.md
+include packaging/msix/AppxManifest.xml
