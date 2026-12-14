@@ -225,8 +225,15 @@ def units(path: Path, warn: Callable[[str], None], *, ocr=None, cancelled=lambda
         else:
             warn("Image: OCR found no readable text")
     else:
+        raw = bytearray()
         with open_regular(path) as source:
-            raw = source.read(MAX_FILE + 1)
+            while len(raw) <= MAX_FILE:
+                if cancelled():
+                    raise Cancelled()
+                chunk = source.read(min(64 * 1024, MAX_FILE + 1 - len(raw)))
+                if not chunk:
+                    break
+                raw.extend(chunk)
         if len(raw) > MAX_FILE:
             raise ValueError("File exceeds the 50 MiB read limit")
         encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
