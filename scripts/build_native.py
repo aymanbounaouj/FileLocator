@@ -192,6 +192,17 @@ def macos_spec(options, work):
     return spec
 
 
+def windows_manifest(target):
+    from PyInstaller.utils.win32.winmanifest import create_application_manifest
+
+    manifest = create_application_manifest()
+    settings = b"<windowsSettings>"
+    if manifest.count(settings) != 1:
+        raise RuntimeError("Unexpected Windows app manifest layout")
+    dpi = b'<dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>'
+    target.write_bytes(manifest.replace(settings, settings + dpi))
+
+
 def build(output):
     system = platform.system()
     base = native_build_stem()
@@ -211,7 +222,10 @@ def build(output):
         if system == "Windows":
             metadata = work / "windows-version.txt"
             windows_metadata(metadata)
-            options.extend(("--icon", str(ROOT / "filelocator" / ICON_ICO), "--version-file", str(metadata)))
+            manifest = work / "windows-app.manifest"
+            windows_manifest(manifest)
+            options.extend(("--icon", str(ROOT / "filelocator" / ICON_ICO), "--version-file", str(metadata),
+                            "--manifest", str(manifest)))
         options.extend(("--add-data", f"{ROOT / 'filelocator' / ICON_PNG}:filelocator",
                         "--collect-binaries", "pypdfium2_raw",
                         "--collect-data", "pypdfium2_raw", "--collect-data", "pypdfium2"))

@@ -12,8 +12,6 @@ from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from PIL import Image
-
 from filelocator.distribution import STORE_FAMILY, STORE_MIN_WINDOWS, STORE_NAME, STORE_PUBLISHER, STORE_VERSION
 from filelocator.identity import AUTHOR, EXECUTABLE_NAME, ICON_PNG, PRODUCT_NAME
 
@@ -114,6 +112,8 @@ def stage_portable(source, folder):
 
 
 def build(portable, makeappx, destination):
+    from PIL import Image
+
     if destination.exists():
         raise FileExistsError(destination)
     subprocess.run(["git", "diff", "--exit-code", "HEAD", "--"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)

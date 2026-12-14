@@ -205,9 +205,13 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
                 with patch.dict(os.environ, {"LOCALAPPDATA": str(appdata)}):
                     assert default_cache_path() == cache_path
-                assert (installed / LEGACY_EXECUTABLE_NAME).read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
                 verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-kezunor.json", large=True)
-                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "legacy-shortcut.json", large=True)
+                alias = installed / LEGACY_EXECUTABLE_NAME
+                if previous_executable == LEGACY_EXECUTABLE_NAME:
+                    assert alias.read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
+                    verify_app(alias, corpus, area / "legacy-shortcut.json", large=True)
+                else:
+                    assert not alias.exists(), "A fresh Kezunor baseline has no legacy launcher to migrate"
                 assert all(path.read_bytes() == content for path, content in user_data.items())
                 uninstall()
                 assert keep.read_bytes() == b"preserve during upgrade and uninstall"

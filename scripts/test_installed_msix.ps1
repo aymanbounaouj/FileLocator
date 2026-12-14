@@ -73,13 +73,24 @@ public static class PackageActivation {
                launch_checks=$observed} | ConvertTo-Json -Depth 6 | Set-Content -Encoding utf8 -Path $Evidence
     $kit = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/App Certification Kit/appcert.exe'
     $destination = Split-Path $Evidence
+    $certification = [ordered]@{status='NOT RUN'; exit_code=$null; checks=@()}
     if (Test-Path -LiteralPath $kit) {
+        $report = Join-Path $root.FullName 'wack.xml'
         & $kit reset
-        & $kit test -appxpackagepath $fixture -reportoutputpath (Join-Path $destination 'wack.xml')
-        "WACK exit code $LASTEXITCODE" | Set-Content (Join-Path $destination 'wack-status.txt')
-    } else {
-        'NOT RUN: Windows App Certification Kit is unavailable on this runner.' | Set-Content (Join-Path $destination 'wack-status.txt')
+        if ($LASTEXITCODE) { throw 'Windows App Certification Kit could not reset.' }
+        & $kit test -appxpackagepath $fixture -reportoutputpath $report
+        $certification.exit_code = $LASTEXITCODE
+        if (Test-Path -LiteralPath $report) {
+            [xml]$result = Get-Content -LiteralPath $report -Raw
+            $certification.status = [string]$result.REPORT.OVERALL_RESULT
+            $certification.checks = @($result.SelectNodes('//TEST') | ForEach-Object {
+                [ordered]@{check=$_.GetAttribute('NAME'); result=$_.SelectSingleNode('RESULT').InnerText}
+            })
+        } else {
+            $certification.status = 'NO REPORT'
+        }
     }
+    $certification | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $destination 'wack-summary.json')
 } finally {
     Get-AppxPackage -Name $name | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName -ErrorAction SilentlyContinue }
     if ($trusted) { Remove-Item -LiteralPath "Cert:\LocalMachine\TrustedPeople\$($trusted.Thumbprint)" -ErrorAction SilentlyContinue }
