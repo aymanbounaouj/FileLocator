@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from .identity import LEGACY_UPDATE_SETTINGS_NAMESPACE, UPDATE_SETTINGS_NAMESPACE, __version__
+from .distribution import PACKAGE_CACHE_NAMESPACE, distribution_channel
 from .update_strings import update_text
 from .updates import CHANNELS, CHECK_INTERVAL, CHECK_TIMEOUT, Result, automatic_due, check_updates
 
@@ -75,7 +76,11 @@ class DesktopUpdates(QObject):
     def __init__(self, window, settings=None, checker=check_updates):
         super().__init__(window)
         self.window = window
-        self.settings = settings if settings is not None else load_update_settings()
+        self.distribution = distribution_channel()
+        self.managed = self.distribution != "desktop"
+        if settings is None:
+            settings = _settings_for(PACKAGE_CACHE_NAMESPACE) if self.managed else load_update_settings()
+        self.settings = settings
         self.settings.setFallbacksEnabled(False)
         self.checker = checker
         self.pending = None
@@ -89,7 +94,8 @@ class DesktopUpdates(QObject):
         self.poller.timeout.connect(self.collect)
         self.scheduler = QTimer(self, interval=60_000)
         self.scheduler.timeout.connect(self.schedule)
-        self.scheduler.start()
+        if not self.managed:
+            self.scheduler.start()
 
     def text(self, key):
         return update_text(self.window.lang, key)
@@ -120,7 +126,7 @@ class DesktopUpdates(QObject):
             self.start(automatic=True)
 
     def start(self, *, automatic=False):
-        if self.closed or self.pending is not None:
+        if self.managed or self.closed or self.pending is not None:
             return
         if automatic and (not self.enabled or self.window.private):
             return
@@ -250,6 +256,13 @@ class DesktopUpdates(QObject):
         self.dialog = dialog
 
         layout.addWidget(QLabel(self.text("title"), objectName="title"))
+        if self.managed:
+            self.window.paragraph(layout, self.text("store_managed" if self.distribution == "store" else "package_managed"))
+            self.window.paragraph(layout, f"{self.text('current')} · {__version__}")
+            close = self.button(layout, "close", dialog.close)
+            dialog.show()
+            close.setFocus()
+            return dialog
         self.window.paragraph(layout, self.text("notice"))
         self.privacy_label = self.window.paragraph(layout, self.text("private"))
         self.automatic = QCheckBox(self.text("auto"), checked=self.enabled)
@@ -314,6 +327,8 @@ class DesktopUpdates(QObject):
             self.cancel_check()
 
     def render(self):
+        if self.managed:
+            return
         if not self.dialog:
             return
         self.privacy_label.setVisible(self.window.private)

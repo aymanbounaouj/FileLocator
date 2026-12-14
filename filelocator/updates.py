@@ -217,6 +217,10 @@ def check_updates(channel, *, installed=__version__, target=None, cancelled=lamb
     """Compare supported releases without accepting provider-supplied destinations."""
     if channel not in CHANNELS:
         raise ValueError("Unknown update channel")
+    from .distribution import managed_updates
+
+    if managed_updates():
+        return Result("managed")
     current = Version(installed)
     target = target or platform_assets()
     if target is None:

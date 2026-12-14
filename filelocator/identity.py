@@ -32,7 +32,7 @@ TAGLINE = "Private. Precise. Local."
 FILE_DESCRIPTION = f"{PRODUCT_NAME} Desktop Document Search"
 SETUP_DESCRIPTION = f"{FILE_DESCRIPTION} Setup"
 
-__version__ = "0.4.0rc1"
+__version__ = "0.4.0rc2"
 RELEASE_VERSION, _, _candidate = __version__.partition("rc")
 RELEASE_CANDIDATE = int(_candidate) if _candidate else None
 DISPLAY_VERSION = ".".join(RELEASE_VERSION.split(".")[:2])
