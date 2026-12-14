@@ -6,7 +6,7 @@
 
 Search inside PDFs, Word documents, spreadsheets and notes. Kezunor shows the original match in context, with a page, cell, paragraph or line you can navigate to.
 
-[![Protected main CI](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [Published FileLocator RC2](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.2) · [MIT license](LICENSE)
+[![Protected main CI](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [Kezunor 0.4 RC1](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) · [MIT license](LICENSE)
 
 ![Kezunor highlighting the search phrase in synthetic release notes](docs/images/kezunor-search.png)
 
@@ -14,15 +14,17 @@ Search inside PDFs, Word documents, spreadsheets and notes. Kezunor shows the or
 
 ## Download
 
-Find the Windows installer, portable ZIP, Linux and macOS packages, Python distributions, SHA-256 manifest and SBOMs on the [official releases page](https://github.com/aymanbounaouj/Kezunor/releases). FileLocator users need a manual first upgrade. The following links are the historical FileLocator 0.3 RC2 downloads.
+[Kezunor 0.4 RC1](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) · [Official website](https://aymanbounaouj.github.io/Kezunor/)
 
 | Platform | Download |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64.zip) |
-| Linux x64 | [Ubuntu-compatible package](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-linux-x86_64.tar.gz) |
-| macOS Apple silicon | [ARM64 package](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/FileLocator-0.3.0rc2-macos-arm64.tar.gz) |
+| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64.zip) |
+| Linux x64 | [Ubuntu-compatible archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-linux-x86_64.tar.gz) |
+| macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-macos-arm64.tar.gz) |
 
-[SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.3.0-rc.2/SHA256SUMS.txt) · [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [Verify a build](docs/RELEASE_VERIFICATION.md)
+The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned. FileLocator users need a manual first upgrade.
+
+[SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/SHA256SUMS.txt) · [Python packages and SBOMs](docs/DOWNLOAD.md) · [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [Build verification](docs/RELEASE_VERIFICATION.md) · [Historical FileLocator RC2](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.2)
 
 ## Search on your device
 
