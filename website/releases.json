@@ -1,0 +1,254 @@
+{
+  "repository": "aymanbounaouj/Kezunor",
+  "repository_id": 1493157359,
+  "releases": [
+    {
+      "tag": "v0.4.0-rc.1",
+      "id": 480949038,
+      "title": "Kezunor 0.4 \u2014 Release Candidate 1",
+      "commit": "fb82b3558b99ff9b05046262b137671646411b5d",
+      "date": "2026-12-14T00:31:11Z",
+      "prerelease": true,
+      "legacy": false,
+      "assets": [
+        {
+          "id": 877070774,
+          "name": "Kezunor-0.4.0rc1-linux-x86_64.tar.gz",
+          "size": 104489823,
+          "digest": "sha256:1ae40d6d930bdea06791ab92f831f85cb16db10e1b6eef9d5ced0845e40dfccc"
+        },
+        {
+          "id": 877070765,
+          "name": "Kezunor-0.4.0rc1-macos-arm64.tar.gz",
+          "size": 50907783,
+          "digest": "sha256:e7cb8f5790af362121c96733dcfe459819597d73cf3ae6672915461985082573"
+        },
+        {
+          "id": 877070775,
+          "name": "Kezunor-0.4.0rc1-windows-x86_64-setup.exe",
+          "size": 66580254,
+          "digest": "sha256:5bf462357cbd14df92d197ebc09157d734f483a35ca29d286076d97201190a3b"
+        },
+        {
+          "id": 877070869,
+          "name": "Kezunor-0.4.0rc1-windows-x86_64.zip",
+          "size": 66391812,
+          "digest": "sha256:3387209328baf0a16e8b5fe71dead68deebd980e15a8f52af0022ff572ba886f"
+        },
+        {
+          "id": 877070909,
+          "name": "SBOM-Kezunor-0.4.0rc1-linux-x86_64.cdx.json",
+          "size": 6237,
+          "digest": "sha256:e84b3af349fd099d04cae9f01e672c82c88394bad425d88e3f0bc06df925e267"
+        },
+        {
+          "id": 877070974,
+          "name": "SBOM-Kezunor-0.4.0rc1-macos-arm64.cdx.json",
+          "size": 6233,
+          "digest": "sha256:2f6f1c33af72e8e9472d9627592046d05157a320fcef18762f604f9e98446597"
+        },
+        {
+          "id": 877071017,
+          "name": "SBOM-Kezunor-0.4.0rc1-windows-x86_64.cdx.json",
+          "size": 6764,
+          "digest": "sha256:934f76f3a7517afca55774b27e994475f97b57fae55d35a9867a495c6cfe286c"
+        },
+        {
+          "id": 877071059,
+          "name": "SHA256SUMS.txt",
+          "size": 952,
+          "digest": "sha256:16f96c889140cd216f397ab19a87c56187f9eedca275d894cfb4e50252d36699"
+        },
+        {
+          "id": 877070773,
+          "name": "kezunor_desktop-0.4.0rc1-py3-none-any.whl",
+          "size": 117254,
+          "digest": "sha256:12573aa290c1f8fb295dfd01946b3ef80f5fdc5ae5df1aa2011093132f2a396f"
+        },
+        {
+          "id": 877070772,
+          "name": "kezunor_desktop-0.4.0rc1.tar.gz",
+          "size": 1047396,
+          "digest": "sha256:810fd31e54d9088a43efaf0cc55d9b201d07965213ee624f8752ae2f70d0f133"
+        }
+      ]
+    },
+    {
+      "tag": "v0.3.0-rc.2",
+      "id": 479934725,
+      "title": "FileLocator 0.3 \u2014 Release Candidate 2",
+      "commit": "98343bc79dba7f37a70bd5ce2042d9c3167aa323",
+      "date": "2026-12-12T23:44:19Z",
+      "prerelease": true,
+      "legacy": true,
+      "assets": [
+        {
+          "id": 872241861,
+          "name": "FileLocator-0.3.0rc2-linux-x86_64.tar.gz",
+          "size": 104035855,
+          "digest": "sha256:3cb93a8f0f5f7b520f037ba744cdcbc599ebb887506b033fe30351f6a348844a"
+        },
+        {
+          "id": 872241863,
+          "name": "FileLocator-0.3.0rc2-macos-arm64.tar.gz",
+          "size": 50455069,
+          "digest": "sha256:06dbc08a3b3c1e1ffa4ca774480038ca2c762ed8ef654460c10423d08a9f9360"
+        },
+        {
+          "id": 872241869,
+          "name": "FileLocator-0.3.0rc2-windows-x86_64-setup.exe",
+          "size": 66144115,
+          "digest": "sha256:e46b0db8b902162124bfe77ae0f543b86981e6e486f87c320447b0a04992a8e8"
+        },
+        {
+          "id": 872241866,
+          "name": "FileLocator-0.3.0rc2-windows-x86_64.zip",
+          "size": 65935642,
+          "digest": "sha256:c1f2bceb922bc2c046c028ac27d37ffe88a91fecff267af10a6dd9050f940489"
+        },
+        {
+          "id": 872242053,
+          "name": "SBOM-FileLocator-0.3.0rc2-linux-x86_64.cdx.json",
+          "size": 5977,
+          "digest": "sha256:854c6ae3c51557262708b7ae19fa228a06b4ea9c0422c07f70b20a5ce04642ba"
+        },
+        {
+          "id": 872242092,
+          "name": "SBOM-FileLocator-0.3.0rc2-macos-arm64.cdx.json",
+          "size": 5973,
+          "digest": "sha256:874fab13b2cce8a1ae6612d15b9bc15477aed8e2022a19f026ecf55424ffec57"
+        },
+        {
+          "id": 872241976,
+          "name": "SBOM-FileLocator-0.3.0rc2-windows-x86_64.cdx.json",
+          "size": 6492,
+          "digest": "sha256:17c3fc0313ab4dd93f850ae2b67557773f5d8f8e39b02deb71c6db74f6b5be4c"
+        },
+        {
+          "id": 872246616,
+          "name": "SHA256SUMS.txt",
+          "size": 988,
+          "digest": "sha256:a9e2308c6436087308e0d1bc0b2794664d287851dce63614652f7303934cee38"
+        },
+        {
+          "id": 872241858,
+          "name": "filelocator_desktop-0.3.0rc2-py3-none-any.whl",
+          "size": 111018,
+          "digest": "sha256:8833122e38db0cb9180cb50eba3fef018bd881027932a036127c689c279bf403"
+        },
+        {
+          "id": 872241900,
+          "name": "filelocator_desktop-0.3.0rc2.tar.gz",
+          "size": 626537,
+          "digest": "sha256:b110ce84553cf9aa70b9e6b5396b5e8a7766aa898ee7635e55196891d2645df9"
+        }
+      ]
+    },
+    {
+      "tag": "v0.3.0-rc.1",
+      "id": 479581418,
+      "title": "FileLocator 0.3 \u2014 Release Candidate 1",
+      "commit": "b2a1dce3277617178801dbf7d0f10375cf0d0f04",
+      "date": "2026-12-12T15:23:56Z",
+      "prerelease": true,
+      "legacy": true,
+      "assets": [
+        {
+          "id": 870619246,
+          "name": "FileLocator-0.3.0rc1-linux-x86_64.tar.gz",
+          "size": 99920946,
+          "digest": "sha256:dd62c33751f831199eff50e408529a38dcca424bed73cf349284df8f6ca6188d"
+        },
+        {
+          "id": 870619240,
+          "name": "FileLocator-0.3.0rc1-macos-arm64.tar.gz",
+          "size": 46686907,
+          "digest": "sha256:912d982d49601e5d51135771f871f0932e02dd9eeeed1564566ae45be055185d"
+        },
+        {
+          "id": 870619274,
+          "name": "FileLocator-0.3.0rc1-windows-x86_64-setup.exe",
+          "size": 61986861,
+          "digest": "sha256:5a3b1b3521b5f6eb7cd90e714b803dcd2c81bfb1c7545aa39583b1bbd8d9be2c"
+        },
+        {
+          "id": 870619314,
+          "name": "FileLocator-0.3.0rc1-windows-x86_64.zip",
+          "size": 61721614,
+          "digest": "sha256:22816cff68461cf5d5cad021b7af1643dce76bda72ad82ee819818f193b08a39"
+        },
+        {
+          "id": 870619331,
+          "name": "SBOM-FileLocator-0.3.0rc1-linux-x86_64.cdx.json",
+          "size": 5355,
+          "digest": "sha256:33631cf1f3878d06849a40057c15e4028c193b0a07d12a935c6b66a082322a11"
+        },
+        {
+          "id": 870619386,
+          "name": "SBOM-FileLocator-0.3.0rc1-macos-arm64.cdx.json",
+          "size": 5351,
+          "digest": "sha256:0a06829efcc349fa2323e24fee040a502e044daf280631d51e556fdaf666798f"
+        },
+        {
+          "id": 870619442,
+          "name": "SBOM-FileLocator-0.3.0rc1-windows-x86_64.cdx.json",
+          "size": 5844,
+          "digest": "sha256:72baaad96d219b312c60291accd0c4d37e4c4ebd840fcdfbc32f5e1bc8c34512"
+        },
+        {
+          "id": 870619507,
+          "name": "SHA256SUMS.txt",
+          "size": 988,
+          "digest": "sha256:2d70014f6084cfc8154969ad9093ea8dcd8c14ffc2f852496615de57dea3b17a"
+        },
+        {
+          "id": 870619244,
+          "name": "filelocator_desktop-0.3.0rc1-py3-none-any.whl",
+          "size": 108767,
+          "digest": "sha256:5f3caded275f3f731d55e01d5f4d1461f8921a61c2e06a1f1bc9137fb0721f17"
+        },
+        {
+          "id": 870619235,
+          "name": "filelocator_desktop-0.3.0rc1.tar.gz",
+          "size": 617681,
+          "digest": "sha256:8e71ec0e9db660c933ac7712388a25b1b23b71fcb4dfd0c2ba42354b180e4874"
+        }
+      ]
+    },
+    {
+      "tag": "v0.2.0-rc.1",
+      "id": 478886029,
+      "title": "FileLocator 0.2.0 RC 1",
+      "commit": "dfd927af6c31393a659bbb0048e5cb14da8ccc41",
+      "date": "2026-12-11T22:00:38Z",
+      "prerelease": true,
+      "legacy": true,
+      "assets": [
+        {
+          "id": 867432277,
+          "name": "FileLocator-0.2.0rc1-windows-x86_64.zip",
+          "size": 28813770,
+          "digest": "sha256:8b2bd43505adf0d3334f8e905ba70d0e92878a65afa70ef137178376f46f2148"
+        },
+        {
+          "id": 867432276,
+          "name": "SHA256SUMS.txt",
+          "size": 320,
+          "digest": "sha256:a0c425005d8b7bea6be77a003a3a7dd6bdc1b5cd5ee3b6eae66a4a7fffd2db79"
+        },
+        {
+          "id": 867432269,
+          "name": "filelocator_desktop-0.2.0rc1-py3-none-any.whl",
+          "size": 31135,
+          "digest": "sha256:7bee32cf6f47893162a487e465971170715ffc644323b9a8ffc2e59681537d42"
+        },
+        {
+          "id": 867432272,
+          "name": "filelocator_desktop-0.2.0rc1.tar.gz",
+          "size": 108226,
+          "digest": "sha256:e4236f2a7d771500c310d58d9a540b5030f85fb50d0cf0d65908dff0da7cfd43"
+        }
+      ]
+    }
+  ]
+}

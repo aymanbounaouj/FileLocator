@@ -17,7 +17,7 @@ The Windows R7.1 executable uses CPython 3.14.11 with Tcl/Tk 9.0.5. Original str
 - Qt supplies the Unicode text engine for editable fields, result cells, headings, warnings, settings, help and preview. The preview uses plain text and extra selection formatting, so applying a highlight does not split or rewrite the underlying text runs.
 - The preview stores the logical source separately from Qt's displayed paragraph separators. Cursor positions use UTF-16 and map back to Python character boundaries for selection and clipboard. CRLF uses one layout position, and supplementary characters use two UTF-16 code units. Search and JSON export continue to use original code-point offsets. Directional controls and combining marks stay in the source and logical output.
 - Both frontends use the existing search worker, filter/sort logic, source navigation policy, location formatter and export field policy. The document parsers, resource controls, OCR, SQLite cache, export writers and CLI are shared.
-- The Qt shell retains the sage navigation, green primary button, desktop split panes and original icon strokes and illustrations. Widget font metrics, combo boxes, scrollbars and keyboard focus drawing use Qt Widgets. See [Qt distribution and license notices](QT_DISTRIBUTION.md).
+- The Qt shell retains the sage navigation, green primary button, desktop split panes and original icon strokes and illustrations. Widget font metrics, combo boxes, scrollbars and keyboard focus drawing use Qt Widgets. See [Qt distribution and license notices](../../QT_DISTRIBUTION.md).
 
 ## Verification entry points
 

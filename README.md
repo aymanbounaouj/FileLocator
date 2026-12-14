@@ -1,52 +1,47 @@
-<img src="filelocator/icon.png" width="56" height="56" align="left" alt="">
+<img src="filelocator/icon.png" alt="" width="64" align="right">
 
-# Kezunor 0.4
+# Kezunor
 
-**Release Candidate 1** · Private. Precise. Local.
+**Private. Precise. Local.**
 
-Search inside PDFs, Word documents, spreadsheets and notes. Kezunor shows the original match in context, with a page, cell, paragraph or line you can navigate to.
+Search inside PDFs, Word documents, spreadsheets and text files on your device. See each match in its original context and jump to its page, paragraph, cell or line.
 
-[![Protected main CI](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [Kezunor 0.4 RC1](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) · [MIT license](LICENSE)
+[Download Kezunor 0.4 RC1 for Windows](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe) · [All downloads](docs/DOWNLOAD.md) · [Official website](https://aymanbounaouj.github.io/Kezunor/) · [Preview release notes](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1)
 
-![Kezunor highlighting the search phrase in synthetic release notes](docs/images/kezunor-search.png)
+[![Tests on protected main](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [MIT license](LICENSE)
 
-[Watch the 10-second desktop demo](docs/images/kezunor-demo.mp4) · [Transcript](docs/DEMO.md) · [French dark theme](docs/images/kezunor-dark-fr.png) · [Arabic RTL](docs/images/kezunor-arabic.png)
+![Kezunor highlighting the phrase “project notes” in a synthetic document](docs/images/kezunor-search.png)
 
-## Download
+[10-second desktop demo](docs/images/kezunor-demo.mp4) · [Transcript](docs/DEMO.md) · [French dark theme](docs/images/kezunor-dark-fr.png) · [Arabic RTL](docs/images/kezunor-arabic.png)
 
-[Kezunor 0.4 RC1](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) · [Official website](https://aymanbounaouj.github.io/Kezunor/)
+## Find the passage you need
 
-| Platform | Download |
+- Search PDFs, Word files, spreadsheets and text. Use exact, flexible, Arabic-aware, fuzzy or bounded regular-expression matching.
+- Read the highlighted original text. Filter results by type or path and choose which fields to export.
+- Use optional on-device OCR for images and scanned PDFs with supported local OCR tools.
+- Switch among English, French and Arabic. Arabic uses right-to-left layout. Light and dark themes are available.
+
+## Install or upgrade
+
+| Platform | Preview download |
 | --- | --- |
 | Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64.zip) |
 | Linux x64 | [Ubuntu-compatible archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-linux-x86_64.tar.gz) |
 | macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-macos-arm64.tar.gz) |
+| Python | [Wheel, source distribution and requirements](docs/DOWNLOAD.md) |
 
-The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned. FileLocator users need a manual first upgrade.
+The Windows installer is recommended. Both Windows downloads contain unsigned executables and may trigger reputation warnings. The portable ZIP runs from a separate folder. Upgrading from FileLocator requires a manual first upgrade. Kezunor 0.4 RC1 is a prerelease.
 
-[SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/SHA256SUMS.txt) · [Python packages and SBOMs](docs/DOWNLOAD.md) · [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [Build verification](docs/RELEASE_VERIFICATION.md) · [Historical FileLocator RC2](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.3.0-rc.2)
+[Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [SHA-256 and build provenance](docs/RELEASE_VERIFICATION.md) · [Signing and Windows warnings](docs/CODE_SIGNING.md)
 
-## Search on your device
+## Your documents stay local
 
-- Search exact, normalized, Arabic-aware, fuzzy or bounded regex queries. Optional OCR reads images and scanned PDFs using locally installed tools.
-- Inspect the highlighted original text and narrow results by file type or path. Export only the fields you choose.
-- Search and preview work offline. Caching is opt-in. The Qt updater can check on request and offers optional scheduled notifications with Stable and Preview channels.
+Search, preview and OCR work offline. Persistent caching is opt-in. Optional update checks contact GitHub for public release metadata and do not send your documents, searches or local paths. Exports are saved where you choose.
 
-[English](docs/USER_GUIDE.md#english) · [Français](docs/USER_GUIDE.md#fran%C3%A7ais) · [العربية](docs/USER_GUIDE.md#العربية) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
+[Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Update channels](docs/UPDATE_SYSTEM.md)
 
-## Run from source
+## Get help or contribute
 
-Use CPython 3.10 or newer. Optional image OCR requires Python 3.11 or newer, and the Tk fallback requires Tk.
-
-~~~powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-build.lock
-.\.venv\Scripts\python.exe -m pip install --no-build-isolation -c requirements-dev.lock -e ".[qt,ocr,drag]"
-.\.venv\Scripts\python.exe -m kezunor
-~~~
-
-Use `.venv/bin/python` on Linux and macOS. Use `python -m kezunor --tk` for the Tk desktop. After installation, `kezunor ./documents "project notes" --mode flexible --type pdf` runs the CLI. The existing `filelocator` commands remain aliases.
-
-[Architecture](docs/ARCHITECTURE.md) · [Updates](docs/UPDATE_SYSTEM.md) · [OCR setup](docs/OCR.md) · [Changelog](CHANGELOG.md) · [Roadmap](docs/ROADMAP.md) · [Website source](website/README.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md)
+[User guide](docs/USER_GUIDE.md) · [OCR setup](docs/OCR.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Support](SUPPORT.md) · [Build from source and contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md)
 
 Designed & developed by Ayman Bounaouj. [Developer profile](https://github.com/aymanbounaouj) · [Third-party notices](THIRD_PARTY_NOTICES.md)

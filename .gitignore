@@ -28,3 +28,20 @@ private/
 *.xlsx
 report*.json
 report*.csv
+
+# Local credentials and verification outputs
+*.env
+*.env.*
+*.kdbx
+*.token
+*.secret
+*.log
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.audit/
+.audit-*/
+evidence/
+release-evidence/
+private-fixtures/
+staging-private/

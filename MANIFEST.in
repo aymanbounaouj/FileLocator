@@ -1,9 +1,10 @@
 include LICENSE README.md SECURITY.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md PRIVACY.md SUPPORT.md CODE_OF_CONDUCT.md CHANGELOG.md
 include start-windows.bat requirements-build.lock requirements-dev.lock requirements-release.lock
 include docs/*.md
-include docs/images/*.png
+include docs/images/kezunor-arabic.png docs/images/kezunor-dark-fr.png docs/images/kezunor-search.png
 include docs/images/kezunor-demo.mp4
-include website/*.py website/*.json website/*.html website/*.css website/*.js website/*.md
+include website/build.py website/catalog.py website/verify_public_release.py
+include website/copy.json website/releases.json website/index.html website/site.css website/theme.js website/README.md
 include docs/qt-licenses/*.txt
 include docs/runtime-licenses/*.txt docs/runtime-licenses/*.terms
 include docs/*.txt

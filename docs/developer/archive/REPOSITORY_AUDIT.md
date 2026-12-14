@@ -13,4 +13,4 @@ RC1 displayed an empty preview until manual selection and reported zero matches 
 
 Source review identified gaps in export redaction and session cleanup. Export could include complete paths and warning strings. Shutdown could end while a parser thread was still cleaning up. OCR tool output and cache sidecar handling needed clearer bounds and errors. R7 addresses these in the desktop, exporter, OCR tools and cache handling.
 
-Resource controls limit malformed document impact. Parser workers inherit the current user’s privileges. Discovery checks reduce link and reparse risks. Local filesystem changes between checks and opens remain a residual limitation. [Threat model](THREAT_MODEL.md)
+Resource controls limit malformed document impact. Parser workers inherit the current user’s privileges. Discovery checks reduce link and reparse risks. Local filesystem changes between checks and opens remain a residual limitation. [Threat model](../../THREAT_MODEL.md)

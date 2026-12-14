@@ -1,158 +1,746 @@
 {
   "en": {
-    "published_download_info": "Download Kezunor 0.4 Release Candidate 1. Verify the SHA-256 checksum before opening a package. Windows packages are unsigned.",
-    "published_updates": "FileLocator users need a manual first upgrade. Kezunor offers opt-in Qt notifications on Stable and Preview channels.",
-    "description": "Search inside PDFs, Word documents, spreadsheets and notes on your device.",
-    "skip": "Skip to content",
-    "sections": "Sections",
-    "download_title": "Downloads",
-    "guides": "Installation and updates",
-    "privacy": "Privacy",
-    "language_label": "Language",
-    "theme": "Appearance",
-    "system": "System",
-    "light": "Light",
-    "dark": "Dark",
-    "candidate_label": "Release Candidate",
-    "headline": "Find the line you came for.",
-    "setup_label": "Download Windows installer",
-    "all_downloads": "All downloads",
-    "shot_alt": "The desktop shows a search result, its source line, and a highlighted match in a sample document.",
-    "shot_legend": "Desktop search with a synthetic sample document.",
-    "download_info": "The links below are for the published FileLocator 0.3 RC2. Kezunor 0.4 RC1 is awaiting review. Verify the checksum before opening a package. Windows packages are unsigned.",
-    "release_notes": "Read the release notes",
-    "windows": "Windows x64 installer",
-    "recommended": "Recommended · installs for your account",
-    "portable": "Windows x64 portable",
-    "portable_hint": "Extract to a new folder and launch the app",
-    "zip_label": "Download portable ZIP",
-    "ubuntu": "Tested on Ubuntu",
-    "linux_label": "Download Linux package",
-    "mac_label": "Download macOS package",
-    "hashes_label": "SHA-256 manifest",
-    "verify": "Verification guide",
-    "guides_description": "Set up the desktop, update from an earlier build, or return to a previous version.",
-    "install": "Install or migrate",
-    "install_description": "Use the same registered folder when upgrading an installed copy. Keep your previous portable folder until you verify the new build.",
-    "installation_guide": "Installation and migration guide",
-    "updates": "Check for a release",
-    "updates_description": "FileLocator RC2 updates manually. The Kezunor candidate adds opt-in notifications in Qt, with Stable and Preview channels.",
-    "official_release": "Open the official prerelease",
-    "privacy_description": "Search and optional OCR run on your device. Extracted-text caching is opt-in. Source files are read in place. Exports can contain paths or excerpts, depending on the fields you select.",
-    "security": "Security policy",
-    "credit": "Designed & developed by",
-    "source": "Source on GitHub",
-    "features": "Search and verify",
-    "formats_title": "Search across formats",
-    "formats_description": "Run exact, fuzzy, Arabic-aware or bounded pattern searches across PDFs, Word, Excel and text.",
-    "locations_title": "See where each match came from",
-    "locations_description": "Open a highlighted preview and jump to the page, cell, paragraph or line containing the match.",
-    "ocr_title": "Read scans with local OCR",
-    "ocr_description": "Search scanned PDFs and images with separately installed OCR tools.",
-    "support": "Support on GitHub"
+    "nav": {
+      "home": "Home",
+      "features": "Features",
+      "downloads": "Downloads",
+      "releases": "Releases",
+      "changelog": "Changelog",
+      "updates": "Updates",
+      "documentation": "Documentation",
+      "installation": "Installation and migration",
+      "security": "Security and trust",
+      "privacy": "Privacy",
+      "troubleshooting": "Troubleshooting",
+      "support": "Support",
+      "about": "About"
+    },
+    "ui": {
+      "skip": "Skip to content",
+      "navigation": "Main navigation",
+      "menu": "Menu",
+      "language": "Languages",
+      "theme": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "tagline": "Private. Precise. Local.",
+      "get": "Get Kezunor",
+      "explore": "See how search works",
+      "preview": "Preview",
+      "stable": "Stable",
+      "no_stable": "No stable release yet.",
+      "current": "Current preview",
+      "platform_filter": "Filter by platform",
+      "windows": "Windows",
+      "linux": "Linux",
+      "macos": "macOS",
+      "python": "Python",
+      "installer": "Installer",
+      "portable": "Portable ZIP",
+      "desktop": "Desktop archive",
+      "wheel": "Wheel",
+      "source": "Source archive",
+      "integrity": "SHA-256 and signature",
+      "download": "Download",
+      "published": "Published",
+      "requirements": "System requirements",
+      "verified": "Verified release",
+      "provenance": "Build provenance and SBOMs",
+      "notes": "Official release notes",
+      "archive": "Legacy FileLocator archive",
+      "archived_intro": "Historical downloads for rollback",
+      "history": "Kezunor release history",
+      "recommended": "Recommended",
+      "unsigned": "Windows binaries are unsigned.",
+      "native_status": "Native build provenance verified. Platform signing is not asserted here.",
+      "python_status": "Python source provenance verified.",
+      "windows_req": "Windows x64. Install per user or run the extracted ZIP.",
+      "linux_req": "Ubuntu-compatible x64 Linux. See the Qt runtime requirements.",
+      "macos_req": "Apple silicon (ARM64).",
+      "python_req": "Python 3.10 or newer. For source installs, use an isolated environment.",
+      "image_alt": "Genuine Kezunor desktop screenshot using synthetic documents.",
+      "license": "Open source under the MIT license",
+      "credit": "Designed by Ayman Bounaouj",
+      "github": "Source on GitHub",
+      "signing": "Code signing policy",
+      "assets": "All release assets",
+      "checksums": "SHA-256 manifest",
+      "archived_assets": "Archived assets",
+      "previous": "Previous versions"
+    },
+    "lead": {
+      "home": "Find what matters.\nKeep it yours.",
+      "features": "Find the match in context.",
+      "downloads": "Download Kezunor",
+      "releases": "Release center",
+      "changelog": "What changed",
+      "updates": "Stay on your channel",
+      "documentation": "Find your way around",
+      "installation": "Install or move from FileLocator",
+      "security": "Security and trust",
+      "privacy": "Search stays with you",
+      "troubleshooting": "Get back to your search",
+      "support": "Get support",
+      "about": "About Kezunor"
+    },
+    "intro": {
+      "home": "Search PDFs, Word documents, spreadsheets and notes on your device.",
+      "features": "Search your documents and see exactly where the text appears.",
+      "downloads": "Choose your platform and verify the package before opening it.",
+      "releases": "Published builds, source commits and verification records from the official repository.",
+      "changelog": "Changes in the current preview and the history of earlier builds.",
+      "updates": "Choose Stable or Preview. Kezunor checks for updates only when requested or enabled.",
+      "documentation": "Start searching, learn the formats, or check how Kezunor handles your files.",
+      "installation": "Choose a native package or use Python. FileLocator users make a manual first upgrade.",
+      "security": "Verify what you download and understand the protections in the application.",
+      "privacy": "Kezunor processes searches and OCR locally. The public site uses no analytics or advertising.",
+      "troubleshooting": "Common checks for installation, search, and optional OCR.",
+      "support": "Use the public issue tracker for product feedback and private reporting for vulnerabilities.",
+      "about": "Kezunor is a free, open-source desktop document search app."
+    },
+    "content": {
+      "features": [
+        [
+          "Search across formats",
+          "Find text in PDF, DOCX, XLSX and plain-text files. OCR can read supported images and scanned pages when the optional local tools are installed.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "Open the original match",
+          "Navigate to a line, page, paragraph or cell. Use literal, flexible, fuzzy or bounded regex matching and narrow results by path or file type.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "Keep control of results",
+          "Review matches in context, export selected fields and optionally cache extracted text. Privacy mode disables persistent cache writes.",
+          "PRIVACY.md"
+        ]
+      ],
+      "changelog": [
+        [
+          "Kezunor 0.4 RC1",
+          "This preview continues FileLocator under the Kezunor name and preserves the legacy commands and Windows upgrade path. It ships native Windows, Linux and Apple silicon packages and an optional update checker.",
+          "CHANGELOG.md"
+        ]
+      ],
+      "updates": [
+        [
+          "Stable and Preview",
+          "Stable excludes prereleases. Preview can offer the newest supported prerelease to an older installation. The app discovers the project by permanent repository ID.",
+          "docs/UPDATE_SYSTEM.md"
+        ],
+        [
+          "Your choice",
+          "Automatic checks are off by default. A check retrieves release metadata, and opening the release page requires your action. Kezunor does not silently install updates.",
+          "docs/UPDATE_SYSTEM.md"
+        ]
+      ],
+      "documentation": [
+        [
+          "User guide",
+          "Search modes, supported formats, result navigation and keyboard shortcuts.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "OCR setup",
+          "Install the optional OCR tools and language data locally.",
+          "docs/OCR.md"
+        ],
+        [
+          "Architecture",
+          "Read how the desktop, CLI, parser workers and optional cache fit together.",
+          "docs/ARCHITECTURE.md"
+        ]
+      ],
+      "installation": [
+        [
+          "Windows",
+          "Close FileLocator before an in-place upgrade. Run the x64 installer for a per-user installation and retain the registered path. For portable use, unpack the ZIP into a separate folder.",
+          "docs/MIGRATION.md"
+        ],
+        [
+          "Linux and macOS",
+          "Extract the native archive. Launch Kezunor inside the Linux folder or open Kezunor.app on Apple silicon. See the installation guide for Qt and OCR prerequisites.",
+          "docs/INSTALLATION.md"
+        ],
+        [
+          "Migration and rollback",
+          "Keep your original files and exports in place. If you need to roll back, use the verified historical package and the migration guide.",
+          "docs/MIGRATION.md"
+        ]
+      ],
+      "security": [
+        [
+          "Verify your download",
+          "Use the complete SHA-256 value and GitHub attestations to verify the downloaded bytes and the build source. Native releases publish CycloneDX inventories.",
+          "docs/RELEASE_VERIFICATION.md"
+        ],
+        [
+          "Code signing policy",
+          "The current Windows installer and portable executable are unsigned. SmartScreen reputation and publisher signing are separate. Leave Windows protections enabled.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "Report a vulnerability",
+          "Use GitHub private vulnerability reporting. Share a synthetic example and the affected version when possible.",
+          "SECURITY.md"
+        ],
+        [
+          "Parser containment",
+          "Document extraction runs in workers with process, time and resource limits. The threat model explains the boundaries.",
+          "docs/THREAT_MODEL.md"
+        ]
+      ],
+      "privacy": [
+        [
+          "Local processing",
+          "Document contents and search results stay on your device unless you choose to export or share them. Disable the optional cache or clear it from settings.",
+          "PRIVACY.md"
+        ],
+        [
+          "Updates and website",
+          "The update check contacts GitHub when requested or enabled. This static site stores only your selected theme locally. GitHub serves the site and downloads under its own privacy policy.",
+          "PRIVACY.md"
+        ]
+      ],
+      "troubleshooting": [
+        [
+          "Windows warning",
+          "Review the unsigned release status and confirm the official download and its digest. Contact your administrator if device policy blocks execution.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "No match or failed OCR",
+          "Try a different search mode, clear filters and confirm the document type. Check the OCR tool path and language data for scans.",
+          "docs/TROUBLESHOOTING.md"
+        ],
+        [
+          "Missing runtime on Linux",
+          "Use the Ubuntu-compatible x64 build and check the platform dependencies listed in the Qt guide.",
+          "docs/QT_DISTRIBUTION.md"
+        ]
+      ],
+      "support": [
+        [
+          "Report a bug",
+          "Include the version, operating system, package and steps to reproduce. Use a synthetic document and remove private paths from logs and screenshots.",
+          "SUPPORT.md"
+        ],
+        [
+          "Contribute",
+          "Read the contribution guide before sending a pull request. Tests and review keep fixes reproducible.",
+          "CONTRIBUTING.md"
+        ]
+      ],
+      "about": [
+        [
+          "The project",
+          "Kezunor continues FileLocator as a local-first search application by Ayman Bounaouj and contributors.",
+          "README.md"
+        ],
+        [
+          "License and notices",
+          "Project source is MIT licensed. Bundled components carry their upstream notices.",
+          "THIRD_PARTY_NOTICES.md"
+        ]
+      ]
+    }
   },
   "fr": {
-    "published_download_info": "Téléchargez Kezunor 0.4, version candidate 1. Vérifiez la somme SHA-256 avant d’ouvrir une archive. Les paquets Windows sont sans signature.",
-    "published_updates": "La première mise à niveau depuis FileLocator est manuelle. Kezunor propose des notifications facultatives dans Qt, sur les canaux Stable et Aperçu.",
-    "description": "Recherchez dans vos PDF, documents Word, tableurs et notes directement sur votre appareil.",
-    "skip": "Aller au contenu",
-    "sections": "Rubriques",
-    "download_title": "Téléchargements",
-    "guides": "Installation et mises à jour",
-    "privacy": "Confidentialité",
-    "language_label": "Langue",
-    "theme": "Apparence",
-    "system": "Système",
-    "light": "Clair",
-    "dark": "Sombre",
-    "candidate_label": "Version candidate",
-    "headline": "Retrouvez le passage qui compte.",
-    "setup_label": "Télécharger l’installateur Windows",
-    "all_downloads": "Tous les téléchargements",
-    "shot_alt": "L’application affiche un résultat, sa ligne d’origine et le texte surligné dans un document de démonstration.",
-    "shot_legend": "Recherche dans un document de démonstration fictif.",
-    "download_info": "Les liens ci-dessous concernent FileLocator 0.3 RC2, la version publiée. Kezunor 0.4 RC1 est en cours de validation. Vérifiez l’empreinte du paquet Windows avant de l’ouvrir. Il est sans signature.",
-    "release_notes": "Lire les notes de version",
-    "windows": "Installateur Windows x64",
-    "recommended": "Recommandé · installation pour votre compte",
-    "portable": "Version portable Windows x64",
-    "portable_hint": "Extrayez l’archive dans un nouveau dossier et lancez l’application",
-    "zip_label": "Télécharger le ZIP portable",
-    "ubuntu": "Testé sur Ubuntu",
-    "linux_label": "Télécharger le paquet Linux",
-    "mac_label": "Télécharger le paquet macOS",
-    "hashes_label": "Empreintes SHA-256",
-    "verify": "Guide de vérification",
-    "guides_description": "Installez l’application, mettez à jour une version antérieure ou revenez à la version précédente.",
-    "install": "Installer ou migrer",
-    "install_description": "Conservez le dossier d’installation enregistré lors d’une mise à jour. Pour la version portable, gardez l’ancien dossier jusqu’à la vérification.",
-    "installation_guide": "Guide d’installation et de migration",
-    "updates": "Rechercher une version",
-    "updates_description": "FileLocator RC2 se met à jour manuellement. La version candidate de Kezunor ajoute des notifications facultatives dans Qt, sur les canaux Stable et Aperçu.",
-    "official_release": "Ouvrir la préversion officielle",
-    "privacy_description": "La recherche et l’OCR facultatif s’exécutent sur votre appareil. Le cache du texte extrait est facultatif. Les documents restent à leur emplacement. Vos exports peuvent contenir des chemins ou des extraits selon les champs choisis.",
-    "security": "Politique de sécurité",
-    "credit": "Conçu et développé par",
-    "source": "Code source sur GitHub",
-    "features": "Rechercher et vérifier",
-    "formats_title": "Rechercher dans plusieurs formats",
-    "formats_description": "Recherchez dans les fichiers PDF, Word, Excel et texte avec des modes exact, approximatif ou adapté à l’arabe.",
-    "locations_title": "Retrouver l’emplacement du résultat",
-    "locations_description": "Consultez le passage surligné et accédez à la page, à la cellule, au paragraphe ou à la ligne.",
-    "ocr_title": "Lire les scans avec l’OCR local",
-    "ocr_description": "Recherchez dans les PDF numérisés et les images avec des outils OCR installés séparément.",
-    "support": "Assistance sur GitHub"
+    "nav": {
+      "home": "Accueil",
+      "features": "Fonctionnalités",
+      "downloads": "Téléchargements",
+      "releases": "Versions",
+      "changelog": "Journal des changements",
+      "updates": "Mises à jour",
+      "documentation": "Documentation",
+      "installation": "Installation et migration",
+      "security": "Sécurité et confiance",
+      "privacy": "Confidentialité",
+      "troubleshooting": "Dépannage",
+      "support": "Assistance",
+      "about": "À propos"
+    },
+    "ui": {
+      "skip": "Aller au contenu",
+      "navigation": "Navigation principale",
+      "menu": "Menu",
+      "language": "Langues",
+      "theme": "Thème",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre",
+      "tagline": "Privé. Précis. Local.",
+      "get": "Obtenir Kezunor",
+      "explore": "Découvrir la recherche",
+      "preview": "Aperçu",
+      "stable": "Stable",
+      "no_stable": "Aucune version stable publiée.",
+      "current": "Aperçu actuel",
+      "platform_filter": "Choisir une plateforme",
+      "windows": "Windows",
+      "linux": "Linux",
+      "macos": "macOS",
+      "python": "Python",
+      "installer": "Programme d’installation",
+      "portable": "ZIP portable",
+      "desktop": "Archive de bureau",
+      "wheel": "Wheel",
+      "source": "Archive source",
+      "integrity": "SHA-256 et signature",
+      "download": "Télécharger",
+      "published": "Publié",
+      "requirements": "Configuration requise",
+      "verified": "Version vérifiée",
+      "provenance": "Provenance et SBOM",
+      "notes": "Notes de version officielles",
+      "archive": "Archives FileLocator",
+      "archived_intro": "Téléchargements pour revenir à une version antérieure",
+      "history": "Historique de Kezunor",
+      "recommended": "Recommandé",
+      "unsigned": "Les exécutables Windows sont sans signature.",
+      "native_status": "Provenance de compilation vérifiée. La signature du système n’est pas attestée ici.",
+      "python_status": "Provenance du paquet Python vérifiée.",
+      "windows_req": "Windows x64. Installez pour votre compte ou utilisez le ZIP extrait.",
+      "linux_req": "Linux x64 compatible Ubuntu. Consultez les prérequis Qt.",
+      "macos_req": "Apple silicon (ARM64).",
+      "python_req": "Python 3.10 ou ultérieur. Utilisez un environnement isolé pour installer les sources.",
+      "image_alt": "Capture réelle de Kezunor sur des documents synthétiques.",
+      "license": "Open source sous licence MIT",
+      "credit": "Conçu par Ayman Bounaouj",
+      "github": "Sources sur GitHub",
+      "signing": "Code signing policy",
+      "assets": "Tous les fichiers",
+      "checksums": "Manifeste SHA-256",
+      "archived_assets": "Archives",
+      "previous": "Versions précédentes"
+    },
+    "lead": {
+      "home": "Trouvez l’essentiel.\nGardez-le pour vous.",
+      "features": "Retrouvez le résultat dans son contexte.",
+      "downloads": "Télécharger Kezunor",
+      "releases": "Centre des versions",
+      "changelog": "Les nouveautés",
+      "updates": "Choisissez votre canal",
+      "documentation": "Prenez Kezunor en main",
+      "installation": "Installer ou migrer depuis FileLocator",
+      "security": "Sécurité et confiance",
+      "privacy": "Vos recherches restent chez vous",
+      "troubleshooting": "Reprenez votre recherche",
+      "support": "Obtenir de l’aide",
+      "about": "À propos de Kezunor"
+    },
+    "intro": {
+      "home": "Recherchez dans vos PDF, documents Word, feuilles de calcul et notes sur votre appareil.",
+      "features": "Recherchez dans vos documents et repérez précisément le passage trouvé.",
+      "downloads": "Choisissez votre plateforme et vérifiez le paquet avant de l’ouvrir.",
+      "releases": "Versions publiées, commits source et preuves de vérification issus du dépôt officiel.",
+      "changelog": "Modifications de l’aperçu actuel et historique des versions antérieures.",
+      "updates": "Choisissez Stable ou Aperçu. Kezunor vérifie les mises à jour sur demande ou après activation.",
+      "documentation": "Lancez une recherche, découvrez les formats ou consultez le traitement des fichiers.",
+      "installation": "Choisissez un paquet natif ou Python. Les utilisateurs de FileLocator effectuent une première mise à niveau manuelle.",
+      "security": "Vérifiez vos téléchargements et consultez les protections de l’application.",
+      "privacy": "Kezunor traite vos recherches et l’OCR localement. Le site n’utilise ni publicité ni mesure d’audience.",
+      "troubleshooting": "Vérifications utiles pour l’installation, la recherche et l’OCR facultatif.",
+      "support": "Utilisez les tickets publics pour les retours et le signalement privé pour les vulnérabilités.",
+      "about": "Kezunor est une application de recherche documentaire gratuite et open source."
+    },
+    "content": {
+      "features": [
+        [
+          "Rechercher dans plusieurs formats",
+          "Trouvez du texte dans les fichiers PDF, DOCX, XLSX et texte brut. L’OCR facultatif traite les images et les pages numérisées avec des outils locaux.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "Repérer le résultat",
+          "Accédez à la ligne, à la page, au paragraphe ou à la cellule. Choisissez une recherche exacte, souple, floue ou une expression régulière limitée.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "Maîtriser les résultats",
+          "Prévisualisez les résultats, exportez les champs retenus et activez si besoin le cache du texte extrait. Le mode privé désactive les écritures persistantes.",
+          "PRIVACY.md"
+        ]
+      ],
+      "changelog": [
+        [
+          "Kezunor 0.4 RC1",
+          "Cet aperçu succède à FileLocator. Il conserve les anciennes commandes et le parcours de mise à niveau Windows. Il ajoute les notifications facultatives et propose des paquets natifs.",
+          "CHANGELOG.md"
+        ]
+      ],
+      "updates": [
+        [
+          "Stable et Aperçu",
+          "Le canal Stable exclut les préversions. Aperçu peut proposer une préversion compatible à une installation plus ancienne. Le dépôt est repéré par son identifiant permanent.",
+          "docs/UPDATE_SYSTEM.md"
+        ],
+        [
+          "Vérifier sur demande",
+          "La vérification automatique est désactivée par défaut. La consultation du site de téléchargement nécessite votre intervention.",
+          "docs/UPDATE_SYSTEM.md"
+        ]
+      ],
+      "documentation": [
+        [
+          "Guide utilisateur",
+          "Modes de recherche, formats, navigation et raccourcis clavier.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "Configuration OCR",
+          "Installez localement les outils OCR facultatifs et les données linguistiques.",
+          "docs/OCR.md"
+        ],
+        [
+          "Architecture",
+          "Découvrez les composants du bureau, de la CLI, des processus d’extraction et du cache.",
+          "docs/ARCHITECTURE.md"
+        ]
+      ],
+      "installation": [
+        [
+          "Windows",
+          "Fermez FileLocator avant la mise à niveau. Exécutez l’installateur x64 pour votre compte en gardant le dossier enregistré. Extrayez la version portable dans un dossier séparé.",
+          "docs/MIGRATION.md"
+        ],
+        [
+          "Linux et macOS",
+          "Extrayez l’archive. Lancez Kezunor sous Linux ou ouvrez Kezunor.app sur Apple silicon. Le guide détaille les prérequis Qt et OCR.",
+          "docs/INSTALLATION.md"
+        ],
+        [
+          "Migration et retour arrière",
+          "Laissez les documents et exports en place. Le guide et les archives vérifiées permettent de revenir à la version précédente.",
+          "docs/MIGRATION.md"
+        ]
+      ],
+      "security": [
+        [
+          "Vérifier le téléchargement",
+          "Comparez la somme SHA-256 complète et contrôlez les attestations GitHub. Des inventaires CycloneDX sont disponibles pour les paquets natifs.",
+          "docs/RELEASE_VERIFICATION.md"
+        ],
+        [
+          "Signature du code",
+          "L’installateur et la version portable Windows ne sont pas signés. La réputation SmartScreen et la signature de l’éditeur sont distinctes. Gardez les protections actives.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "Signaler une vulnérabilité",
+          "Utilisez le signalement privé GitHub. Préparez un exemple synthétique et indiquez la version concernée.",
+          "SECURITY.md"
+        ],
+        [
+          "Isolation des analyseurs",
+          "L’extraction s’exécute dans des processus soumis à des limites. Le modèle de menace explique ces limites.",
+          "docs/THREAT_MODEL.md"
+        ]
+      ],
+      "privacy": [
+        [
+          "Traitement local",
+          "Vos documents et résultats restent sur l’appareil, sauf export ou partage à votre initiative. Vous pouvez désactiver ou vider le cache.",
+          "PRIVACY.md"
+        ],
+        [
+          "Site et mises à jour",
+          "La vérification consulte GitHub sur demande ou après activation. Le site mémorise seulement le thème choisi. GitHub héberge le site et les téléchargements.",
+          "PRIVACY.md"
+        ]
+      ],
+      "troubleshooting": [
+        [
+          "Avertissement Windows",
+          "Vérifiez la provenance, la somme de contrôle et l’état de signature. Consultez l’administrateur si une règle de votre appareil bloque l’exécution.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "Résultat absent ou OCR en échec",
+          "Essayez un autre mode et réinitialisez les filtres. Vérifiez les outils OCR et les données linguistiques pour les documents numérisés.",
+          "docs/TROUBLESHOOTING.md"
+        ],
+        [
+          "Dépendance Linux manquante",
+          "Utilisez le paquet x64 compatible Ubuntu et consultez les prérequis Qt.",
+          "docs/QT_DISTRIBUTION.md"
+        ]
+      ],
+      "support": [
+        [
+          "Signaler un problème",
+          "Indiquez la version, le système, le paquet et les étapes. Utilisez un document synthétique et retirez les chemins privés des captures et journaux.",
+          "SUPPORT.md"
+        ],
+        [
+          "Contribuer",
+          "Consultez le guide de contribution avant de proposer une modification.",
+          "CONTRIBUTING.md"
+        ]
+      ],
+      "about": [
+        [
+          "Le projet",
+          "Kezunor poursuit le projet FileLocator, créé par Ayman Bounaouj avec ses contributeurs.",
+          "README.md"
+        ],
+        [
+          "Licence et notices",
+          "Les sources du projet sont sous licence MIT. Les composants inclus conservent leurs notices.",
+          "THIRD_PARTY_NOTICES.md"
+        ]
+      ]
+    }
   },
   "ar": {
-    "published_download_info": "نزّل Kezunor 0.4، الإصدار المرشح الأول. تحقّق من بصمة SHA-256 قبل فتح الحزمة. حزم ويندوز غير موقّعة.",
-    "published_updates": "تتطلب الترقية الأولى من FileLocator تثبيتًا يدويًا. يقدّم Kezunor إشعارات اختيارية في Qt عبر القناتين المستقرة والتجريبية.",
-    "description": "ابحث داخل ملفات PDF ومستندات Word والجداول والملاحظات على جهازك.",
-    "skip": "انتقل إلى المحتوى",
-    "sections": "الأقسام",
-    "download_title": "التنزيلات",
-    "guides": "التثبيت والتحديثات",
-    "privacy": "الخصوصية",
-    "language_label": "اللغة",
-    "theme": "المظهر",
-    "system": "النظام",
-    "light": "فاتح",
-    "dark": "داكن",
-    "candidate_label": "الإصدار المرشح",
-    "headline": "اعثر على السطر الذي تبحث عنه.",
-    "setup_label": "تنزيل مثبّت ويندوز",
-    "all_downloads": "جميع التنزيلات",
-    "shot_alt": "يعرض التطبيق نتيجة البحث ورقم السطر ويبرز النص المطابق في مستند تجريبي.",
-    "shot_legend": "لقطة من التطبيق أثناء البحث في مستند تجريبي.",
-    "download_info": "الروابط أدناه للإصدار المنشور FileLocator 0.3 RC2. إصدار Kezunor 0.4 RC1 قيد المراجعة. تحقّق من البصمة قبل فتح حزم ويندوز غير الموقّعة.",
-    "release_notes": "اقرأ ملاحظات الإصدار",
-    "windows": "مثبّت ويندوز x64",
-    "recommended": "الخيار الموصى به · التثبيت لحسابك",
-    "portable": "نسخة ويندوز x64 المحمولة",
-    "portable_hint": "فك الضغط في مجلد جديد ثم شغّل التطبيق",
-    "zip_label": "تنزيل ملف ZIP المحمول",
-    "ubuntu": "اختُبر على أوبونتو",
-    "linux_label": "تنزيل حزمة لينكس",
-    "mac_label": "تنزيل حزمة ماك",
-    "hashes_label": "ملف بصمات SHA-256",
-    "verify": "دليل التحقق",
-    "guides_description": "ثبّت التطبيق أو حدّث إصدارًا سابقًا أو ارجع إليه.",
-    "install": "التثبيت أو الانتقال",
-    "install_description": "احتفظ بمجلد التثبيت المسجّل عند التحديث. عند استخدام النسخة المحمولة، احتفظ بالمجلد السابق حتى تتحقق من النسخة الجديدة.",
-    "installation_guide": "دليل التثبيت والانتقال",
-    "updates": "التحقق من توفر إصدار",
-    "updates_description": "يُحدّث FileLocator RC2 يدويًا. تضيف نسخة Kezunor المرشحة إشعارات اختيارية داخل Qt عبر القناتين المستقرة والتجريبية.",
-    "official_release": "افتح صفحة الإصدار التجريبي الرسمي",
-    "privacy_description": "يعمل البحث والتعرّف الضوئي الاختياري على جهازك. تخزين النص المستخرج اختياري. تبقى ملفات المصدر في مكانها. قد تحتوي الصادرات على مسارات أو مقتطفات حسب الحقول المختارة.",
-    "security": "سياسة الأمان",
-    "credit": "تصميم وتطوير",
-    "source": "الشيفرة المصدرية على GitHub",
-    "features": "البحث والتحقق",
-    "formats_title": "البحث في صيغ متعددة",
-    "formats_description": "ابحث في ملفات PDF وWord وExcel والنصوص مع خيارات المطابقة الدقيقة والتقريبية ودعم العربية.",
-    "locations_title": "اعثر على موضع المطابقة",
-    "locations_description": "عاين المطابقة المميزة وانتقل إلى صفحتها أو خليتها أو فقرتها أو سطرها.",
-    "ocr_title": "قراءة المستندات الممسوحة محليًا",
-    "ocr_description": "ابحث في ملفات PDF الممسوحة والصور باستخدام أدوات التعرّف الضوئي المثبّتة محليًا.",
-    "support": "الدعم على GitHub"
+    "nav": {
+      "home": "الرئيسية",
+      "features": "المزايا",
+      "downloads": "التنزيلات",
+      "releases": "الإصدارات",
+      "changelog": "سجل التغييرات",
+      "updates": "التحديثات",
+      "documentation": "التوثيق",
+      "installation": "التثبيت والترحيل",
+      "security": "الأمان والثقة",
+      "privacy": "الخصوصية",
+      "troubleshooting": "حل المشكلات",
+      "support": "الدعم",
+      "about": "نبذة"
+    },
+    "ui": {
+      "skip": "انتقل إلى المحتوى",
+      "navigation": "التنقل الرئيسي",
+      "menu": "القائمة",
+      "language": "اللغات",
+      "theme": "المظهر",
+      "system": "النظام",
+      "light": "فاتح",
+      "dark": "داكن",
+      "tagline": "خاص. دقيق. محلي.",
+      "get": "احصل على Kezunor",
+      "explore": "تعرّف على البحث",
+      "preview": "تجريبي",
+      "stable": "مستقر",
+      "no_stable": "لم يصدر إصدار مستقر بعد.",
+      "current": "الإصدار التجريبي الحالي",
+      "platform_filter": "اختر منصتك",
+      "windows": "ويندوز",
+      "linux": "لينكس",
+      "macos": "ماك",
+      "python": "بايثون",
+      "installer": "المثبّت",
+      "portable": "حزمة ZIP محمولة",
+      "desktop": "أرشيف سطح المكتب",
+      "wheel": "حزمة Wheel",
+      "source": "أرشيف المصدر",
+      "integrity": "بصمة SHA-256 والتوقيع",
+      "download": "تنزيل",
+      "published": "تاريخ النشر",
+      "requirements": "متطلبات النظام",
+      "verified": "إصدار تم التحقق منه",
+      "provenance": "مصدر البناء وقوائم المكونات",
+      "notes": "ملاحظات الإصدار الرسمية",
+      "archive": "أرشيف FileLocator",
+      "archived_intro": "تنزيلات الإصدارات السابقة للرجوع إليها",
+      "history": "سجل إصدارات Kezunor",
+      "recommended": "موصى به",
+      "unsigned": "ملفات ويندوز التنفيذية غير موقّعة.",
+      "native_status": "تم التحقق من مصدر البناء. لا تعرض الصفحة إثبات توقيع النظام.",
+      "python_status": "تم التحقق من مصدر حزمة بايثون.",
+      "windows_req": "ويندوز بمعمارية x64. ثبّت لحسابك أو شغّل الحزمة بعد استخراجها.",
+      "linux_req": "لينكس x64 المتوافق مع أوبونتو. راجع متطلبات Qt.",
+      "macos_req": "شرائح Apple silicon بمعمارية ARM64.",
+      "python_req": "بايثون 3.10 أو أحدث. استخدم بيئة معزولة لتثبيت المصدر.",
+      "image_alt": "لقطة فعلية لواجهة Kezunor تعرض مستندات اصطناعية.",
+      "license": "مفتوح المصدر بترخيص MIT",
+      "credit": "تصميم أيمن بونعوج",
+      "github": "المصدر على GitHub",
+      "signing": "Code signing policy",
+      "assets": "جميع ملفات الإصدار",
+      "checksums": "بيان SHA-256",
+      "archived_assets": "الملفات المؤرشفة",
+      "previous": "الإصدارات السابقة"
+    },
+    "lead": {
+      "home": "اعثر على ما يهمك.\nوأبقِه لك.",
+      "features": "اعثر على النتيجة في سياقها",
+      "downloads": "تنزيل Kezunor",
+      "releases": "مركز الإصدارات",
+      "changelog": "ما الجديد",
+      "updates": "اختر قناة التحديث",
+      "documentation": "ابدأ باستخدام Kezunor",
+      "installation": "التثبيت أو الانتقال من FileLocator",
+      "security": "الأمان والثقة",
+      "privacy": "بحثك يبقى معك",
+      "troubleshooting": "عُد إلى بحثك",
+      "support": "احصل على المساعدة",
+      "about": "نبذة عن Kezunor"
+    },
+    "intro": {
+      "home": "ابحث في ملفات PDF ومستندات وورد وجداول البيانات والملاحظات على جهازك.",
+      "features": "ابحث في ملفاتك واعرف موضع النص المطابق بدقة.",
+      "downloads": "اختر منصتك وتحقق من الحزمة قبل فتحها.",
+      "releases": "الإصدارات المنشورة والتزامات المصدر وأدلة التحقق من المستودع الرسمي.",
+      "changelog": "تغييرات الإصدار التجريبي الحالي وسجل الإصدارات السابقة.",
+      "updates": "اختر القناة المستقرة أو التجريبية. يبدأ التحقق عند طلبه أو تفعيله.",
+      "documentation": "تعرّف على البحث وصيغ الملفات وطريقة معالجة المستندات.",
+      "installation": "اختر حزمة لمنصتك أو استخدم بايثون. الترقية الأولى من FileLocator يدوية.",
+      "security": "تحقق من تنزيلاتك وتعرّف على وسائل الحماية داخل التطبيق.",
+      "privacy": "يعالج Kezunor البحث والتعرّف الضوئي محليًا. لا يستخدم الموقع إعلانات أو أدوات تتبّع.",
+      "troubleshooting": "تحقق من التثبيت وإعدادات البحث وأدوات التعرّف الضوئي الاختيارية.",
+      "support": "أرسل ملاحظاتك عبر التذاكر العامة وأبلغ عن الثغرات بصفة خاصة.",
+      "about": "Kezunor تطبيق مجاني ومفتوح المصدر للبحث في المستندات."
+    },
+    "content": {
+      "features": [
+        [
+          "البحث في صيغ متعددة",
+          "ابحث في ملفات PDF وDOCX وXLSX والنصوص. يعالج التعرّف الضوئي الاختياري الصور والصفحات الممسوحة باستخدام أدوات محلية.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "العودة إلى موضع النتيجة",
+          "انتقل إلى سطر أو صفحة أو فقرة أو خلية. اختر البحث الحرفي أو المرن أو التقريبي أو بتعبير نمطي محدود.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "التحكم في النتائج",
+          "عاين المطابقات واختر حقول التصدير. يمكنك تفعيل التخزين المؤقت أو إيقافه. يمنع الوضع الخاص حفظ نصوص البحث في التخزين الدائم.",
+          "PRIVACY.md"
+        ]
+      ],
+      "changelog": [
+        [
+          "Kezunor 0.4 RC1",
+          "يواصل هذا الإصدار مشروع FileLocator باسم Kezunor، ويحافظ على الأوامر السابقة ومسار الترقية في ويندوز ويضيف إشعارات تحديث اختيارية.",
+          "CHANGELOG.md"
+        ]
+      ],
+      "updates": [
+        [
+          "القناتان المستقرة والتجريبية",
+          "تستبعد القناة المستقرة الإصدارات التجريبية. تستطيع القناة التجريبية اقتراح إصدار متوافق أحدث. يعتمد الاكتشاف على معرّف المستودع الدائم.",
+          "docs/UPDATE_SYSTEM.md"
+        ],
+        [
+          "التحديث باختيارك",
+          "التحقق التلقائي معطّل افتراضيًا، وفتح صفحة الإصدار يتطلب إجراءً منك.",
+          "docs/UPDATE_SYSTEM.md"
+        ]
+      ],
+      "documentation": [
+        [
+          "دليل الاستخدام",
+          "أوضاع البحث والصيغ والتنقل بين النتائج واختصارات لوحة المفاتيح.",
+          "docs/USER_GUIDE.md"
+        ],
+        [
+          "إعداد التعرّف الضوئي",
+          "ثبّت أدوات التعرّف الضوئي الاختيارية وملفات اللغات محليًا.",
+          "docs/OCR.md"
+        ],
+        [
+          "بنية التطبيق",
+          "تعرّف على تطبيق سطح المكتب وسطر الأوامر وعمال الاستخراج والتخزين المؤقت.",
+          "docs/ARCHITECTURE.md"
+        ]
+      ],
+      "installation": [
+        [
+          "ويندوز",
+          "أغلق FileLocator قبل ترقية التثبيت. شغّل مثبت x64 لحسابك واحتفظ بمسار التثبيت المسجّل. استخرج النسخة المحمولة في مجلد منفصل.",
+          "docs/MIGRATION.md"
+        ],
+        [
+          "لينكس وماك",
+          "استخرج الأرشيف. شغّل Kezunor في لينكس أو افتح Kezunor.app على شرائح Apple silicon. يوضح الدليل متطلبات Qt والتعرّف الضوئي.",
+          "docs/INSTALLATION.md"
+        ],
+        [
+          "الترحيل والرجوع",
+          "احتفظ بالمستندات الأصلية والتصديرات في أماكنها. استخدم الدليل والحزم السابقة الموثقة للرجوع عند الحاجة.",
+          "docs/MIGRATION.md"
+        ]
+      ],
+      "security": [
+        [
+          "تحقق من التنزيل",
+          "قارن بصمة SHA-256 الكاملة وتحقق من إفادات GitHub عن مصدر البناء. تتوفر قوائم مكونات CycloneDX للحزم الأصلية.",
+          "docs/RELEASE_VERIFICATION.md"
+        ],
+        [
+          "سياسة توقيع الشفرة",
+          "المثبّت والبرنامج المحمول لويندوز غير موقّعين. تختلف سمعة SmartScreen عن توقيع الناشر. أبقِ حماية ويندوز مفعّلة.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "الإبلاغ عن ثغرة",
+          "استخدم الإبلاغ الخاص في GitHub. أرفق مثالًا اصطناعيًا واذكر الإصدار المتأثر.",
+          "SECURITY.md"
+        ],
+        [
+          "احتواء أدوات الاستخراج",
+          "يعمل الاستخراج في عمليات منفصلة لها حدود للوقت والموارد. يشرح نموذج التهديد هذه الحدود.",
+          "docs/THREAT_MODEL.md"
+        ]
+      ],
+      "privacy": [
+        [
+          "المعالجة المحلية",
+          "تبقى مستنداتك ونتائجك على الجهاز ما لم تختر تصديرها أو مشاركتها. يمكنك إيقاف التخزين المؤقت أو مسحه.",
+          "PRIVACY.md"
+        ],
+        [
+          "الموقع والتحديثات",
+          "يتصل التطبيق بـ GitHub للتحقق عند الطلب أو التفعيل. يخزن الموقع خيار المظهر فقط لدى المتصفح. يستضيف GitHub الموقع والتنزيلات.",
+          "PRIVACY.md"
+        ]
+      ],
+      "troubleshooting": [
+        [
+          "تحذير ويندوز",
+          "تحقق من المصدر والبصمة وحالة التوقيع. تواصل مع مسؤول جهازك إذا منعت سياسة الجهاز تشغيل البرنامج.",
+          "docs/CODE_SIGNING.md"
+        ],
+        [
+          "لا نتائج أو تعذّر التعرّف الضوئي",
+          "جرّب وضع بحث مختلفًا وأزل المرشّحات. تحقق من أدوات التعرّف الضوئي وملفات اللغات للمستندات الممسوحة.",
+          "docs/TROUBLESHOOTING.md"
+        ],
+        [
+          "متطلب مفقود في لينكس",
+          "استخدم حزمة x64 المتوافقة مع أوبونتو وراجع متطلبات Qt.",
+          "docs/QT_DISTRIBUTION.md"
+        ]
+      ],
+      "support": [
+        [
+          "الإبلاغ عن مشكلة",
+          "اذكر الإصدار والنظام والحزمة والخطوات. استخدم مستندًا اصطناعيًا واحذف المسارات الخاصة من اللقطات والسجلات.",
+          "SUPPORT.md"
+        ],
+        [
+          "المساهمة",
+          "راجع دليل المساهمة قبل إرسال تعديل للمراجعة.",
+          "CONTRIBUTING.md"
+        ]
+      ],
+      "about": [
+        [
+          "المشروع",
+          "يواصل Kezunor مشروع FileLocator الذي طوّره أيمن بونعوج والمساهمون.",
+          "README.md"
+        ],
+        [
+          "الترخيص والإشعارات",
+          "مصدر المشروع تحت ترخيص MIT. تحتفظ المكونات المضمّنة بإشعاراتها الأصلية.",
+          "THIRD_PARTY_NOTICES.md"
+        ]
+      ]
+    }
   }
 }
