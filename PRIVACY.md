@@ -8,7 +8,7 @@ Private session disables cache access. Reset session clears application-owned qu
 
 Complex parsing and OCR use temporary local files. Normal completion, cancellation and coordinated shutdown run cleanup. A crash or loss of power can leave scratch files. Kezunor cannot guarantee forensic erasure or control filesystem blocks, paging, snapshots, backups, synchronized folders, or other apps.
 
-Avoid attaching private documents, search reports, paths, or unredacted screenshots to public issues. Use the project’s [private vulnerability reporting channel](https://github.com/aymanbounaouj/FileLocator/security) for security concerns.
+Avoid attaching private documents, search reports, paths, or unredacted screenshots to public issues. Use the project’s [private vulnerability reporting channel](https://github.com/aymanbounaouj/Kezunor/security) for security concerns.
 
 
 ## Software update checks
