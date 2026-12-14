@@ -10,7 +10,7 @@ Search inside PDFs, Word documents, spreadsheets and text files on your device. 
 
 [![Tests on protected main](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [MIT license](LICENSE)
 
-![Kezunor highlighting the phrase “project notes” in a synthetic document](docs/images/kezunor-search.png)
+![Kezunor highlighting “cobalt target” in synthetic demo notes](docs/images/kezunor-search.png)
 
 [10-second desktop demo](docs/images/kezunor-demo.mp4) · [Transcript](docs/DEMO.md) · [French dark theme](docs/images/kezunor-dark-fr.png) · [Arabic RTL](docs/images/kezunor-arabic.png)
 
