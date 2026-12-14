@@ -109,3 +109,12 @@ def test_signing_gate_checks_zip_digest_layout_and_each_binary(release_tools, tm
         sign.verify_package(archive, size, "0" * 64, "inner", record)
     with pytest.raises(ValueError, match="Unexpected files"):
         sign.verify_package(archive, size, digest, "setup", record)
+
+
+def test_installer_requires_the_exact_approved_signing_receipt(release_tools, tmp_path):
+    from build_installer import read_signing_receipt
+
+    receipt = tmp_path / "signing.json"
+    receipt.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="approved digest"):
+        read_signing_receipt(receipt, "0" * 64)
