@@ -24,7 +24,7 @@ jobs:
           [[ "$GITHUB_REPOSITORY_ID" = 1493157359 && "$GITHUB_REPOSITORY_OWNER" = aymanbounaouj ]]
           [[ "$CANDIDATE" =~ ^[a-f0-9]{40}$ && "$CANDIDATE" = "$GITHUB_SHA" ]]
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design|refs/heads/codex/r9-pdf-reliability|refs/heads/codex/kezunor-transition) ;;
+            refs/heads/main|refs/heads/feature/r7-product-quality-security-distribution|refs/heads/codex/r7-1-desktop-design|refs/heads/codex/r9-pdf-reliability|refs/heads/codex/kezunor-transition|refs/heads/codex/kezunor-store-rc2) ;;
             *) exit 1 ;;
           esac
           gh api "repos/$GITHUB_REPOSITORY/commits/$CANDIDATE/check-runs?filter=latest&check_name=FileLocator%20CI%20gate" \

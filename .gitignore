@@ -23,6 +23,7 @@ private/
 *.zip
 *.whl
 *.exe
+*.tar.gz
 *.pdf
 *.docx
 *.xlsx
@@ -41,7 +42,12 @@ report*.csv
 *.sqlite-shm
 .audit/
 .audit-*/
+/.codex/
 evidence/
 release-evidence/
+signing-evidence/
+signed-output/
 private-fixtures/
 staging-private/
+*.msix
+*.msixupload

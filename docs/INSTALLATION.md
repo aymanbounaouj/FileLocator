@@ -8,6 +8,10 @@ On Windows, run setup for a per-user installation or extract the portable ZIP an
 
 On Ubuntu-compatible Linux x64, extract the archive and start `Kezunor/Kezunor`. On Apple silicon, extract the archive and open `Kezunor.app`. See the [Qt runtime prerequisites](QT_DISTRIBUTION.md#linux-native-prerequisites) and [optional OCR setup](OCR.md).
 
+## Microsoft Store candidate
+
+The x64 MSIX candidate is in review. See the [Store compatibility and migration guide](MSIX.md) for package data, updates and rollback. The GitHub installer and portable ZIP are the current Windows downloads.
+
 ## Historical installation for FileLocator RC2
 
 Start with the [FileLocator 0.3 Release Candidate 2 downloads](DOWNLOAD.md#historical-filelocator-downloads). Pick the installer for a Start menu shortcut or the portable ZIP to run from an extracted folder.

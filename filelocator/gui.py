@@ -21,6 +21,7 @@ from .ocr import LANGUAGE_CODES, OCR, diagnose
 from .cache import cache_size, clear_cache, default_cache_path
 from .states import completion_state, issue_state, state_text
 from .update_strings import update_text
+from .distribution import distribution_channel
 
 
 class App:
@@ -517,16 +518,20 @@ class App:
         controls.pack(fill="x")
         ttk.Button(controls, text=self.text("ocr_setup"), command=self.ocr_setup).pack(side="left")
         ttk.Button(controls, text=self.text("about"), command=self.about).pack(side="left", padx=6)
-        ttk.Button(frame, text=update_text(self.lang, "check"), command=self.update_help).pack(fill="x", pady=6)
+        action = "check" if distribution_channel() == "desktop" else "title"
+        ttk.Button(frame, text=update_text(self.lang, action), command=self.update_help).pack(fill="x", pady=6)
         self.close_dialog(dialog, frame)
 
     def update_help(self):
         dialog, frame = self.dialog("help", heading=False)
         dialog.title(update_text(self.lang, "title"))
-        ttk.Label(frame, text=update_text(self.lang, "tk"), wraplength=self.view.px(465),
+        channel = distribution_channel()
+        guidance = {"desktop": "tk", "store": "store_managed", "packaged": "package_managed"}
+        ttk.Label(frame, text=update_text(self.lang, guidance[channel]), wraplength=self.view.px(465),
                   style="PanelNote.TLabel").pack(fill="x", pady=(0, 8))
-        ttk.Button(frame, text=update_text(self.lang, "open"),
-                   command=lambda: webbrowser.open(ABOUT_LINKS["downloads"])).pack(fill="x")
+        if channel == "desktop":
+            ttk.Button(frame, text=update_text(self.lang, "open"),
+                       command=lambda: webbrowser.open(ABOUT_LINKS["downloads"])).pack(fill="x")
         self.close_dialog(dialog, frame)
 
     def about(self):

@@ -6,6 +6,9 @@ import sys
 from time import monotonic
 
 from .worker import WORKER_FLAG
+from .distribution import distribution_channel, managed_updates
+from .cache import cache_paths
+from .store_probe import PROBE_FLAG
 
 SMOKE_FLAG = "--filelocator-desktop-smoke"
 
@@ -30,7 +33,9 @@ def _desktop_smoke(folder, output, *, ocr=False):
         data = {"matches": len(app.report.hits), "methods": sorted(h.method for h in app.report.hits),
                 "warnings": len(app.report.issues), "highlighting": False, "drag_and_drop": bool(drop_type),
                 "busy": app.busy, "backend": "tk",
-                "pages": sorted(hit.page for hit in app.report.hits if hit.page is not None)}
+                "pages": sorted(hit.page for hit in app.report.hits if hit.page is not None),
+                "distribution": distribution_channel(), "updates_managed": managed_updates(),
+                "cache_namespaces": [path.parent.name for path in cache_paths()]}
         if app.tree.exists("0"):
             app.tree.selection_set("0")
             app.details()
@@ -81,7 +86,9 @@ def _qt_smoke(folder, output, *, ocr=False):
         data = {"matches": len(window.report.hits), "methods": sorted(hit.method for hit in window.report.hits),
                 "warnings": len(window.report.issues), "highlighting": highlighted, "drag_and_drop": True,
                 "busy": window.busy, "backend": "qt", "bidi": bidi,
-                "pages": sorted(hit.page for hit in window.report.hits if hit.page is not None)}
+                "pages": sorted(hit.page for hit in window.report.hits if hit.page is not None),
+                "distribution": distribution_channel(), "updates_managed": window.updates.managed,
+                "cache_namespaces": [path.parent.name for path in cache_paths()]}
         try:
             with Path(output).open("x", encoding="utf-8") as receipt:
                 json.dump(data, receipt)
@@ -99,6 +106,10 @@ def main():
     if args[:1] == [WORKER_FLAG]:
         from .worker import main as parse
         return parse(args[1:])
+    if args[:1] == [PROBE_FLAG] and len(args) == 4 and args[-1] in ("seed", "retained", "reinstalled", "ocr"):
+        from .store_probe import read_probe
+
+        return read_probe(*args[1:])
     fallback = args[:1] == ["--tk"]
     if fallback:
         args = args[1:]

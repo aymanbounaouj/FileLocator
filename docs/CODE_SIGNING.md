@@ -15,6 +15,10 @@ Kezunor 0.4 Release Candidate 1 has unsigned Windows installer and portable exec
 
 Do not turn off Windows security controls. The release verification establishes the unsigned status and official file identity. The warning reported by a user can only be attributed to a particular control with its exact message. [Microsoft SmartScreen guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) · [Microsoft Smart App Control guidance](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control) · [Install](INSTALLATION.md) · [Private security reporting](../SECURITY.md)
 
+## Microsoft Store and direct downloads
+
+The Store review path uses MSIX. Microsoft signs approved Store packages through its distribution process. The Windows installer and portable launcher distributed separately through GitHub have their own Authenticode status. [MSIX candidate](MSIX.md)
+
 ## Future trusted signing
 
 - Start with the official protected repository, approved exact source commit, passing CI, downloaded build artifacts, SHA-256 values and GitHub attestations.

@@ -68,7 +68,7 @@ class DesktopDialogs:
         for key in ("first_steps", "locations_help", "troubleshoot"):
             self.paragraph(layout, self.text(key))
         self.dialog_button(layout, "ocr_setup", self.ocr_setup)
-        updates = QPushButton(update_text(self.lang, "check"))
+        updates = QPushButton(update_text(self.lang, "title" if self.updates.managed else "check"))
         updates.clicked.connect(lambda: self.updates.show(manual=True))
         layout.addWidget(updates)
         self.dialog_button(layout, "about", self.about)

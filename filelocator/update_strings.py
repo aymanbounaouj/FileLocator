@@ -3,6 +3,12 @@
 _TEXT = {
     "title": ("Updates", "Mises à jour", "التحديثات"),
     "check": ("Check for updates", "Rechercher des mises à jour", "التحقق من التحديثات"),
+    "store_managed": ("Microsoft Store manages updates for this edition. Open Microsoft Store to check for updates.",
+                      "Le Microsoft Store gère les mises à jour de cette édition. Ouvrez-le pour vérifier leur disponibilité.",
+                      "يدير Microsoft Store تحديثات هذه النسخة. افتح المتجر للتحقق من وجود تحديثات."),
+    "package_managed": ("Windows manages updates for this package.",
+                        "Windows gère les mises à jour de ce paquet.",
+                        "يدير Windows تحديثات هذه الحزمة."),
     "auto": ("Check automatically once a day", "Vérifier automatiquement chaque jour", "التحقق تلقائيًا مرة يوميًا"),
     "channel": ("Release channel", "Canal de publication", "قناة الإصدارات"),
     "stable": ("Stable", "Stable", "مستقرة"),

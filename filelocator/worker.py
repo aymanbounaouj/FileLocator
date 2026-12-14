@@ -169,12 +169,17 @@ def iter_extract(path, options, cancelled, warn, *, timeout=None, on_ocr=None, o
                 from .windows_job import attach_job
                 # The venv launcher can run the interpreter as a separate process.
                 worker_pid = directory / "worker-pid"
-                while not worker_pid.is_file():
+                while True:
                     _check_wait(False, min(deadline, started + idle_timeout), cancelled)
-                    if process.poll() is not None:
-                        raise ValueError("Document parser stopped during startup")
-                    sleep(.025)
-                close_job = attach_job(int(worker_pid.read_text(encoding="ascii")), MEMORY_CAP)
+                    try:
+                        pid = int(worker_pid.read_text(encoding="ascii"))
+                        break
+                    except (FileNotFoundError, PermissionError):
+                        # Windows can briefly deny reading the newly published marker.
+                        if process.poll() is not None:
+                            raise ValueError("Document parser stopped during startup") from None
+                        sleep(.025)
+                close_job = attach_job(pid, MEMORY_CAP)
             (directory / "ready").touch(exist_ok=False)
             with result.open("rb") as stream:
                 yield from _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, pdf=pdf)

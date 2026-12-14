@@ -8,6 +8,7 @@ import stat
 import sys
 
 from .file_access import open_regular
+from .distribution import PACKAGE_CACHE_NAMESPACE, managed_updates
 from .identity import CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE
 from .ocr import Cancelled
 
@@ -20,6 +21,8 @@ MAX_ENTRY_BYTES = 16 * 1024**2
 def cache_paths():
     if sys.platform == "win32":
         base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        if managed_updates():
+            return (base / PACKAGE_CACHE_NAMESPACE / "extractions.sqlite3",)
     elif sys.platform == "darwin":
         base = Path.home() / "Library" / "Application Support"
     else:
@@ -30,8 +33,8 @@ def cache_paths():
 
 def default_cache_path():
     """Open an existing legacy store in place so the previous app can still use it."""
-    current, legacy = cache_paths()
-    for path in (current, legacy):
+    paths = cache_paths()
+    for path in paths:
         try:
             _guard_path(path.absolute())
             if path.is_file():
@@ -39,7 +42,7 @@ def default_cache_path():
         except (OSError, ValueError):
             # Let the cache consumer report the inaccessible store and fall back to direct search.
             return path
-    return current
+    return paths[0]
 
 
 def fingerprint(path, cancelled, max_bytes):

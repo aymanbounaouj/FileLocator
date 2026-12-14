@@ -1,4 +1,5 @@
 """Large local PDFs and fault recovery using synthetic source documents."""
+from pathlib import Path
 import sys
 import tempfile
 
@@ -46,6 +47,29 @@ def test_large_pdf_complete_negative_and_cache(tmp_path):
     warm = engine.search(path, QUERY, "exact", options=options)
     assert completion_state(warm) == "empty"
     assert not warm.issues and warm.cache_hits == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows parser job handshake")
+def test_windows_parser_waits_for_pid_marker_after_transient_denial(tmp_path, monkeypatch):
+    path = tmp_path / "synthetic.pdf"
+    write_pdf(path, [[f"Synthetic data {QUERY}"]])
+    original = path.read_bytes()
+    read_text = Path.read_text
+    denied = False
+
+    def read_marker(marker, *args, **kwargs):
+        nonlocal denied
+        if marker.name == "worker-pid" and not denied and marker.is_file():
+            denied = True
+            raise PermissionError(13, "Permission denied", str(marker))
+        return read_text(marker, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_marker)
+    report = engine.search(path, QUERY, "exact")
+    assert denied
+    assert not report.issues
+    assert [(hit.page, hit.matched) for hit in report.hits] == [(1, QUERY)]
+    assert path.read_bytes() == original
 
 
 _WORKER_PROGRAM = """\

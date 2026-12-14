@@ -1,0 +1,148 @@
+name: Verify Store candidate
+on:
+  push:
+    branches: [codex/kezunor-store-rc2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.repository_id == '1493157359' && github.ref == 'refs/heads/codex/kezunor-store-rc2'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.11'
+      - run: python -m pip install -r requirements-release.lock
+      - run: python -m pip install --no-build-isolation -c requirements-dev.lock ".[ocr,drag,qt]"
+      - run: python -m pip check
+      - name: Build unsigned MSIX with the Windows SDK
+        shell: pwsh
+        run: |
+          $bin = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/bin'
+          $sdk = Get-ChildItem -LiteralPath $bin -Directory | Where-Object {
+            $_.Name -match '^\d+\.\d+\.\d+\.\d+$' -and (Test-Path (Join-Path $_.FullName 'x64/makeappx.exe'))
+          } | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'Microsoft Windows SDK MakeAppx is unavailable.' }
+          $makeappx = Join-Path $sdk.FullName 'x64/makeappx.exe'
+          $signtool = Join-Path $sdk.FullName 'x64/signtool.exe'
+          "KEZUNOR_SIGNTOOL=$signtool" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          python scripts/build_native.py --out release-output/native
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Get-ChildItem release-output/native/Kezunor-*.zip
+          if (@($zip).Count -ne 1) { throw 'Expected one native Windows payload.' }
+          "KEZUNOR_PORTABLE=$($zip.FullName)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          New-Item -ItemType Directory -Path release-output/store | Out-Null
+          $msix = "release-output/store/$($zip.BaseName).msix"
+          python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --output $msix
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/build_msix.py --verify $msix
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $baseline = Join-Path $env:RUNNER_TEMP 'kezunor-lifecycle-baseline.msix'
+          python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --output $baseline --lifecycle-baseline
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "KEZUNOR_LIFECYCLE_BASELINE=$baseline" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          python scripts/release_sbom.py --commit $env:GITHUB_SHA --output-directory release-output/store --artifact $msix
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = Get-ChildItem release-output/store -File
+          python scripts/checksums.py --output release-output/store/SHA256SUMS.txt $files.FullName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kezunor-msix-review
+          path: release-output/store/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify native installer upgrade and rollback
+        shell: pwsh
+        run: |
+          $compiler = ./scripts/get_installer_compiler.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'nsis')
+          $zip = Get-Item -LiteralPath $env:KEZUNOR_PORTABLE
+          $setup = Join-Path $zip.DirectoryName "$($zip.BaseName)-setup.exe"
+          python scripts/build_installer.py $zip.FullName --compiler $compiler --output $setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $release = 'https://github.com/aymanbounaouj/Kezunor/releases/download'
+          $rc1 = Join-Path $env:RUNNER_TEMP 'Kezunor-0.4.0rc1-windows-x86_64-setup.exe'
+          $legacy = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc2-windows-x86_64-setup.exe'
+          Invoke-WebRequest -Uri "$release/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe" -OutFile $rc1
+          Invoke-WebRequest -Uri "$release/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe" -OutFile $legacy
+          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $rc1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $legacy
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/checksums.py --output release-output/native/SHA256SUMS.txt $setup $zip.FullName
+      - name: Verify the installed package with an ephemeral certificate
+        if: always() && env.KEZUNOR_SIGNTOOL != ''
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $msix = (Get-ChildItem release-output/store/*.msix -ErrorAction SilentlyContinue).FullName
+          if (!$msix) { throw 'The MSIX build must succeed before lifecycle testing.' }
+          $fixtures = Join-Path $env:RUNNER_TEMP 'kezunor-store-documents'
+          python tests/msix_fixtures.py $fixtures
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $receipt = Join-Path (Get-Location) 'release-output/msix-lifecycle.json'
+          $version = python -c "from filelocator.distribution import STORE_VERSION; print(STORE_VERSION)"
+          $baselineVersion = python -c "from scripts.build_msix import LIFECYCLE_BASELINE; print(LIFECYCLE_BASELINE)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $setup = (Get-ChildItem release-output/native/*-setup.exe).FullName
+          $legacy = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc2-windows-x86_64-setup.exe'
+          ./scripts/test_installed_msix.ps1 -Package $msix -Baseline $env:KEZUNOR_LIFECYCLE_BASELINE `
+            -Version $version -BaselineVersion $baselineVersion -SignTool $env:KEZUNOR_SIGNTOOL `
+            -Corpus $fixtures -Evidence $receipt -LegacyInstaller $legacy -NativeInstaller $setup
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kezunor-windows-verification
+          path: |
+            release-output/msix-lifecycle.json
+            release-output/wack-summary.json
+            release-output/native/*-setup.exe
+            release-output/native/SHA256SUMS.txt
+          if-no-files-found: warn
+          retention-days: 14
+  certification-evidence:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14.11'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kezunor-windows-verification
+          path: evidence
+      - run: python -m scripts.wack_release_gate assess evidence/wack-summary.json
+  attest:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kezunor-msix-review
+          path: artifacts
+      - uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: artifacts/*
+      - name: Resolve the platform SBOM
+        id: inventory
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(artifacts/SBOM-*.cdx.json)
+          [[ "${#files[@]}" -eq 1 ]]
+          printf 'path=%s\n' "${files[0]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@c32b4b8b198b65d0bd9d63490e847ff7b53989d4 # v4.0.0
+        with:
+          subject-path: artifacts/*.msix
+          sbom-path: ${{ steps.inventory.outputs.path }}

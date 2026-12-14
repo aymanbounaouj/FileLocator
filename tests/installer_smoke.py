@@ -22,7 +22,17 @@ from filelocator.launcher import SMOKE_FLAG
 
 KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 SETTINGS = r"Software\FileLocator"
-RC2_INSTALLER_SHA256 = "e46b0db8b902162124bfe77ae0f543b86981e6e486f87c320447b0a04992a8e8"
+UPGRADE_BASELINES = {
+    "e46b0db8b902162124bfe77ae0f543b86981e6e486f87c320447b0a04992a8e8": ("0.3.0rc2", LEGACY_EXECUTABLE_NAME),
+    "5bf462357cbd14df92d197ebc09157d734f483a35ca29d286076d97201190a3b": ("0.4.0rc1", EXECUTABLE_NAME),
+}
+
+
+def upgrade_baseline(installer):
+    baseline = UPGRADE_BASELINES.get(sha256(installer.read_bytes()).hexdigest())
+    if not baseline:
+        raise ValueError("Expected a reviewed FileLocator 0.3 RC2 or Kezunor 0.4 RC1 Windows installer")
+    return baseline
 
 
 def registry_value(key, name):
@@ -83,8 +93,7 @@ def smoke(artifact, zip_path, upgrade_from=None):
         raise RuntimeError("Use an account with no existing FileLocator installer registration")
     assert artifact.name == f"{zip_path.stem}-setup.exe"
     verify_version_resource(artifact, SETUP_DESCRIPTION)
-    if upgrade_from and sha256(upgrade_from.read_bytes()).hexdigest() != RC2_INSTALLER_SHA256:
-        raise ValueError("Expected the published RC2 Windows installer SHA-256")
+    previous = upgrade_baseline(upgrade_from) if upgrade_from else None
     with TemporaryDirectory(prefix="kezunor-setup-smoke-") as folder:
         area = Path(folder)
         installed = area / "Release candidate مثال"
@@ -133,10 +142,10 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 if not executable.exists() and registry_value(KEY, "UninstallString") is None:
                     break
                 time.sleep(.1)
-            assert not (target / EXECUTABLE_NAME).exists()
-            assert not (target / LEGACY_EXECUTABLE_NAME).exists()
-            assert not executable.exists()
-            assert registry_value(KEY, "UninstallString") is None
+            remaining = [name for name in (EXECUTABLE_NAME, LEGACY_EXECUTABLE_NAME, executable.name)
+                         if (target / name).exists()]
+            registered = registry_value(KEY, "UninstallString") is not None
+            assert not remaining and not registered, f"Uninstall incomplete: files={remaining}, registered={registered}"
 
         try:
             install()
@@ -163,10 +172,11 @@ def smoke(artifact, zip_path, upgrade_from=None):
             uninstall()
             assert raw == {path.name: path.read_bytes() for path in corpus.iterdir()}
             if upgrade_from:
+                previous_version, previous_executable = previous
                 run_setup(installed, check=True, package=upgrade_from)
-                assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                assert registry_value(KEY, "DisplayVersion") == previous_version
                 assert registry_value(SETTINGS, "InstallLocation") == str(installed)
-                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "published-rc2.json")
+                verify_app(installed / previous_executable, corpus, area / "published-baseline.json")
 
                 # Only the Python cache lookup uses the test-owned profile path.
                 appdata = area / "LocalAppData"
@@ -188,29 +198,33 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 keep.write_bytes(b"preserve during upgrade and uninstall")
                 generate_large_pdf(corpus)
                 originals = {path: path.read_bytes() for path in corpus.iterdir()}
-                with (installed / LEGACY_EXECUTABLE_NAME).open("rb"):
+                with (installed / previous_executable).open("rb"):
                     assert run_setup(installed).returncode == 2
-                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
+                    assert registry_value(KEY, "DisplayVersion") == previous_version
                 install()
                 verify_version_resource(installed / EXECUTABLE_NAME, FILE_DESCRIPTION)
                 with patch.dict(os.environ, {"LOCALAPPDATA": str(appdata)}):
                     assert default_cache_path() == cache_path
-                assert (installed / LEGACY_EXECUTABLE_NAME).read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
                 verify_app(installed / EXECUTABLE_NAME, corpus, area / "upgraded-kezunor.json", large=True)
-                verify_app(installed / LEGACY_EXECUTABLE_NAME, corpus, area / "legacy-shortcut.json", large=True)
+                alias = installed / LEGACY_EXECUTABLE_NAME
+                if previous_executable == LEGACY_EXECUTABLE_NAME:
+                    assert alias.read_bytes() == (installed / EXECUTABLE_NAME).read_bytes()
+                    verify_app(alias, corpus, area / "legacy-shortcut.json", large=True)
+                else:
+                    assert not alias.exists(), "A fresh Kezunor baseline has no legacy launcher to migrate"
                 assert all(path.read_bytes() == content for path, content in user_data.items())
                 uninstall()
                 assert keep.read_bytes() == b"preserve during upgrade and uninstall"
                 assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
-                rollback = area / "Rollback RC2"
+                rollback = area / "Restored baseline"
                 run_setup(rollback, check=True, package=upgrade_from)
                 try:
-                    assert registry_value(KEY, "DisplayVersion") == "0.3.0rc2"
-                    verify_app(rollback / LEGACY_EXECUTABLE_NAME, corpus, area / "rollback-rc2.json", large=True)
+                    assert registry_value(KEY, "DisplayVersion") == previous_version
+                    verify_app(rollback / previous_executable, corpus, area / "rollback-baseline.json", large=True)
                     assert all(path.read_bytes() == content for path, content in (user_data | originals).items())
                 finally:
                     uninstall(rollback)
-                print("Upgrade and rollback PASS: public RC2, Kezunor, PDF page 178 and data preservation")
+                print(f"Upgrade and rollback PASS: public {previous_version}, PDF page 178 and data preservation")
         finally:
             if registry_value(KEY, "InstallLocation") == str(installed) and (installed / "Uninstall.exe").is_file():
                 uninstall()
@@ -223,7 +237,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("installer", type=Path)
     parser.add_argument("portable", type=Path)
-    parser.add_argument("--upgrade-from", type=Path, help="Verified public RC2 installer")
+    parser.add_argument("--upgrade-from", type=Path, help="Verified FileLocator 0.3 RC2 or Kezunor 0.4 RC1 installer")
     args = parser.parse_args()
     previous = args.upgrade_from.resolve(strict=True) if args.upgrade_from else None
     smoke(args.installer.resolve(strict=True), args.portable.resolve(strict=True), previous)

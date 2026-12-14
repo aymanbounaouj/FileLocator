@@ -8,7 +8,9 @@ OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\${PRODUCT_NAME}"
 InstallDirRegKey HKCU "Software\FileLocator" "InstallLocation"
 Icon "${ICON}"
-UninstallIcon "${ICON}"
+!ifndef PREPARED_UNINSTALLER
+  UninstallIcon "${ICON}"
+!endif
 VIProductVersion "${NUMERIC_VERSION}"
 VIFileVersion "${NUMERIC_VERSION}"
 !include "${VERSION_INFO}"
@@ -16,27 +18,48 @@ VIFileVersion "${NUMERIC_VERSION}"
 !include LogicLib.nsh
 !include MUI2.nsh
 !define MUI_ICON "${ICON}"
-!define MUI_UNICON "${ICON}"
-!define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install ${PRODUCT_NAME} for this Windows account.$\r$\n$\r$\nThis candidate is unsigned. Windows SmartScreen may show a warning."
+!ifndef PREPARED_UNINSTALLER
+  !define MUI_UNICON "${ICON}"
+!endif
+!ifdef PREPARED_UNINSTALLER
+  !define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install ${PRODUCT_NAME} for this Windows account.$\r$\n$\r$\nCheck the official release checksums and signing details before installing."
+!else
+  !define MUI_WELCOMEPAGE_TEXT "${RELEASE_STATUS}$\r$\n${TAGLINE}$\r$\n$\r$\nSelect Next to install ${PRODUCT_NAME} for this Windows account.$\r$\n$\r$\nThis candidate is unsigned. Windows SmartScreen may show a warning."
+!endif
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FileLocator"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
-!insertmacro MUI_UNPAGE_CONFIRM
-!insertmacro MUI_UNPAGE_INSTFILES
+!ifndef PREPARED_UNINSTALLER
+  !insertmacro MUI_UNPAGE_CONFIRM
+  !insertmacro MUI_UNPAGE_INSTFILES
+!endif
 !insertmacro MUI_LANGUAGE "English"
 
 !macro RequireClosedApplication Executable
   ${If} ${FileExists} "$INSTDIR\${Executable}"
-    System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
-    ${If} $3 == -1
-      MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-    System::Call 'kernel32::CloseHandle(p r3)'
+    ; File inspection can briefly prevent an exclusive open after a process exits.
+    StrCpy $R9 20
+    ${Do}
+      System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3 ?e'
+      Pop $R8
+      ${If} $3 != -1
+        System::Call 'kernel32::CloseHandle(p r3)'
+        ${ExitDo}
+      ${EndIf}
+      ; Retry only ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
+      ${If} $R9 == 0
+      ${OrIf} $R8 < 32
+      ${OrIf} $R8 > 33
+        MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
+        SetErrorLevel 2
+        Quit
+      ${EndIf}
+      IntOp $R9 $R9 - 1
+      Sleep 100
+    ${Loop}
   ${EndIf}
 !macroend
 
@@ -72,7 +95,12 @@ Section "${PRODUCT_NAME} (required)" App
     File /oname=${LEGACY_EXE} "${ALIAS_SOURCE}"
     IfErrors install_error
   ${EndIf}
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
+  !ifdef PREPARED_UNINSTALLER
+    SetOutPath "$INSTDIR"
+    File /oname=Uninstall.exe "${PREPARED_UNINSTALLER}"
+  !else
+    WriteUninstaller "$INSTDIR\Uninstall.exe"
+  !endif
   IfErrors install_error
   WriteRegStr HKCU "Software\FileLocator" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT_DISPLAY} (${RELEASE_STATUS})"
@@ -97,6 +125,11 @@ Section /o "Desktop shortcut"
   CreateShortCut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\${EXE}"
 SectionEnd
 
+!ifdef EXPORT_UNINSTALLER
+  !uninstfinalize 'cmd.exe /D /V:OFF /C copy /B /Y "%1" "${EXPORT_UNINSTALLER}"' = 0
+!endif
+
+!ifndef PREPARED_UNINSTALLER
 Section "Uninstall"
   SetShellVarContext current
   ReadRegStr $0 HKCU "Software\FileLocator" "InstallLocation"
@@ -126,3 +159,4 @@ Section "Uninstall"
     SetErrorLevel 2
   uninstalled:
 SectionEnd
+!endif
