@@ -23,5 +23,11 @@ if ($signature.SignerCertificate.Thumbprint -ine $ApprovedSignerThumbprint -or
 if (-not $signature.TimeStamperCertificate) { throw 'A trusted timestamp is required.' }
 $tool = Get-Item -LiteralPath $SignTool
 if ($tool.PSIsContainer -or $tool.Name -ine 'signtool.exe') { throw 'Use the verified Windows SDK SignTool.' }
+$toolSignature = Get-AuthenticodeSignature -LiteralPath $tool.FullName
+$microsoftSigner = $toolSignature.SignerCertificate
+if ($toolSignature.Status -ne 'Valid' -or -not $microsoftSigner -or
+    $microsoftSigner.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -cne 'Microsoft Corporation') {
+    throw 'Use a Windows SDK SignTool executable with a valid Microsoft signature.'
+}
 & $tool.FullName verify /pa /all /tw /v $file.FullName
 if ($LASTEXITCODE -ne 0) { throw "SignTool trust and timestamp verification exited $LASTEXITCODE." }
