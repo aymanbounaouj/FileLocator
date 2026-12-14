@@ -13,7 +13,7 @@ Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MS
 
 ## Build and review
 
-Use Windows SDK MakeAppx with the frozen Windows portable artifact from the same clean commit. The manifest targets Windows 10 version 2004 and later desktop systems on x64. The package includes its Python, Qt and Tk runtime and third-party notices. It declares runFullTrust for the existing Win32 desktop process, user-selected local paths, and contained parser subprocesses. It does not request broadFileSystemAccess or add a background update service.
+Use Windows SDK MakeAppx with the frozen Windows portable artifact from the same clean commit. The manifest targets Windows 10 version 2004 and later desktop systems on x64. The package includes its Python, Qt and Tk runtime and third-party notices. The Store build retains the compiled python-docx templates and omits an expanded authoring tree that uses OPC names reserved by MakeAppx. It declares runFullTrust for the existing Win32 desktop process, user-selected local paths, and contained parser subprocesses. It does not request broadFileSystemAccess or add a background update service.
 
 The review workflow verifies the manifest, allowed payload, block hashes, licenses and SHA-256 manifest. It can create a signed test copy in an isolated Windows runner. The review artifact stays unsigned until Microsoft applies Store signing. The separation lets the same application release ship independently through the existing unsigned GitHub installer and portable ZIP.
 
@@ -24,6 +24,10 @@ Windows package identity governs updates. The Store package uses the Microsoft S
 The package uses a separate app-data namespace for optional caching. It does not copy the FileLocator or Kezunor cache, uninstall an existing edition, or require the user to move original documents and exports. Caching stays off unless enabled. Use the file chooser or drag and drop to open the same documents from either edition. Treat application data under the package as separate and potentially removed at uninstall. Keep original documents and exports in folders under your control. Store rollback is governed by Microsoft distribution and available versions. The existing GitHub installer and portable archives remain the documented independent recovery options.
 
 The package installs into a read-only Windows-managed directory. Keep OCR optional and local. External Tesseract availability depends on the Windows environment and PATH. Use the normal OCR setup instructions and record recognition and subprocess behavior on each tested configuration.
+
+## Qt license review
+
+The Store controls the integrity of the installed package and its Qt libraries. Before Store submission, verify the method by which recipients can use a modified, interface-compatible Qt build, review corresponding-source availability and document the installation procedure under the applicable LGPL terms. The repository's [Qt distribution guide](QT_DISTRIBUTION.md) covers the native archive and lists the component licenses and source references. [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html)
 
 ## Publication
 

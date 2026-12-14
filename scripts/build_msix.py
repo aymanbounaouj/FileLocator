@@ -8,6 +8,7 @@ import shutil
 import stat
 import subprocess
 from tempfile import TemporaryDirectory
+from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -23,6 +24,8 @@ FOUNDATION = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 RESCAP = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities}"
 LOGOS = {"StoreLogo": 50, "Square150x150Logo": 150, "Square44x44Logo": 44}
 BLOCK_BYTES = 65536
+BLOCK_MAP = "{http://schemas.microsoft.com/appx/2010/blockmap}"
+DOCX_TEMPLATE_SOURCE = ("_internal", "docx", "templates", "default-docx-template")
 
 
 def package_family():
@@ -53,21 +56,22 @@ def validate_manifest(raw):
 
 def verify_msix(package, expected=None):
     with ZipFile(package) as archive:
-        names = archive.namelist()
-        if len(set(name.casefold() for name in names)) != len(names):
+        # MakeAppx writes URI-encoded member names and uses native paths in the block map.
+        names = {unquote(name, errors="strict").replace("\\", "/"): name for name in archive.namelist()}
+        if len({name.casefold() for name in names}) != len(archive.infolist()):
             raise ValueError("Ambiguous MSIX member names")
         validate_manifest(archive.read("AppxManifest.xml"))
         block_map = ET.fromstring(archive.read("AppxBlockMap.xml"))
         if block_map.get("HashMethod") != "http://www.w3.org/2001/04/xmlenc#sha256":
             raise ValueError("MSIX block map must use SHA-256")
         files = {}
-        for file in block_map:
+        for file in block_map.findall(BLOCK_MAP + "File"):
             name = file.get("Name").replace("\\", "/")
-            if name in files or archive.getinfo(name).file_size != int(file.get("Size")):
+            if name in files or name not in names or archive.getinfo(names[name]).file_size != int(file.get("Size")):
                 raise ValueError(f"Invalid block map entry: {name}")
             digest = sha256()
-            with archive.open(name) as stream:
-                for block in file:
+            with archive.open(names[name]) as stream:
+                for block in file.findall(BLOCK_MAP + "Block"):
                     data = stream.read(BLOCK_BYTES)
                     if not data or base64.b64encode(sha256(data).digest()).decode() != block.get("Hash"):
                         raise ValueError(f"MSIX block integrity failure: {name}")
@@ -79,7 +83,7 @@ def verify_msix(package, expected=None):
         if set(names).difference(metadata) != files.keys() or (expected is not None and files != expected):
             raise ValueError("MSIX payload differs from reviewed input")
         required = {EXECUTABLE_NAME, "notices/LICENSE", "notices/THIRD_PARTY_NOTICES.md",
-                    *(f"Assets/{key}.png" for key in LOGOS)}
+                    "_internal/docx/templates/default.docx", *(f"Assets/{key}.png" for key in LOGOS)}
         if not required.issubset(files):
             raise ValueError("Missing executable, artwork or licenses")
         return len(files)
@@ -97,7 +101,9 @@ def stage_portable(source, folder):
                     or stat.S_ISLNK(entry.external_attr >> 16) or name.casefold() in seen):
                 raise ValueError(f"Unexpected portable archive member: {name}")
             seen.add(name.casefold())
-            if entry.is_dir() or name == "Start Here.txt":
+            # The SDK reserves _rels as OPC metadata. python-docx reads its compiled
+            # default.docx template; the expanded authoring tree is unused at runtime.
+            if entry.is_dir() or name == "Start Here.txt" or path.parts[:4] == DOCX_TEMPLATE_SOURCE:
                 continue
             if name != EXECUTABLE_NAME and path.parts[0] not in {"_internal", "notices"}:
                 raise ValueError(f"Unexpected portable payload root: {name}")
