@@ -101,3 +101,12 @@ def test_preview_pages_render_current_release_and_keep_noindex(tmp_path):
     assert "Kezunor-0.4.0rc1-windows-x86_64-setup.exe" in downloads
     assert "SHA-256" in downloads and "Kezunor-0.4.0rc1-macos-arm64.tar.gz" in downloads
     assert 'dir="rtl"' in (location / "ar" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("locale", "label"), [("fr", "Politique de signature du code"), ("ar", "سياسة توقيع البرمجيات")])
+def test_signing_policy_link_is_localized_across_the_release_portal(tmp_path, locale, label):
+    location = tmp_path / "portal"
+    subprocess.run([sys.executable, "website/build.py", str(location)], cwd=ROOT, check=True)
+    for page in ("", "downloads", "releases"):
+        markup = (location / locale / page / "index.html").read_text(encoding="utf-8")
+        assert "docs/CODE_SIGNING.md" in markup and label in markup

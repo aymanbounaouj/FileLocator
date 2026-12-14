@@ -107,7 +107,7 @@ def release_card(row, text, show_assets=False):
     return f'<article class="release-item">{heading}{summary}</article>'
 
 
-def release_center(releases, text, to):
+def release_center(releases, text, signing_url):
     stable, preview = channels(releases)
     stable_content = release_card(stable, text) if stable else f'<p>{escape(text["no_stable"])}</p>'
     legacy = "".join(release_card(row, text, show_assets=True) for row in releases if row["legacy"])
@@ -117,7 +117,8 @@ def release_center(releases, text, to):
             f'<div><h2>{escape(text["preview"])}</h2>{preview_content}</div></section>'
             f'<section class="read-section"><h2>{escape(text["history"])}</h2>{current}</section>'
             f'<section id="archive" class="read-section"><h2>{escape(text["archive"])}</h2>'
-            f'<p>{escape(text["archived_intro"])}</p>{legacy}</section>')
+            f'<p>{escape(text["archived_intro"])}</p>{legacy}</section>'
+            f'<p class="related">{link(text["signing"], signing_url)}</p>')
 
 
 def page_content(page, locale, locale_data, releases, to, relative_asset, guide_source):
@@ -156,7 +157,7 @@ def page_content(page, locale, locale_data, releases, to, relative_asset, guide_
         hint = f'<p class="chosen-release"><strong>{escape(release_status(current,text))}</strong> <bdi>{tag}</bdi> · <bdi>{escape(current["date"][:10])}</bdi></p>'
         body = hint + primary_downloads(current, text, signing_url)
     elif page == "releases":
-        body = release_center(releases, text, to)
+        body = release_center(releases, text, signing_url)
     else:
         body = '<div class="reading">'
         for heading, paragraph, guide in locale_data["content"][page]:
