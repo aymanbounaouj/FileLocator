@@ -9,13 +9,56 @@ import tempfile
 
 from .cache import cache_size, default_cache_path
 from .distribution import distribution_channel
-from .engine import SearchOptions, export, search
+from .engine import SearchOptions, export, is_link, require_local_path, search
 from .ocr import LANGUAGE_CODES, OCR, diagnose
 
 
 PROBE_FLAG = "--filelocator-store-probe"
 FIXTURE_MARKER = "Kezunor isolated review corpus\n"
 PHRASES = {"eng": "LOCAL SEARCH", "fra": "ÉCOLE NATIONALE", "ara": "البحث المحلي"}
+
+
+# Exact test fixtures from the signed MSYS2 UCRT64 packages. Normal OCR never reads this input.
+OCR_FIXTURE_HASHES = {
+    "bin/tesseract.exe": "f66212cd3ed02533bfa584b468c5daf1eaeb76d41e81ced7b9e77788575d4a57",
+    "bin/pdftoppm.exe": "116965deba7432b4dd3c28f60d094faae83b034c9691a6d32ad988bcb3bb3b64",
+    "share/tessdata/eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "share/tessdata/fra.traineddata": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+    "share/tessdata/ara.traineddata": "e3206d3dc87fd50c24a0fb9f01838615911d25168f4e64415244b67d2bb3e729",
+}
+
+
+def _fixture_ocr(directory):
+    selector = directory / "ocr-test-toolchain.txt"
+    if not selector.exists():
+        return _ocr(directory)
+    with selector.open(encoding="utf-8-sig") as stream:
+        toolchain = Path(stream.read(512).strip())
+    if not toolchain.is_absolute():
+        raise ValueError("The OCR fixture toolchain must be an absolute local path")
+    require_local_path(toolchain)
+    for relative, expected in OCR_FIXTURE_HASHES.items():
+        candidate = toolchain / relative
+        if any(is_link(part) for part in (candidate, *candidate.parents)) or not candidate.is_file():
+            raise ValueError("The reviewed OCR fixture is unavailable")
+        digest = sha256()
+        with candidate.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024**2), b""):
+                digest.update(chunk)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"The reviewed OCR fixture digest changed for {relative}")
+    environment = {"PATH": os.pathsep.join((str(toolchain / "bin"), str(Path(os.environ["SystemRoot"]) / "System32"))),
+                   "TESSDATA_PREFIX": str(toolchain / "share/tessdata")}
+    previous = {name: os.environ.get(name) for name in environment}
+    try:
+        os.environ.update(environment)
+        return _ocr(directory)
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
 
 def _state(directory, phase):
@@ -52,10 +95,10 @@ def _ocr(directory):
             results.append({"language": lang, "format": kind, "status": "NOT RUN"})
             continue
         report = search(path, PHRASES[lang], options=SearchOptions(ocr=OCR(lang)))
-        if (report.issues or report.cancelled or report.truncated or len(report.hits) != 1
-                or report.hits[0].method != "ocr" or report.hits[0].page != (1 if kind == "pdf" else None)):
-            raise ValueError(f"Unexpected installed OCR result for {lang} {kind}")
-        results.append({"language": lang, "format": kind, "status": "PASS"})
+        passed = (not report.issues and not report.cancelled and not report.truncated and len(report.hits) == 1
+                  and report.hits[0].method == "ocr" and report.hits[0].page == (1 if kind == "pdf" else None))
+        results.append({"language": lang, "format": kind, "status": "PASS" if passed else "FAIL",
+                        "matches": len(report.hits), "warnings": len(report.issues)})
 
     cancelled = None
     if available and "eng" in languages:
@@ -100,7 +143,13 @@ def read_probe(directory, receipt, phase):
         previous = tempfile.tempdir
         try:
             tempfile.tempdir = scratch
-            result = _ocr(directory) if phase == "ocr" else _state(directory, phase)
+            if phase == "ocr":
+                try:
+                    result = _fixture_ocr(directory)
+                except (OSError, ValueError, TimeoutError) as failure:
+                    result = {"error_type": type(failure).__name__, "cases": []}
+            else:
+                result = _state(directory, phase)
             if any(Path(scratch).iterdir()):
                 raise ValueError("Packaged test left parser or OCR scratch files")
         finally:

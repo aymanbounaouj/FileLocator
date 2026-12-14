@@ -75,12 +75,15 @@ def _store_tk_quality(app):
     positions = [preview.bbox(f"1.{offset}") for offset in indexes]
     x = [box[0] if box else None for box in positions]
     rtl = None not in x and x[0] > x[1] > x[2] and x[3] < x[4]
-    focus = [app.path_entry, app.query_entry, app.go]
-    focusable = [str(widget.tk_focusNext()) != str(widget) and widget.winfo_viewable()
-                 for widget in focus]
+    core = {str(widget) for widget in (app.path_entry, app.query_entry, app.go)}
+    current = app.path_entry.tk_focusNext()
+    seen = set()
+    while current is not None and str(current) not in seen:
+        seen.add(str(current))
+        current = current.tk_focusNext()
     return {"localized_search_labels": len(set(labels)), "arabic_preview_rtl": rtl,
             "arabic_mixed_run_x": x, "logical_preview_preserved": preview.get("1.0", "end-1c") == sample,
-            "all_core_fields_in_focus_cycle": all(focusable)}
+            "all_core_fields_in_focus_cycle": core <= seen}
 
 
 def _qt_smoke(folder, output, *, ocr=False):

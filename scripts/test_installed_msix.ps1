@@ -65,51 +65,6 @@ function Invoke-StateProbe($phase) {
     return $result
 }
 
-function Invoke-InstalledOcr($program) {
-    $receipt = Join-Path $root.FullName 'ocr.json'
-    $launcher = Join-Path $root.FullName 'ocr-test.cmd'
-    $data = Join-Path (Split-Path $OcrBin) 'share/tessdata'
-    foreach ($path in @($program, $receipt, $launcher, $Corpus, $OcrBin, $data)) {
-        if ($path -match '[%&^|"<>!\r\n]' -or ![IO.Path]::IsPathFullyQualified($path)) {
-            throw 'An unsafe path was supplied to the hosted OCR fixture launcher.'
-        }
-    }
-    @"
-@echo off
-setlocal
-set "PATH=$OcrBin;%SystemRoot%\System32"
-set "TESSDATA_PREFIX=$data"
-"$program" --filelocator-store-probe "$Corpus" "$receipt" ocr
-exit /b %errorlevel%
-"@ | Set-Content -LiteralPath $launcher -Encoding ascii
-    $env:KEZUNOR_REVIEW_FAMILY = $family
-    $env:KEZUNOR_REVIEW_LAUNCHER = $launcher
-    try {
-        & "$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe" -NoProfile -NonInteractive -Command {
-            $ErrorActionPreference = 'Stop'
-            Import-Module Appx
-            Invoke-CommandInDesktopPackage -PackageFamilyName $env:KEZUNOR_REVIEW_FAMILY -AppId 'Kezunor' `
-                -Command "$env:SystemRoot\System32\cmd.exe" -Args ('/d /c "' + $env:KEZUNOR_REVIEW_LAUNCHER + '"') `
-                -PreventBreakaway | Out-Null
-        }
-        if ($LASTEXITCODE) { throw 'Supported Windows package-context activation for OCR failed.' }
-    } finally {
-        Remove-Item -LiteralPath 'Env:KEZUNOR_REVIEW_FAMILY','Env:KEZUNOR_REVIEW_LAUNCHER' -ErrorAction SilentlyContinue
-    }
-    $deadline = [DateTime]::UtcNow.AddSeconds(150)
-    while (!(Test-Path -LiteralPath $receipt) -and [DateTime]::UtcNow -lt $deadline) {
-        Start-Sleep -Milliseconds 350
-    }
-    if (!(Test-Path -LiteralPath $receipt)) { throw 'Installed OCR produced no receipt.' }
-    $result = Get-Content -Raw -LiteralPath $receipt | ConvertFrom-Json
-    if ($result.distribution -ne 'store' -or !$result.scratch_clean -or !$result.missing_dependency_reported -or
-            !$result.sources_unchanged -or !$result.cancelled -or @($result.cases).Count -ne 6 -or
-            @($result.cases | Where-Object {$_.status -ne 'PASS'}).Count -ne 0) {
-        throw ("Installed OCR failed: " + ($result | ConvertTo-Json -Depth 5 -Compress))
-    }
-    return $result
-}
-
 function Confirm-Coexistence($installer, $variant, $executable) {
     $installed = Join-Path $root.FullName $variant
     $instance = Start-Process -FilePath $installer -ArgumentList "/S /D=$installed" -Wait -PassThru -WindowStyle Hidden
@@ -216,8 +171,12 @@ try {
         throw ('Installed Tk verification failed: ' + ($result | ConvertTo-Json -Depth 6 -Compress))
     }
     $observed += $result
-    $ocr = Invoke-InstalledOcr $program
-    if ($networkEvidence -ne 'OUTBOUND BLOCK ACTIVE') { throw 'The three outbound deny rules were not active.' }
+    try {
+        $ocr = Invoke-StateProbe 'ocr'
+    } catch {
+        $ocr = @{error_type='PackagedActivationFailed'; cases=@()}
+        Write-Warning 'The installed OCR did not return a verified receipt. The OCR evidence job will fail independently.'
+    }
     $coexistence = @(
         Confirm-Coexistence $LegacyInstaller 'FileLocator' 'FileLocator.exe'
         Confirm-Coexistence $NativeInstaller 'Kezunor-installer' 'Kezunor.exe'

@@ -120,6 +120,8 @@ jobs:
         run: |
           $msix = (Get-ChildItem release-output/store/*.msix -ErrorAction SilentlyContinue).FullName
           if (!$msix) { throw 'The MSIX build must succeed before lifecycle testing.' }
+          $selector = Join-Path $env:KEZUNOR_FIXTURES 'ocr-test-toolchain.txt'
+          (Split-Path -Parent $env:KEZUNOR_OCR_BIN) | Set-Content -LiteralPath $selector -Encoding utf8
           $receipt = Join-Path (Get-Location) 'release-output/msix-lifecycle.json'
           $version = python -c "from filelocator.distribution import STORE_VERSION; print(STORE_VERSION)"
           $baselineVersion = python -c "from scripts.build_msix import LIFECYCLE_BASELINE; print(LIFECYCLE_BASELINE)"
@@ -152,6 +154,26 @@ jobs:
           name: kezunor-windows-verification
           path: evidence
       - run: python -m scripts.wack_release_gate assess evidence/wack-summary.json
+  installed-ocr:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kezunor-windows-verification
+          path: evidence
+      - name: Require six positive OCR cases while offline and clean cancellation
+        shell: pwsh
+        run: |
+          $result = Get-Content evidence/msix-lifecycle.json -Raw | ConvertFrom-Json
+          $ocr = $result.ocr
+          $ocr | ConvertTo-Json -Depth 5
+          if ($result.packaged_executable_network_check -ne 'OUTBOUND BLOCK ACTIVE' -or $ocr.distribution -ne 'store' -or
+              !$ocr.scratch_clean -or !$ocr.missing_dependency_reported -or !$ocr.sources_unchanged -or
+              !$ocr.cancelled -or @($ocr.cases).Count -ne 6 -or
+              @($ocr.cases | Where-Object {$_.status -ne 'PASS'}).Count -ne 0) {
+            throw 'Installed OCR did not meet the language, offline, cancellation and cleanup requirements.'
+          }
   desktop-quality:
     needs: windows
     runs-on: windows-latest
