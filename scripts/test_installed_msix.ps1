@@ -8,7 +8,8 @@ param(
     [Parameter(Mandatory)][string]$Corpus,
     [Parameter(Mandatory)][string]$Evidence,
     [Parameter(Mandatory)][string]$LegacyInstaller,
-    [Parameter(Mandatory)][string]$NativeInstaller
+    [Parameter(Mandatory)][string]$NativeInstaller,
+    [Parameter(Mandatory)][string]$OcrBin
 )
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
@@ -62,6 +63,12 @@ function Invoke-StateProbe($phase) {
         throw "Invalid $phase receipt."
     }
     return $result
+}
+
+function Assert-StoreStorage {
+    $state = Join-Path $env:LOCALAPPDATA "Packages/$family"
+    python scripts/check_store_storage.py (Join-Path $state 'LocalCache') (Join-Path $state 'LocalState') (Join-Path $state 'TempState') (Join-Path $env:LOCALAPPDATA 'Kezunor.Packaged')
+    if ($LASTEXITCODE) { throw 'Unexpected persistent Store data.' }
 }
 
 function Confirm-Coexistence($installer, $variant, $executable) {
@@ -155,20 +162,26 @@ try {
         Write-Warning 'The isolated runner could not verify a candidate-specific outbound block.'
     }
     $retention = Invoke-StateProbe 'retained'
-    $observed = @()
-    foreach ($backend in @('qt','tk')) {
-        $switch = if ($backend -eq 'tk') { '--tk ' } else { '' }
-        $result = Invoke-PackagedProbe $backend ($switch + '--filelocator-desktop-smoke "' + $documents + '" "{0}"')
-        if ($result.backend -ne $backend -or $result.distribution -ne 'store' -or !$result.updates_managed -or
-            ($result.cache_namespaces -join ',') -ne 'Kezunor.Packaged' -or $result.busy -or !$result.highlighting -or
-            $result.warnings -ne 0 -or $result.matches -ne 5 -or
-            ($result.methods -join ',') -ne 'document,pdf-text,pdf-text,spreadsheet,text' -or
-            ($result.pages -join ',') -ne '1,178' -or ($backend -eq 'qt' -and (!$result.bidi -or !$result.drag_and_drop))) {
-            throw "Installed $backend acceptance failed: $($result | ConvertTo-Json -Compress)"
-        }
-        $observed += $result
+    Assert-StoreStorage
+    $screen = Join-Path (Split-Path -Parent $Evidence) 'qt-store-preview.png'
+    $result = Invoke-PackagedProbe 'qt' ('--filelocator-desktop-smoke "' + $documents + '" "{0}" --capture "' + $screen + '"')
+    if ($result.backend -ne 'qt' -or $result.distribution -ne 'store' -or !$result.updates_managed -or
+        @($result.cache_namespaces).Count -ne 0 -or $result.busy -or !$result.highlighting -or
+        $result.warnings -ne 0 -or $result.matches -ne 5 -or
+        ($result.methods -join ',') -ne 'document,pdf-text,pdf-text,spreadsheet,text' -or
+        ($result.pages -join ',') -ne '1,178' -or !$result.bidi -or !$result.drag_and_drop -or
+        !$result.keyboard -or !(Test-Path -LiteralPath $screen)) {
+        throw "Installed Qt acceptance failed: $($result | ConvertTo-Json -Compress)"
+    }
+    $uiProcess = [PackageActivation]::Start("$family!Kezunor", '')
+    try {
+        $uia = & pwsh -NoProfile -File scripts/inspect_store_uia.ps1 -AppProcessId $uiProcess | ConvertFrom-Json
+    } finally {
+        $desktop = Get-Process -Id $uiProcess -ErrorAction SilentlyContinue
+        if ($desktop -and $desktop.CloseMainWindow()) { $desktop | Wait-Process -Timeout 15 }
     }
     $ocr = Invoke-StateProbe 'ocr'
+    Assert-StoreStorage
     $coexistence = @(
         Confirm-Coexistence $LegacyInstaller 'FileLocator' 'FileLocator.exe'
         Confirm-Coexistence $NativeInstaller 'Kezunor-installer' 'Kezunor.exe'
@@ -177,7 +190,9 @@ try {
     Remove-ReviewPackage
     Install-ReviewPackage $fixture $Version
     $reinstalled = Invoke-StateProbe 'reinstalled'
+    Assert-StoreStorage
     Remove-ReviewPackage
+    Assert-StoreStorage
     if ((Get-FileHash -LiteralPath $export).Hash -ne $exportBefore) {
         throw 'An external export changed during installed lifecycle testing.'
     }
@@ -189,8 +204,9 @@ try {
     [ordered]@{
         family=$family; test_signed=$true; publicly_trusted=$false; removed=$true
         baseline_version=$BaselineVersion.ToString(); upgraded_version=$Version.ToString()
-        launch_checks=$observed; clean_install=$seed; retained=$retention; reinstalled=$reinstalled
-        coexistence=$coexistence; external_files_preserved=$true; ocr=$ocr
+        launch_checks=@($result); clean_install=$seed; retained=$retention; reinstalled=$reinstalled
+        coexistence=$coexistence; external_files_preserved=$true; ocr=$ocr; ui_automation=$uia
+        storage_privacy_passed=$retention.persistent_cache_blocked -and $retention.retired_cache_removed -and $reinstalled.persistent_cache_blocked
         packaged_executable_network_check=$networkEvidence
     } | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path $Evidence
 

@@ -1,6 +1,6 @@
 # Microsoft Store candidate
 
-Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.3.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds. This number does not change the application release status.
+Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.6.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds.
 
 | Partner Center field | Owner-provided value |
 | --- | --- |
@@ -21,17 +21,17 @@ The review workflow verifies the manifest, allowed payload, block hashes, licens
 
 Windows package identity governs updates. The Store package uses the Microsoft Store update flow, and the app's GitHub update checks are disabled in that package. The installer and portable app retain repository-ID-based Stable and Preview checks.
 
-The package uses a separate app-data namespace for optional caching. It does not copy the FileLocator or Kezunor cache, uninstall an existing edition, or require the user to move original documents and exports. Caching stays off unless enabled. Use the file chooser or drag and drop to open the same documents from either edition. Treat application data under the package as separate and potentially removed at uninstall. Keep original documents and exports in folders under your control. Store rollback is governed by Microsoft distribution and available versions. The existing GitHub installer and portable archives remain the documented independent recovery options.
+The package reuses extraction data only in bounded session memory. Private sessions bypass it. On upgrade, the app removes the previous Store extraction archive and its recognized SQLite sidecars without opening them. Desktop caches, original documents and explicit exports are outside the cleanup. The Store can remove its own app data on uninstall. Keep original documents and exports in folders under your control. Store rollback depends on Microsoft distribution and available versions. [Store privacy behavior](../PRIVACY.md#microsoft-store-edition)
 
 The package installs into a read-only Windows-managed directory. Keep OCR optional and local. External Tesseract availability depends on the Windows environment and PATH. Use the normal OCR setup instructions and record recognition and subprocess behavior on each tested configuration.
 
 ## Qt license review
 
-The Store controls the integrity of the installed package and its Qt libraries. Before Store submission, verify the method by which recipients can use a modified, interface-compatible Qt build, review corresponding-source availability and document the installation procedure under the applicable LGPL terms. The repository's [Qt distribution guide](QT_DISTRIBUTION.md) covers the native archive and lists the component licenses and source references. [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html)
+Windows protects the integrity of the installed package. The [Store publisher terms](QT_STORE_TERMS.md) and [Qt distribution guide](QT_DISTRIBUTION.md) give recipient rights, versions, corresponding-source links and instructions for using modified libraries in a writable copy. Verify those terms against the intended distribution and exact build. [GNU LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html)
 
 ## Publication
 
-The Store entry remains pending. Use the reviewed unsigned artifact only after checking the exact identity on the Product identity page in Partner Center. Begin with an eligible private audience or package flight if the dashboard offers one. Require fresh installed compatibility, owner approval and Microsoft certification before describing the listing as available. Store signing does not confer trust on the separate unsigned GitHub executables.
+The Store entry remains pending. On **Product identity** in Partner Center, compare the manifest name and publisher. Upload the exact approved unsigned MSIX under **Packages**. Add the Store privacy policy URL, reviewed listing and licensing materials, and certification notes on runFullTrust, offline processing and optional OCR. Under **Submission options → Publishing hold options**, choose **Don't publish this submission until I select Publish now** and confirm it in the submission summary. Begin with an eligible private audience if applicable. Require installed compatibility, exact owner approval and Microsoft certification before publishing. Store signing covers the Store-delivered app. [Microsoft publishing hold](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options)
 
 [Microsoft package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) · [Store readiness](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) · [Packaged desktop behavior](https://learn.microsoft.com/en-us/windows/uwp/porting/desktop-to-uwp-behind-the-scenes) · [Existing installation and rollback](INSTALLATION.md)
 

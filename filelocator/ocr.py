@@ -6,7 +6,10 @@ import re
 import subprocess
 import sys
 import tempfile
+from threading import Event, Thread
 from time import monotonic
+
+from .distribution import managed_updates
 
 IMAGE_TYPES = frozenset({".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"})
 MAX_OCR_PAGES = 30
@@ -76,6 +79,76 @@ def _run(arguments, cancelled, workdir, output, *, diagnostic=False, limit=8_000
     return errors
 
 
+def _memory_output(arguments, cancelled, *, image=None, limit=8_000_000):
+    """Keep raster and recognized text off disk in packaged builds."""
+    exceeded = Event()
+    streams = {}
+
+    def read(name, pipe, cap):
+        with pipe:
+            data = pipe.read(cap + 1)
+        if len(data) > cap:
+            exceeded.set()
+        else:
+            streams[name] = data
+
+    def send(pipe):
+        try:
+            with pipe:
+                pipe.write(image)
+        except BrokenPipeError:
+            pass
+
+    flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+    with subprocess.Popen(arguments, stdin=subprocess.PIPE if image is not None else subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=flags) as process:
+        threads = [
+            Thread(target=read, args=("out", process.stdout, limit)),
+            Thread(target=read, args=("error", process.stderr, 65536)),
+        ]
+        if image is not None:
+            threads.append(Thread(target=send, args=(process.stdin,)))
+        for thread in threads:
+            thread.start()
+        deadline = monotonic() + TOOL_TIMEOUT
+        try:
+            while process.poll() is None and not exceeded.is_set():
+                if cancelled():
+                    raise Cancelled()
+                if monotonic() >= deadline:
+                    raise TimeoutError(f"{Path(arguments[0]).stem} exceeded the OCR time limit")
+                try:
+                    process.wait(timeout=.05)
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+            for thread in threads:
+                thread.join()
+        if cancelled():
+            raise Cancelled()
+        if exceeded.is_set() or len(streams) != 2:
+            raise ValueError("OCR output exceeded the safety limit")
+        if b"failed loading language" in streams["error"].lower():
+            raise ValueError("OCR language unavailable")
+        if process.returncode:
+            raise ValueError(f"{Path(arguments[0]).stem} failed (check the document and installed OCR languages)")
+        return streams["out"]
+
+
+def _check_image(path):
+    if path.suffix.lower() in IMAGE_TYPES:
+        try:
+            from PIL import Image
+        except ImportError as exc:
+            raise ValueError("Install Kezunor with the OCR extra") from exc
+        with Image.open(path) as image:
+            if image.width * image.height > 24_000_000 or getattr(image, "n_frames", 1) > 1:
+                raise ValueError("OCR requires a single image of at most 24 million pixels")
+
+
 def diagnose():
     """Check explicitly requested local tools. Return only paths, versions and model codes."""
     report = {}
@@ -105,6 +178,18 @@ def diagnose():
 
 def read_text(path, settings, cancelled, *, page=None):
     engine = _tool("tesseract")
+    if managed_updates():
+        raster = None
+        if page is not None:
+            number = str(page)
+            raster = _memory_output(
+                [_tool("pdftoppm"), "-f", number, "-l", number, "-scale-to", str(PDF_RASTER_LONG_EDGE),
+                 "-singlefile", "-png", str(path)], cancelled, limit=24_000_000)
+        else:
+            _check_image(path)
+        source = "stdin" if raster is not None else str(path)
+        return _memory_output([engine, source, "stdout", "-l", settings.language], cancelled,
+                              image=raster).decode("utf-8")
     with tempfile.TemporaryDirectory(prefix="filelocator-ocr-") as workdir:
         directory = Path(workdir)
         if page is not None:
@@ -114,14 +199,7 @@ def read_text(path, settings, cancelled, *, page=None):
                   "-singlefile", "-png", str(path), str(raster)],
                  cancelled, directory, directory / "raster.log")
             path = raster.with_suffix(".png")
-        if path.suffix.lower() in IMAGE_TYPES:
-            try:
-                from PIL import Image
-            except ImportError as exc:
-                raise ValueError("Install Kezunor with the OCR extra") from exc
-            with Image.open(path) as image:
-                if image.width * image.height > 24_000_000 or getattr(image, "n_frames", 1) > 1:
-                    raise ValueError("OCR requires a single image of at most 24 million pixels")
+        _check_image(path)
         output = directory / "result.txt"
         _run([engine, str(path), "stdout", "-l", settings.language], cancelled, directory, output)
         if output.stat().st_size > 8_000_000:

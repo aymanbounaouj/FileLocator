@@ -7,6 +7,7 @@ from .engine import MAX_FILES, MAX_RESULTS, SearchOptions, export, search
 from .matching import MODES, prepare
 from .ocr import OCR
 from .cache import clear_cache, default_cache_path
+from .distribution import persistent_cache_allowed
 
 
 def main(argv=None):
@@ -29,6 +30,8 @@ def main(argv=None):
     cache_operation.add_argument("--clear-cache", action="store_true", help="Clear stored text and paths, then exit")
     cache_operation.add_argument("--rebuild-cache", action="store_true", help="Clear the cache and refill it from this search")
     args = parser.parse_args(argv)
+    if not persistent_cache_allowed() and (args.cache or args.clear_cache or args.rebuild_cache):
+        parser.error("Persistent extraction caching is unavailable in packaged Kezunor")
     try:
         if args.clear_cache:
             clear_cache()

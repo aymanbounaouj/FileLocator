@@ -10,8 +10,10 @@ from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QModelIndex
 from PySide6.QtGui import QAction, QColor, QIcon, QKeySequence, QPalette, QShortcut
 from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QMenu, QPushButton, QToolButton
 
+from .cache import SessionCache, remove_retired_store_cache
 from .desktop_logic import GROUPS, OPENABLE, localized_location, open_file, search_task, visible_hits
 from .desktop_style import THEMES
+from .distribution import distribution_channel, persistent_cache_allowed
 from .engine import Report, SearchInputError, SearchOptions
 from .i18n import release_status, translate
 from .identity import AUTHOR, PRODUCT_DISPLAY, PRODUCT_NAME, __version__
@@ -22,6 +24,7 @@ from .qt_dialogs import DesktopDialogs
 from .qt_layout import HORIZONTAL, STYLES, THEMES as THEME_CHOICES, build
 from .qt_updates import DesktopUpdates
 from .states import completion_state, state_text
+from .store_preferences import load_preferences, save_preferences
 
 COLUMNS = ("source", "location", "match", "method", "score")
 DISPLAY = Qt.ItemDataRole.DisplayRole
@@ -82,6 +85,10 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.clear_pending = False
         self.cache_allowed = False
         self.private = False
+        self.disk_cache_allowed = persistent_cache_allowed()
+        self.store = distribution_channel() == "store"
+        self.session_cache = None if self.disk_cache_allowed else SessionCache()
+        self.cache_cleanup = remove_retired_store_cache()
         self.updates = DesktopUpdates(self)
         self.active_mode = "flexible"
         self.sort_order = None
@@ -92,6 +99,10 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.footer_wraps = None
         self.model = ResultsModel(self)
         build(self)
+        if self.store:
+            language, theme = load_preferences()
+            self.language.setCurrentIndex(("en", "fr", "ar").index(language))
+            self.theme_menu.setCurrentIndex(THEME_CHOICES.index(theme))
         self.filter_timer = QTimer(self, interval=120, singleShot=True)
         self.filter_timer.timeout.connect(self.render_results)
         self.filter.textChanged.connect(lambda: self.filter_timer.start())
@@ -293,7 +304,8 @@ class Desktop(QMainWindow, DesktopDialogs):
             threshold = float(self.fields["threshold"].text().replace(",", ".")) if mode == "fuzzy" else .85
             options = SearchOptions(frozenset(self.extensions()), self.fields["filename"].text().strip(), modified,
                                     ocr=OCR(self.fields["ocr_language"].text().strip()) if self.ocr.isChecked() else None,
-                                    cache_path=self.cache_path())
+                                    cache_path=self.cache_path(),
+                                    session_cache=None if self.private else self.session_cache)
         except SearchInputError as error:
             self.show_state(error.state)
             return
@@ -397,6 +409,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.path.setFocus()
 
     def reset(self):
+        self.reset_session_cache()
         self.clear_session()
         if self.busy:
             self.clear_pending = True
@@ -460,7 +473,7 @@ class Desktop(QMainWindow, DesktopDialogs):
         self.actions.setEnabled(active)
         self.previous.setEnabled(active and row > 0)
         self.next.setEnabled(active and row + 1 < len(self.model.order))
-        self.cache_box.setEnabled(not self.busy and not self.private)
+        self.cache_box.setEnabled(self.disk_cache_allowed and not self.busy and not self.private)
 
     def open_selected(self):
         if hit := self.selected():
@@ -488,6 +501,11 @@ class Desktop(QMainWindow, DesktopDialogs):
             self.stop_search()
             event.ignore()
         else:
+            if self.store:
+                try:
+                    save_preferences(self.lang, THEME_CHOICES[self.theme_menu.currentIndex()])
+                except (OSError, ValueError):
+                    pass
             self.poller.stop()
             self.updates.stop()
             super().closeEvent(event)

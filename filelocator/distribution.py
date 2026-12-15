@@ -8,7 +8,7 @@ STORE_NAME = "AymanBounaouj.Kezunor"
 STORE_PUBLISHER = "CN=B977AE43-FE47-4742-8947-CF28EAA3C5DA"
 STORE_FAMILY = "AymanBounaouj.Kezunor_s2bdte1vsevj0"
 STORE_ID = "9NXFVBZXWBR2"
-STORE_VERSION = "1.0.3.0"
+STORE_VERSION = "1.0.6.0"
 STORE_MIN_WINDOWS = "10.0.19041.0"
 PACKAGE_CACHE_NAMESPACE = "Kezunor.Packaged"
 
@@ -41,3 +41,7 @@ def distribution_channel():
 
 def managed_updates():
     return distribution_channel() != "desktop"
+
+
+def persistent_cache_allowed():
+    return distribution_channel() == "desktop"

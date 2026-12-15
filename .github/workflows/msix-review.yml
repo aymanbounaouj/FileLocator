@@ -1,15 +1,16 @@
 name: Verify Store candidate
 on:
   push:
-    branches: [codex/kezunor-store-rc2]
+    branches: [codex/kezunor-store-privacy]
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   windows:
-    if: github.repository_id == '1493157359' && github.ref == 'refs/heads/codex/kezunor-store-rc2'
+    if: github.repository_id == '1493157359' && github.ref == 'refs/heads/codex/kezunor-store-privacy'
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,7 +21,37 @@ jobs:
       - run: python -m pip install -r requirements-release.lock
       - run: python -m pip install --no-build-isolation -c requirements-dev.lock ".[ocr,drag,qt]"
       - run: python -m pip check
-      - name: Build unsigned MSIX with the Windows SDK
+      - name: Build synthetic fixtures with the Qt tools environment
+        shell: pwsh
+        run: |
+          $fixtures = Join-Path $env:RUNNER_TEMP 'kezunor-store-documents'
+          python tests/msix_fixtures.py $fixtures
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "KEZUNOR_FIXTURES=$fixtures" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2 (pinned)
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-tesseract-ocr
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-tesseract-data-eng
+            mingw-w64-ucrt-x86_64-tesseract-data-fra
+            mingw-w64-ucrt-x86_64-tesseract-data-ara
+      - name: Verify provisioned OCR tools and language data
+        shell: msys2 {0}
+        run: |
+          set -eu
+          root=$(cygpath -u "$GITHUB_ENV")
+          printf 'KEZUNOR_OCR_BIN=%s\n' "$(cygpath -w /ucrt64/bin)" >> "$root"
+          pacman -Q mingw-w64-ucrt-x86_64-{tesseract-ocr,poppler,tesseract-data-eng,tesseract-data-fra,tesseract-data-ara}
+          tesseract --version
+          pdftoppm -v
+          languages="$(cygpath -u "$RUNNER_TEMP")/kezunor-ocr-languages"
+          tesseract --list-langs | tee "$languages"
+          for lang in eng fra ara; do grep -Fx "$lang" "$languages"; done
+          sha256sum /ucrt64/bin/{tesseract,pdftoppm}.exe /ucrt64/share/tessdata/{eng,fra,ara}.traineddata
+      - name: Build unsigned Qt MSIX with the Windows SDK
         shell: pwsh
         run: |
           $bin = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/bin'
@@ -35,18 +66,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $zip = Get-ChildItem release-output/native/Kezunor-*.zip
           if (@($zip).Count -ne 1) { throw 'Expected one native Windows payload.' }
-          "KEZUNOR_PORTABLE=$($zip.FullName)" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
           New-Item -ItemType Directory -Path release-output/store | Out-Null
           $msix = "release-output/store/$($zip.BaseName).msix"
           python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --output $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/build_msix.py --verify $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $baseline = Join-Path $env:RUNNER_TEMP 'kezunor-lifecycle-baseline.msix'
-          python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --output $baseline --lifecycle-baseline
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "KEZUNOR_LIFECYCLE_BASELINE=$baseline" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
           python scripts/release_sbom.py --commit $env:GITHUB_SHA --output-directory release-output/store --artifact $msix
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/store_inventory.py $msix $makeappx release-output/store/STORE-COMPONENTS.json (Get-FileHash -LiteralPath $msix).Hash.ToLowerInvariant()
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $files = Get-ChildItem release-output/store -File
           python scripts/checksums.py --output release-output/store/SHA256SUMS.txt $files.FullName
@@ -56,43 +84,50 @@ jobs:
           path: release-output/store/
           if-no-files-found: error
           retention-days: 14
-      - name: Verify native installer upgrade and rollback
+      - name: Obtain the two digest-pinned published desktop installers for coexistence
         shell: pwsh
         run: |
-          $compiler = ./scripts/get_installer_compiler.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'nsis')
-          $zip = Get-Item -LiteralPath $env:KEZUNOR_PORTABLE
-          $setup = Join-Path $zip.DirectoryName "$($zip.BaseName)-setup.exe"
-          python scripts/build_installer.py $zip.FullName --compiler $compiler --output $setup
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $release = 'https://github.com/aymanbounaouj/Kezunor/releases/download'
+          $root = 'https://github.com/aymanbounaouj/Kezunor/releases/download'
           $rc1 = Join-Path $env:RUNNER_TEMP 'Kezunor-0.4.0rc1-windows-x86_64-setup.exe'
           $legacy = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc2-windows-x86_64-setup.exe'
-          Invoke-WebRequest -Uri "$release/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe" -OutFile $rc1
-          Invoke-WebRequest -Uri "$release/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe" -OutFile $legacy
-          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $rc1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tests/installer_smoke.py $setup $zip.FullName --upgrade-from $legacy
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python scripts/checksums.py --output release-output/native/SHA256SUMS.txt $setup $zip.FullName
-      - name: Verify the installed package with an ephemeral certificate
-        if: always() && env.KEZUNOR_SIGNTOOL != ''
+          Invoke-WebRequest -Uri "$root/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe" -OutFile $rc1
+          Invoke-WebRequest -Uri "$root/v0.3.0-rc.2/FileLocator-0.3.0rc2-windows-x86_64-setup.exe" -OutFile $legacy
+          if ((Get-FileHash -LiteralPath $rc1).Hash -ne '5bf462357cbd14df92d197ebc09157d734f483a35ca29d286076d97201190a3b' -or
+              (Get-FileHash -LiteralPath $legacy).Hash -ne 'e46b0db8b902162124bfe77ae0f543b86981e6e486f87c320447b0a04992a8e8') {
+              throw 'Published coexistence fixture digest mismatch.'
+          }
+          "KEZUNOR_RC1_INSTALLER=$rc1" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+          "KEZUNOR_LEGACY_INSTALLER=$legacy" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Obtain the prior Store review package for a real upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
-        timeout-minutes: 15
+        run: |
+          $previous = Join-Path $env:RUNNER_TEMP 'prior-store-release'
+          gh run download 49449544107 --repo $env:GITHUB_REPOSITORY --name kezunor-msix-review --dir $previous
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $baseline = (Get-ChildItem -LiteralPath $previous -Filter '*.msix').FullName
+          if ((Get-FileHash -LiteralPath $baseline).Hash -ne 'D32B5DD6FD2226CDFA8DFE31A4AA058E90083BBE38BB5E74543F7ED546D94BEC') {
+            throw 'Prior Store MSIX digest mismatch.'
+          }
+          "KEZUNOR_LIFECYCLE_BASELINE=$baseline" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify the installed package with an ephemeral certificate
+        if: success()
+        shell: pwsh
+        timeout-minutes: 22
         run: |
           $msix = (Get-ChildItem release-output/store/*.msix -ErrorAction SilentlyContinue).FullName
           if (!$msix) { throw 'The MSIX build must succeed before lifecycle testing.' }
-          $fixtures = Join-Path $env:RUNNER_TEMP 'kezunor-store-documents'
-          python tests/msix_fixtures.py $fixtures
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $selector = Join-Path $env:KEZUNOR_FIXTURES 'ocr-test-toolchain.txt'
+          (Split-Path -Parent $env:KEZUNOR_OCR_BIN) | Set-Content -LiteralPath $selector -Encoding utf8
           $receipt = Join-Path (Get-Location) 'release-output/msix-lifecycle.json'
           $version = python -c "from filelocator.distribution import STORE_VERSION; print(STORE_VERSION)"
-          $baselineVersion = python -c "from scripts.build_msix import LIFECYCLE_BASELINE; print(LIFECYCLE_BASELINE)"
+          $baselineVersion = '1.0.5.0'
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $setup = (Get-ChildItem release-output/native/*-setup.exe).FullName
-          $legacy = Join-Path $env:RUNNER_TEMP 'FileLocator-0.3.0rc2-windows-x86_64-setup.exe'
           ./scripts/test_installed_msix.ps1 -Package $msix -Baseline $env:KEZUNOR_LIFECYCLE_BASELINE `
             -Version $version -BaselineVersion $baselineVersion -SignTool $env:KEZUNOR_SIGNTOOL `
-            -Corpus $fixtures -Evidence $receipt -LegacyInstaller $legacy -NativeInstaller $setup
+            -Corpus $env:KEZUNOR_FIXTURES -Evidence $receipt -LegacyInstaller $env:KEZUNOR_LEGACY_INSTALLER `
+            -NativeInstaller $env:KEZUNOR_RC1_INSTALLER -OcrBin $env:KEZUNOR_OCR_BIN
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -100,8 +135,7 @@ jobs:
           path: |
             release-output/msix-lifecycle.json
             release-output/wack-summary.json
-            release-output/native/*-setup.exe
-            release-output/native/SHA256SUMS.txt
+            release-output/qt-store-preview.png
           if-no-files-found: warn
           retention-days: 14
   certification-evidence:
@@ -119,6 +153,45 @@ jobs:
           name: kezunor-windows-verification
           path: evidence
       - run: python -m scripts.wack_release_gate assess evidence/wack-summary.json
+  installed-ocr:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kezunor-windows-verification
+          path: evidence
+      - name: Require six positive OCR cases while offline and clean cancellation
+        shell: pwsh
+        run: |
+          $result = Get-Content evidence/msix-lifecycle.json -Raw | ConvertFrom-Json
+          $ocr = $result.ocr
+          $ocr | ConvertTo-Json -Depth 5
+          if ($result.packaged_executable_network_check -ne 'OUTBOUND BLOCK ACTIVE' -or $ocr.distribution -ne 'store' -or
+              !$ocr.scratch_clean -or !$ocr.missing_dependency_reported -or !$ocr.sources_unchanged -or
+              !$ocr.cancelled -or @($ocr.cases).Count -ne 6 -or
+              @($ocr.cases | Where-Object {$_.status -ne 'PASS'}).Count -ne 0) {
+            throw 'Installed OCR did not meet the language, offline, cancellation and cleanup requirements.'
+          }
+  desktop-quality:
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: kezunor-windows-verification
+          path: evidence
+      - name: Require installed Qt and privacy evidence
+        shell: pwsh
+        run: |
+          $receipt = Get-Content evidence/msix-lifecycle.json -Raw | ConvertFrom-Json
+          if (!$receipt.launch_checks[0].bidi -or !$receipt.launch_checks[0].highlighting -or
+              $receipt.ui_automation.status -ne 'MEASURED' -or $receipt.ui_automation.named_editable_fields -lt 2 -or
+              $receipt.ui_automation.named_search_buttons -lt 1 -or
+              !$receipt.retained.persistent_cache_blocked -or !$receipt.retained.retired_cache_removed -or
+              !$receipt.external_files_preserved -or !$receipt.storage_privacy_passed) {
+            throw 'The installed Qt Store package did not meet desktop and privacy verification.'
+          }
   attest:
     needs: windows
     runs-on: ubuntu-latest

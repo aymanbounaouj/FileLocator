@@ -1,6 +1,7 @@
 """Bounded streaming across the isolated document parser boundary."""
 from __future__ import annotations
 
+from base64 import b64decode, b64encode
 from contextlib import closing
 from dataclasses import asdict
 import json
@@ -12,6 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
+from .distribution import managed_updates
 from .ocr import Cancelled, OCR
 
 WORKER_FLAG = "--filelocator-parser-worker"
@@ -66,7 +68,7 @@ def _unit_is_valid(payload):
             and payload["method"] in {"pdf-text", "ocr", "document", "spreadsheet", "text"})
 
 
-def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, *, pdf):
+def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, *, pdf, protected=False):
     last_progress = monotonic()
     last_page = -1
     last_unit_page = 0
@@ -74,14 +76,17 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
     total_pages = None
     warned = False
     complete = False
+    decoded_size = 0
+    record_limit = (MAX_RECORD + 4096) * 4 // 3 + 8 if protected else MAX_RECORD
+    file_limit = OUTPUT_CAP * 2 if protected else OUTPUT_CAP
     while True:
         status = process.poll()
         _check_wait(status is not None, deadline, cancelled)
-        if os.fstat(stream.fileno()).st_size > OUTPUT_CAP:
+        if os.fstat(stream.fileno()).st_size > file_limit:
             raise ValueError("Document parser exceeded the output limit")
         offset = stream.tell()
-        line = stream.readline(min(MAX_RECORD, OUTPUT_CAP) + 1)
-        if len(line) > min(MAX_RECORD, OUTPUT_CAP):
+        line = stream.readline(record_limit + 1)
+        if len(line) > record_limit:
             raise ValueError("Document parser exceeded the output limit")
         if not line.endswith(b"\n"):
             if status is not None:
@@ -93,8 +98,15 @@ def _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, o
             sleep(.025)
             continue
         try:
+            if protected:
+                from .windows_data import unprotect_bytes
+
+                line = unprotect_bytes(b64decode(line[:-1], validate=True))
+            decoded_size += len(line)
+            if len(line) > MAX_RECORD or decoded_size > OUTPUT_CAP:
+                raise ValueError("Document parser exceeded the output limit")
             record = json.loads(line)
-        except (ValueError, UnicodeError, RecursionError) as exc:
+        except (ValueError, OSError, UnicodeError, RecursionError) as exc:
             raise ValueError("Malformed document parser output") from exc
         if complete or type(record) is not list or len(record) != 2:
             raise ValueError("Malformed document parser output")
@@ -182,7 +194,8 @@ def iter_extract(path, options, cancelled, warn, *, timeout=None, on_ocr=None, o
                 close_job = attach_job(pid, MEMORY_CAP)
             (directory / "ready").touch(exist_ok=False)
             with result.open("rb") as stream:
-                yield from _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page, pdf=pdf)
+                yield from _records(stream, process, deadline, idle_timeout, cancelled, warn, on_ocr, on_page,
+                                    pdf=pdf, protected=managed_updates())
         finally:
             _stop(process, close_job)
 
@@ -222,6 +235,23 @@ def _emit(stream, kind, payload):
         raise OSError("Document parser could not write a complete record")
 
 
+class _ProtectedRecords:
+    def __init__(self, stream):
+        self.stream = stream
+        self.offset = 0
+
+    def tell(self):
+        return self.offset
+
+    def write(self, line):
+        from .windows_data import protect_bytes
+
+        encoded = b64encode(protect_bytes(line)) + b"\n"
+        if self.stream.tell() + len(encoded) > OUTPUT_CAP * 2 or self.stream.write(encoded) != len(encoded):
+            raise OSError("Document parser could not write a complete protected record")
+        self.offset += len(line)
+        return len(line)
+
 def main(argv=None):
     path_arg, scratch_arg, language = argv if argv is not None else sys.argv[1:]
     scratch = Path(scratch_arg)
@@ -238,7 +268,8 @@ def main(argv=None):
     _limits()
     from .engine import SearchOptions, _extracted
 
-    with (scratch / "result.jsonl").open("ab", buffering=0) as stream:
+    with (scratch / "result.jsonl").open("ab", buffering=0) as output:
+        stream = _ProtectedRecords(output) if managed_updates() else output
         ocr_announced = False
 
         def mark_ocr():
