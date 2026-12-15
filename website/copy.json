@@ -48,9 +48,8 @@
       "verified": "Verified release",
       "provenance": "Build provenance and SBOMs",
       "notes": "Official release notes",
-      "archive": "Legacy FileLocator archive",
+      "archive": "Release archive",
       "archived_intro": "Historical downloads for rollback",
-      "history": "Kezunor release history",
       "recommended": "Recommended",
       "unsigned": "Windows binaries are unsigned.",
       "native_status": "Native build provenance verified. Platform signing is not asserted here.",
@@ -118,6 +117,11 @@
         ]
       ],
       "changelog": [
+        [
+          "Kezunor 0.4 RC2",
+          "Windows document parsing recovers when the worker startup file is briefly unavailable. Setup also waits briefly for temporary file locks during repair or uninstall.",
+          "docs/RELEASE_NOTES.md"
+        ],
         [
           "Kezunor 0.4 RC1",
           "This preview continues FileLocator under the Kezunor name and preserves the legacy commands and Windows upgrade path. It ships native Windows, Linux and Apple silicon packages and an optional update checker.",
@@ -301,9 +305,8 @@
       "verified": "Version vérifiée",
       "provenance": "Provenance et SBOM",
       "notes": "Notes de version officielles",
-      "archive": "Archives FileLocator",
+      "archive": "Archives des versions",
       "archived_intro": "Téléchargements pour revenir à une version antérieure",
-      "history": "Historique de Kezunor",
       "recommended": "Recommandé",
       "unsigned": "Les exécutables Windows sont sans signature.",
       "native_status": "Provenance de compilation vérifiée. La signature du système n’est pas attestée ici.",
@@ -371,6 +374,11 @@
         ]
       ],
       "changelog": [
+        [
+          "Kezunor 0.4 RC2",
+          "Sous Windows, l’analyse de documents reprend lorsque le fichier de démarrage est momentanément inaccessible. Le programme d’installation attend aussi la levée des verrous temporaires lors d’une réparation ou d’une désinstallation.",
+          "docs/RELEASE_NOTES.md"
+        ],
         [
           "Kezunor 0.4 RC1",
           "Cet aperçu succède à FileLocator. Il conserve les anciennes commandes et le parcours de mise à niveau Windows. Il ajoute les notifications facultatives et propose des paquets natifs.",
@@ -554,9 +562,8 @@
       "verified": "إصدار تم التحقق منه",
       "provenance": "مصدر البناء وقوائم المكونات",
       "notes": "ملاحظات الإصدار الرسمية",
-      "archive": "أرشيف FileLocator",
+      "archive": "أرشيف الإصدارات",
       "archived_intro": "تنزيلات الإصدارات السابقة للرجوع إليها",
-      "history": "سجل إصدارات Kezunor",
       "recommended": "موصى به",
       "unsigned": "ملفات ويندوز التنفيذية غير موقّعة.",
       "native_status": "تم التحقق من مصدر البناء. لا تعرض الصفحة إثبات توقيع النظام.",
@@ -624,6 +631,11 @@
         ]
       ],
       "changelog": [
+        [
+          "Kezunor 0.4 RC2",
+          "يتابع تحليل المستندات في ويندوز عمله عندما يتعذر الوصول مؤقتًا إلى ملف بدء التشغيل. وينتظر برنامج التثبيت قليلًا عند قفل الملفات مؤقتًا أثناء الإصلاح أو إلغاء التثبيت.",
+          "docs/RELEASE_NOTES.md"
+        ],
         [
           "Kezunor 0.4 RC1",
           "يواصل هذا الإصدار مشروع FileLocator باسم Kezunor، ويحافظ على الأوامر السابقة ومسار الترقية في ويندوز ويضيف إشعارات تحديث اختيارية.",

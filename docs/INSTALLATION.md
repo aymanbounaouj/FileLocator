@@ -1,8 +1,8 @@
 # Installation
 
-## Kezunor 0.4 Release Candidate 1
+## Kezunor 0.4 Release Candidate 2
 
-Download a package from the [official prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) and [verify its checksum and provenance](RELEASE_VERIFICATION.md). The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned.
+Download a package from the [official prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.2) and [verify its checksum and provenance](RELEASE_VERIFICATION.md). The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned.
 
 On Windows, run setup for a per-user installation or extract the portable ZIP and open `Kezunor.exe` alongside its bundled runtime. Existing FileLocator users need a manual first upgrade. [Migration and rollback](MIGRATION.md).
 

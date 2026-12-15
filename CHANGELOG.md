@@ -1,12 +1,16 @@
 # Changelog
 
+## Kezunor 0.4 · Release Candidate 2
+
+Published GitHub prerelease `v0.4.0-rc.2` with Python version `0.4.0rc2`. Windows parser startup tolerates brief access denials, and setup waits briefly for transient file locks. See the [RC2 release notes](docs/RELEASE_NOTES.md).
+
 ## Kezunor 0.4 · Release Candidate 1
 
-In review as `v0.4.0-rc.1` with Python version `0.4.0rc1`. Includes the new product identity and opt-in update notifications. The Windows migration retains the FileLocator registry entries and preserves user files. See [candidate notes](docs/RELEASE_NOTES.md).
+Published GitHub prerelease `v0.4.0-rc.1` with Python version `0.4.0rc1`. Includes the new product identity and opt-in update notifications. The Windows migration retains the FileLocator registry entries and preserves user files. See the [RC1 release notes](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1).
 
 ## FileLocator 0.3 · Release Candidate 2
 
-Proposed prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.
+Published prerelease `v0.3.0-rc.2` with Python package version `0.3.0rc2`.
 
 - Large PDFs use the isolated PDFium text extractor. Completed pages are searched as they arrive.
 - A later parser failure or cancellation preserves confirmed matches and reports incomplete coverage. The preview shows the first confirmed match as soon as it is available.

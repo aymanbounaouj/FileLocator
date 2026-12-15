@@ -110,14 +110,12 @@ def release_card(row, text, show_assets=False):
 def release_center(releases, text, signing_url):
     stable, preview = channels(releases)
     stable_content = release_card(stable, text) if stable else f'<p>{escape(text["no_stable"])}</p>'
-    legacy = "".join(release_card(row, text, show_assets=True) for row in releases if row["legacy"])
-    current = "".join(release_card(row, text) for row in releases if not row["legacy"])
+    archive = "".join(release_card(row, text, show_assets=True) for row in releases if row not in (stable, preview))
     preview_content = release_card(preview, text) if preview else ""
     return (f'<section class="release-channels"><div><h2>{escape(text["stable"])}</h2>{stable_content}</div>'
             f'<div><h2>{escape(text["preview"])}</h2>{preview_content}</div></section>'
-            f'<section class="read-section"><h2>{escape(text["history"])}</h2>{current}</section>'
             f'<section id="archive" class="read-section"><h2>{escape(text["archive"])}</h2>'
-            f'<p>{escape(text["archived_intro"])}</p>{legacy}</section>'
+            f'<p>{escape(text["archived_intro"])}</p>{archive}</section>'
             f'<p class="related">{link(text["signing"], signing_url)}</p>')
 
 

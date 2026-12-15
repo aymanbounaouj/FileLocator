@@ -1,10 +1,26 @@
-# Kezunor 0.4 Release Candidate 1
+# Kezunor 0.4 — Release Candidate 2
 
-Git tag `v0.4.0-rc.1`. Python version `0.4.0rc1`. Release type: GitHub prerelease. FileLocator users need a manual first upgrade.
+Preview release for Windows x64, Linux x64 and macOS Apple silicon. The technical application version is 0.4.0rc2.
 
-- New Kezunor product identity with English, French and Arabic desktop, preserved FileLocator command aliases and in-place Windows upgrade compatibility.
-- Opt-in update notifications in Qt with Stable and Preview channels and explicit browser navigation.
-- Existing on-device PDF, Office, text and optional OCR search with original match locations, cancellation, preview and privacy controls.
-- Native candidates for Windows x64, Ubuntu-compatible Linux x64 and macOS ARM64. Windows setup and portable binaries are unsigned. Verify the eligible source commit, checksum manifest, notices and provenance before use.
+## Changes
 
-[Migration and rollback](MIGRATION.md) · [Current published downloads](DOWNLOAD.md) · [Release verification](RELEASE_VERIFICATION.md)
+- Text scanning uses bounded reads and preserves the expected match locations, cancellation and coverage reporting. The release candidate includes the previously verified large-PDF search and local OCR functionality.
+- Windows parser startup now tolerates a temporary access denial while receiving the worker PID. PDF parsing still starts only after Windows process limits are attached.
+- The desktop, CLI and portable distributions preserve the local-processing and opt-in cache defaults. The GitHub desktop builds retain the Qt interface and Tk compatibility fallback.
+- Windows setup briefly waits for transient file locks while retaining the requirement to close Kezunor for repair and uninstall. Release qualification covers upgrade, repair, rollback and original-document preservation.
+
+## Downloads
+
+| Platform | Package |
+| --- | --- |
+| Windows x64 | Kezunor-0.4.0rc2-windows-x86_64-setup.exe |
+| Windows x64 portable | Kezunor-0.4.0rc2-windows-x86_64.zip |
+| Linux x64 | Kezunor-0.4.0rc2-linux-x86_64.tar.gz |
+| macOS Apple silicon | Kezunor-0.4.0rc2-macos-arm64.tar.gz |
+| Python | kezunor_desktop-0.4.0rc2-py3-none-any.whl and kezunor_desktop-0.4.0rc2.tar.gz |
+
+The GitHub Windows installer and portable executable are unsigned. Verify checksums against SHA256SUMS.txt and use the GitHub build attestations to confirm provenance. Microsoft Store availability is pending. [Installation and migration](https://aymanbounaouj.github.io/Kezunor/installation/) · [Release and update center](https://aymanbounaouj.github.io/Kezunor/releases/)
+
+The existing FileLocator release assets stay in the historical archive. Use this release only when you explicitly want the Preview channel.
+
+[Downloads](DOWNLOAD.md) · [Migration and rollback](MIGRATION.md) · [Verification](RELEASE_VERIFICATION.md)
