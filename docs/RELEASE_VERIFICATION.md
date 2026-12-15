@@ -1,16 +1,20 @@
 # Verify a release or candidate
 
-## Kezunor 0.4 Release Candidate 1
+## Kezunor 0.4 Release Candidate 2
 
-The [GitHub prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) uses tag `v0.4.0-rc.1` and Python package version `0.4.0rc1`. The [exact release source](https://github.com/aymanbounaouj/Kezunor/tree/fb82b3558b99ff9b05046262b137671646411b5d) was verified on protected main. Download the package and its [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/SHA256SUMS.txt) before checking provenance.
+The [GitHub prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.2) uses tag `v0.4.0-rc.2` and Python package version `0.4.0rc2`. The [exact release source](https://github.com/aymanbounaouj/Kezunor/tree/c6859a5fc2e42343c3d8dd3ec7acd5a3aa9fa687) was verified on protected main. Download the package and its [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/SHA256SUMS.txt) before checking provenance.
 
 ```text
-gh attestation verify FILE -R aymanbounaouj/Kezunor --source-ref refs/heads/main --source-digest fb82b3558b99ff9b05046262b137671646411b5d --signer-workflow aymanbounaouj/Kezunor/.github/workflows/release-candidate.yml --signer-digest fb82b3558b99ff9b05046262b137671646411b5d --deny-self-hosted-runners
+gh attestation verify FILE -R aymanbounaouj/Kezunor --source-ref refs/heads/main --source-digest c6859a5fc2e42343c3d8dd3ec7acd5a3aa9fa687 --signer-workflow aymanbounaouj/Kezunor/.github/workflows/release-candidate.yml --signer-digest c6859a5fc2e42343c3d8dd3ec7acd5a3aa9fa687 --deny-self-hosted-runners
 ```
 
-For a native package’s CycloneDX binding, add `--predicate-type https://cyclonedx.org/bom`. SBOMs cover direct runtime components and bundled Python distributions. Native packages include their upstream license notices. [Native build and attestations](https://github.com/aymanbounaouj/Kezunor/actions/runs/49184413194)
+For a native package’s CycloneDX binding, add `--predicate-type https://cyclonedx.org/bom`. SBOMs cover direct runtime components and bundled Python distributions. Native packages include their upstream license notices. [Native build and attestations](https://github.com/aymanbounaouj/Kezunor/actions/runs/49446731754)
 
 A checksum establishes byte integrity. A GitHub attestation establishes build provenance. The Windows installer and portable executable are unsigned. [Signing policy](CODE_SIGNING.md)
+
+## Historical Kezunor verification
+
+Kezunor 0.4 RC1 was built from protected main at `fb82b3558b99ff9b05046262b137671646411b5d`. Use that SHA for the source and signer digest when verifying the RC1 files. [RC1 release](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1) · [RC1 SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/SHA256SUMS.txt)
 
 ## Historical FileLocator verification
 

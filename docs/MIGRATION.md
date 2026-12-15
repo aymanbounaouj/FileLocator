@@ -1,6 +1,6 @@
 # Move from FileLocator to Kezunor
 
-Kezunor 0.4 Release Candidate 1 uses Python version `0.4.0rc1` and candidate tag `v0.4.0-rc.1`. Published FileLocator builds require a manual first upgrade. Use the official [downloads](DOWNLOAD.md) and verify the SHA-256 manifest before running setup.
+Kezunor 0.4 Release Candidate 2 uses Python version `0.4.0rc2` and tag `v0.4.0-rc.2`. Published FileLocator builds require a manual first upgrade. Use the official [downloads](DOWNLOAD.md) and verify the SHA-256 manifest before running setup.
 
 ## Windows installation
 

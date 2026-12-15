@@ -6,7 +6,7 @@
 
 Search inside PDFs, Word documents, spreadsheets and text files on your device. See each match in its original context and jump to its page, paragraph, cell or line.
 
-[Download Kezunor 0.4 RC1 for Windows](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe) · [All downloads](docs/DOWNLOAD.md) · [Official website](https://aymanbounaouj.github.io/Kezunor/) · [Preview release notes](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.1)
+[Download Kezunor 0.4 RC2 for Windows](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64-setup.exe) · [All downloads](docs/DOWNLOAD.md) · [Official website](https://aymanbounaouj.github.io/Kezunor/) · [Preview release notes](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.2)
 
 [![Tests on protected main](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aymanbounaouj/Kezunor/actions/workflows/ci.yml) · [MIT license](LICENSE)
 
@@ -25,12 +25,12 @@ Search inside PDFs, Word documents, spreadsheets and text files on your device. 
 
 | Platform | Preview download |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-windows-x86_64.zip) |
-| Linux x64 | [Ubuntu-compatible archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-linux-x86_64.tar.gz) |
-| macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.1/Kezunor-0.4.0rc1-macos-arm64.tar.gz) |
+| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64.zip) |
+| Linux x64 | [Ubuntu-compatible archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-linux-x86_64.tar.gz) |
+| macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-macos-arm64.tar.gz) |
 | Python | [Wheel, source distribution and requirements](docs/DOWNLOAD.md) |
 
-The Windows installer is recommended. Both Windows downloads contain unsigned executables and may trigger reputation warnings. The portable ZIP runs from a separate folder. Upgrading from FileLocator requires a manual first upgrade. Kezunor 0.4 RC1 is a prerelease. A Microsoft Store package is in preparation. [Store packaging and migration](docs/MSIX.md)
+The Windows installer is recommended. Both Windows downloads contain unsigned executables and may trigger reputation warnings. The portable ZIP runs from a separate folder. Upgrading from FileLocator requires a manual first upgrade. Kezunor 0.4 RC2 is a prerelease. Microsoft Store distribution is pending. [Store packaging and migration](docs/MSIX.md)
 
 [Installation](docs/INSTALLATION.md) · [Migration and rollback](docs/MIGRATION.md) · [SHA-256 and build provenance](docs/RELEASE_VERIFICATION.md) · [Signing and Windows warnings](docs/CODE_SIGNING.md)
 

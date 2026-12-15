@@ -40,9 +40,10 @@ def state():
 
 
 def verify(state, source=SOURCE, ancestor=None):
-    rows, current, *_, paths = state
+    rows, _, *_, paths = state
+    release_sources = {row["commit"] for row in rows if not row["legacy"]}
     catalog.verify_inventory(source, rows, api=lambda route, **options: paths[route],
-                             ancestor=ancestor or (lambda release, site: (release, site) == (current["commit"], SOURCE)))
+                             ancestor=ancestor or (lambda release, site: release in release_sources and site == SOURCE))
 
 
 def test_documentation_only_website_commit_and_legacy_releases(state):
@@ -97,9 +98,18 @@ def test_preview_pages_render_current_release_and_keep_noindex(tmp_path):
     assert len(list(location.rglob("*.html"))) == 39
     home = (location / "index.html").read_text(encoding="utf-8")
     downloads = (location / "downloads" / "index.html").read_text(encoding="utf-8")
+    releases = (location / "releases" / "index.html").read_text(encoding="utf-8")
+    rows = catalog.load_inventory()
+    _, preview = catalog.channels(rows)
+    download_base = catalog.download_base(preview["tag"])
     assert "noindex" in home and "0.4" in home and 'href="downloads/index.html#windows"' in home
-    assert "Kezunor-0.4.0rc1-windows-x86_64-setup.exe" in downloads
-    assert "SHA-256" in downloads and "Kezunor-0.4.0rc1-macos-arm64.tar.gz" in downloads
+    for suffix in ("-windows-x86_64-setup.exe", "-macos-arm64.tar.gz"):
+        asset, = (asset for asset in preview["assets"] if asset["name"].endswith(suffix))
+        assert download_base + asset["name"] in downloads
+    assert "SHA-256" in downloads
+    archive = releases.split('id="archive"', 1)[1]
+    for row in rows:
+        assert (catalog.download_base(row["tag"]) in archive) is (row != preview)
     assert 'dir="rtl"' in (location / "ar" / "index.html").read_text(encoding="utf-8")
 
 

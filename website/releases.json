@@ -3,6 +3,77 @@
   "repository_id": 1493157359,
   "releases": [
     {
+      "tag": "v0.4.0-rc.2",
+      "id": 482589901,
+      "title": "Kezunor 0.4 \u2014 Release Candidate 2",
+      "commit": "c6859a5fc2e42343c3d8dd3ec7acd5a3aa9fa687",
+      "date": "2026-12-15T02:35:31Z",
+      "prerelease": true,
+      "legacy": false,
+      "assets": [
+        {
+          "id": 882891362,
+          "name": "Kezunor-0.4.0rc2-linux-x86_64.tar.gz",
+          "size": 104053812,
+          "digest": "sha256:79da9c7002fd0b5df6ce7dbb1da8ef1964c6281648da5b8bc657d2b9b602f860"
+        },
+        {
+          "id": 882891355,
+          "name": "Kezunor-0.4.0rc2-macos-arm64.tar.gz",
+          "size": 50476149,
+          "digest": "sha256:33b00f53449e152d8d6456a30e2609735742249c9fd35fc7540c2863971a3d9a"
+        },
+        {
+          "id": 882891343,
+          "name": "Kezunor-0.4.0rc2-windows-x86_64-setup.exe",
+          "size": 66158412,
+          "digest": "sha256:14df932b90d44103b12c5c843bb465c3aac04783516e07db298376baea469b74"
+        },
+        {
+          "id": 882891443,
+          "name": "Kezunor-0.4.0rc2-windows-x86_64.zip",
+          "size": 65968062,
+          "digest": "sha256:8687d701ead6de3998df5c9bcdebd2b1ac2b20ca973fb7cc232d3acaf7804484"
+        },
+        {
+          "id": 882891345,
+          "name": "kezunor_desktop-0.4.0rc2-py3-none-any.whl",
+          "size": 121123,
+          "digest": "sha256:d33644ba9a98d4ceec4b563547264abf6d4b8150e00b8692da45953d29c6bdb4"
+        },
+        {
+          "id": 882891363,
+          "name": "kezunor_desktop-0.4.0rc2.tar.gz",
+          "size": 590552,
+          "digest": "sha256:65c9b92052c968b59307b858e92a1ea945a2fa4c455272a1ed2764671d725d23"
+        },
+        {
+          "id": 882891469,
+          "name": "SBOM-Kezunor-0.4.0rc2-linux-x86_64.cdx.json",
+          "size": 8628,
+          "digest": "sha256:58a7f53fe506118166093ffb0d7fc45922a926527efaac3287a07f6aa3037a40"
+        },
+        {
+          "id": 882891532,
+          "name": "SBOM-Kezunor-0.4.0rc2-macos-arm64.cdx.json",
+          "size": 8619,
+          "digest": "sha256:11015fbea5c05c4b2620b8fbae448b45c0ebbe80568be8733f2928f1f68394da"
+        },
+        {
+          "id": 882891586,
+          "name": "SBOM-Kezunor-0.4.0rc2-windows-x86_64.cdx.json",
+          "size": 9297,
+          "digest": "sha256:8a18d511346f4c95123b06d6b610bc47c319341a1e53c83bdd395a83054dad94"
+        },
+        {
+          "id": 882891680,
+          "name": "SHA256SUMS.txt",
+          "size": 961,
+          "digest": "sha256:cb4a745701d0039bcca3bd719aa857c33bc2f544e3984a7fd3f56a91ec651985"
+        }
+      ]
+    },
+    {
       "tag": "v0.4.0-rc.1",
       "id": 480949038,
       "title": "Kezunor 0.4 \u2014 Release Candidate 1",
