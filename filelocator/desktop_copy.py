@@ -91,6 +91,21 @@ STRINGS = {
         "المحلية الاختيارية المسارات والنص المستخرج دون تشفير. تمنع الجلسة الخاصة الوصول إليها. "
         "أنت تتحكم في التقارير والملفات التي تفتحها في تطبيقات أخرى.",
     ),
+    "store_memory_cache": (
+        "Document search and OCR run locally. Extracted text can be reused in memory until you reset the session or close Kezunor. Private sessions skip this reuse.",
+        "La recherche et l’OCR sont locaux. Le texte extrait peut être réutilisé en mémoire jusqu’à la réinitialisation ou à la fermeture de Kezunor. Les sessions privées n’utilisent pas cette mémoire.",
+        "يُجرى البحث والتعرّف الضوئي محليًا. يمكن إعادة استخدام النص المستخرج في الذاكرة حتى إعادة ضبط الجلسة أو إغلاق Kezunor. لا تستخدم الجلسة الخاصة ميزة إعادة الاستخدام.",
+    ),
+    "store_cache_removed": (
+        "The previous Store extraction cache was removed.",
+        "L’ancien cache d’extraction de l’édition Store a été supprimé.",
+        "أُزيلت ذاكرة التخزين المؤقت للاستخراج من إصدار المتجر السابق.",
+    ),
+    "store_cache_cleanup_failed": (
+        "Kezunor could not remove all files from the previous Store extraction cache. They were left unopened. Close other Kezunor sessions and reopen the app to retry.",
+        "Kezunor n’a pas pu supprimer tous les fichiers de l’ancien cache d’extraction Store. Les fichiers n’ont pas été ouverts. Fermez les autres sessions Kezunor, puis relancez l’application.",
+        "تعذّرت إزالة بعض ملفات التخزين المؤقت للاستخراج من إصدار المتجر السابق. لم تُفتح الملفات. أغلق جلسات Kezunor الأخرى وأعد تشغيل التطبيق للمحاولة مجددًا.",
+    ),
     "privacy_limits": (
         "Document parsing and OCR use temporary local files. Kezunor cleans these up after normal completion "
         "or cancellation. Clearing data is logical deletion. System backups, paging, crash recovery and other "

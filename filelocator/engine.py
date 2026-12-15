@@ -21,7 +21,8 @@ from zipfile import ZipFile
 
 from .matching import matches, normalize, prepare, spans  # retain the public matching helpers
 from .ocr import Cancelled, IMAGE_TYPES, MAX_OCR_PAGES, OCR, read_text
-from .cache import ExtractionCache, fingerprint
+from .cache import ExtractionCache, SessionCache, fingerprint
+from .distribution import persistent_cache_allowed
 from .file_access import open_regular
 
 SUPPORTED = frozenset({
@@ -99,6 +100,7 @@ class SearchOptions:
     max_results: int = MAX_RESULTS
     ocr: OCR | None = None
     cache_path: Path | None = None
+    session_cache: SessionCache | None = None
 
     def __post_init__(self):
         extensions = frozenset("." + item.strip().lower().lstrip(".") for item in self.file_types)
@@ -432,19 +434,20 @@ def search(root: str | Path, query: str, mode: str = "flexible", threshold: floa
     options = options or SearchOptions(max_files=MAX_FILES, max_results=MAX_RESULTS)
     report = Report()
     files = discover(Path(root).expanduser().absolute(), report, cancelled, options)
-    cache = None
-    if options.cache_path is not None and options.ocr is None and files:
+    cache = options.session_cache if options.ocr is None else None
+    disk_cache = None
+    if persistent_cache_allowed() and options.cache_path is not None and options.ocr is None and files:
         try:
             require_local_path(options.cache_path)
-            cache = ExtractionCache(options.cache_path)
+            cache = disk_cache = ExtractionCache(options.cache_path)
         except (OSError, sqlite3.Error, ValueError) as exc:
             report.issues.append(Issue(str(root), f"Cache unavailable ({type(exc).__name__}); scanning source"))
     try:
         return _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report,
                              ocr_progress, page_progress, first_match)
     finally:
-        if cache is not None:
-            cache.close()
+        if disk_cache is not None:
+            disk_cache.close()
 
 
 def _search_files(root, files, target, mode, threshold, cancelled, progress, options, cache, report,

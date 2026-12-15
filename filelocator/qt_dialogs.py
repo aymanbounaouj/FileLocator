@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QDialog, QFileDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
 )
 
-from .cache import cache_size, clear_cache, default_cache_path
+from .cache import SessionCache, cache_size, clear_cache, default_cache_path
 from .desktop_logic import report_fields
 from .engine import export
 from .i18n import release_status
@@ -96,10 +96,10 @@ class DesktopDialogs:
             self.text("about_license", license=LICENSE),
             QT_COPYRIGHT,
             self.text("about_qt_license"),
-            self.text("about_privacy"),
+            self.text("about_privacy" if self.disk_cache_allowed else "store_memory_cache"),
         ):
             self.paragraph(layout, message)
-        if sys.platform == "win32":
+        if sys.platform == "win32" and not self.updates.managed:
             self.paragraph(layout, self.text("about_unsigned"))
         links = QGridLayout()
         for index, (key, url) in enumerate(ABOUT_LINKS.items()):
@@ -110,10 +110,17 @@ class DesktopDialogs:
         return self.show_dialog(dialog, layout)
 
     def cache_path(self):
-        return default_cache_path() if self.cache_allowed and not self.private else None
+        return default_cache_path() if self.disk_cache_allowed and self.cache_allowed and not self.private else None
+
+    def reset_session_cache(self):
+        if self.session_cache is not None:
+            self.session_cache = SessionCache()
 
     def set_cache(self, checked):
-        self.cache_allowed = checked and not self.private and not self.busy and self.confirm("cache", self.text("cache_notice"))
+        self.cache_allowed = (
+            checked and self.disk_cache_allowed and not self.private and not self.busy
+            and self.confirm("cache", self.text("cache_notice"))
+        )
         self.cache_box.setChecked(self.cache_allowed)
         if self.cache_allowed:
             self.show_state("cache_active")
@@ -124,6 +131,8 @@ class DesktopDialogs:
         self.cache_allowed = False
         self.cache_box.setChecked(False)
         self.update_controls()
+        if checked:
+            self.reset_session_cache()
         if checked and self.busy:
             self.reset()
 
@@ -144,6 +153,19 @@ class DesktopDialogs:
 
     def settings(self):
         dialog, layout = self.dialog("privacy")
+        if not self.disk_cache_allowed:
+            self.paragraph(layout, self.text("store_memory_cache"))
+            removed, failed = self.cache_cleanup
+            if removed or failed:
+                self.paragraph(layout, self.text("store_cache_cleanup_failed" if failed else "store_cache_removed"))
+            private = QCheckBox(self.text("private"), checked=self.private)
+            private.clicked.connect(self.set_private)
+            layout.addWidget(private)
+            updates = QPushButton(update_text(self.lang, "title"))
+            updates.clicked.connect(lambda: self.updates.show())
+            layout.addWidget(updates)
+            self.dialog_button(layout, "reset_session", self.reset)
+            return self.show_dialog(dialog, layout)
         for key in ("privacy_info", "privacy_limits"):
             self.paragraph(layout, self.text(key))
         badge = self.paragraph(layout, "")

@@ -1,4 +1,5 @@
-"""An opt-in, user-local cache of successful extractions."""
+"""Temporary and opt-in desktop caches of successful extractions."""
+from collections import OrderedDict
 from hashlib import sha256
 import json
 import os
@@ -8,7 +9,7 @@ import stat
 import sys
 
 from .file_access import open_regular
-from .distribution import PACKAGE_CACHE_NAMESPACE, managed_updates
+from .distribution import PACKAGE_CACHE_NAMESPACE, distribution_channel, persistent_cache_allowed
 from .identity import CACHE_NAMESPACE, LEGACY_CACHE_NAMESPACE
 from .ocr import Cancelled
 
@@ -16,13 +17,19 @@ APPLICATION_ID = 0x464C4F43
 SCHEMA_VERSION = 1
 MAX_CACHE_BYTES = 128 * 1024**2
 MAX_ENTRY_BYTES = 16 * 1024**2
+SESSION_CACHE_BYTES = 16 * 1024**2
+SESSION_CACHE_FILES = 64
+
+
+def _windows_data():
+    return Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 
 
 def cache_paths():
+    if not persistent_cache_allowed():
+        return ()
     if sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
-        if managed_updates():
-            return (base / PACKAGE_CACHE_NAMESPACE / "extractions.sqlite3",)
+        base = _windows_data()
     elif sys.platform == "darwin":
         base = Path.home() / "Library" / "Application Support"
     else:
@@ -42,7 +49,7 @@ def default_cache_path():
         except (OSError, ValueError):
             # Let the cache consumer report the inaccessible store and fall back to direct search.
             return path
-    return paths[0]
+    return paths[0] if paths else None
 
 
 def fingerprint(path, cancelled, max_bytes):
@@ -81,6 +88,8 @@ def _cache_files(path):
 
 def cache_size(path=None):
     """Measure cache storage without opening the database or creating anything."""
+    if not persistent_cache_allowed():
+        return 0
     paths = (Path(path),) if path is not None else cache_paths()
     total = 0
     for item in (item for entry in paths for item in _cache_files(entry.expanduser().absolute())):
@@ -92,8 +101,61 @@ def cache_size(path=None):
     return total
 
 
+def remove_retired_store_cache():
+    """Remove only the retired package cache and its recognized SQLite sidecars."""
+    if sys.platform != "win32" or distribution_channel() != "store":
+        return False, False
+    path = (_windows_data() / PACKAGE_CACHE_NAMESPACE / "extractions.sqlite3").absolute()
+    files = _cache_files(path)
+    removed = failed = False
+    try:
+        for item in files:
+            _guard_path(item)
+    except (OSError, ValueError):
+        return False, True
+    for item in files:
+        try:
+            item.unlink()
+            removed = True
+        except FileNotFoundError:
+            pass
+        except OSError:
+            failed = True
+    return removed, failed
+
+
+class SessionCache:
+    """Bounded, in-memory extraction data shared by sequential window searches."""
+
+    def __init__(self):
+        self._entries = OrderedDict()
+        self._size = 0
+
+    def get(self, path, signature, digest):
+        entry = self._entries.get(path)
+        if entry is None or entry[:2] != (signature, digest):
+            return None
+        self._entries.move_to_end(path)
+        return json.loads(entry[2])
+
+    def put(self, path, signature, digest, units):
+        old = self._entries.pop(path, None)
+        if old is not None:
+            self._size -= len(old[2])
+        payload = json.dumps(units, ensure_ascii=False, separators=(",", ":")).encode()
+        if len(payload) > SESSION_CACHE_BYTES:
+            return
+        while self._size + len(payload) > SESSION_CACHE_BYTES or len(self._entries) >= SESSION_CACHE_FILES:
+            _, (_, _, discarded) = self._entries.popitem(last=False)
+            self._size -= len(discarded)
+        self._entries[path] = (signature, digest, payload)
+        self._size += len(payload)
+
+
 class ExtractionCache:
     def __init__(self, path, *, create=True):
+        if not persistent_cache_allowed():
+            raise PermissionError("Persistent extraction caching is unavailable in packaged Kezunor")
         path = Path(path).expanduser().absolute()
         cache_size(path)
         new = False
@@ -171,6 +233,8 @@ class ExtractionCache:
 
 
 def clear_cache(path=None):
+    if not persistent_cache_allowed():
+        return
     paths = (Path(path),) if path is not None else cache_paths()
     for entry in paths:
         cache_size(entry)

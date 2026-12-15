@@ -181,6 +181,7 @@ def build_form(w, layout):
     w.labels.extend(((w.ocr, "ocr"), (w.cache_box, "cache")))
     w.cache_box.clicked.connect(w.set_cache)
     advanced.addWidget(w.cache_box, 4, 0)
+    w.cache_box.setVisible(w.disk_cache_allowed)
     advanced.addWidget(w.button("ocr_setup", w.ocr_setup), 4, 1)
     advanced.addWidget(w.ocr, 4, 2)
     layout.addWidget(w.advanced)

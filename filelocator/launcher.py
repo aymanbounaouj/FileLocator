@@ -7,7 +7,7 @@ from time import monotonic
 
 from .worker import WORKER_FLAG
 from .distribution import distribution_channel, managed_updates
-from .cache import cache_paths
+from .cache import cache_paths, remove_retired_store_cache
 from .store_probe import PROBE_FLAG
 
 SMOKE_FLAG = "--filelocator-desktop-smoke"
@@ -54,8 +54,10 @@ def _desktop_smoke(folder, output, *, ocr=False):
     return 0
 
 
-def _qt_smoke(folder, output, *, ocr=False):
-    from PySide6.QtCore import QTimer
+def _qt_smoke(folder, output, *, ocr=False, capture=None):
+    from PySide6.QtCore import QEvent, Qt, QTimer
+    from PySide6.QtGui import QKeyEvent
+    from PySide6.QtWidgets import QApplication
 
     from .desktop_style import THEMES
     from .qt_desktop import Desktop, create_application
@@ -76,16 +78,39 @@ def _qt_smoke(folder, output, *, ocr=False):
             return
         ranges = window.preview.extraSelections()
         highlighted = bool(ranges and window.preview.selected_source(ranges[-1].cursor) == "portable marker")
-        sample = Preview()
-        sample.colors = THEMES["light"]
-        sample.display("اكتملت المراجعة اليوم (Q4 2026).", match=(7, 15))
-        sample.document().setTextWidth(430)
-        sample.document().documentLayout().documentSize()
-        line = sample.document().firstBlock().layout().lineAt(0)
-        bidi = line.isValid() and line.cursorToX(1)[0] > line.cursorToX(8)[0] > line.cursorToX(16)[0]
+        bidi = True
+        for text in ("اكتملت المراجعة اليوم (Q4 2026).", "Q4 \u2067اكتملت المراجعة اليوم\u2069 (2026).",
+                     "Report: اكتملت المراجعة اليوم [٢٠٢٦]."):
+            sample = Preview()
+            sample.colors = THEMES["light"]
+            begin = text.index("المراجعة")
+            end = begin + len("المراجعة")
+            sample.display(text, match=(begin, end))
+            sample.document().setTextWidth(430)
+            sample.document().documentLayout().documentSize()
+            line = sample.document().firstBlock().layout().lineAt(0)
+            selections = sample.extraSelections()
+            bidi &= bool(line.isValid() and line.cursorToX(begin + 1)[0] > line.cursorToX(end - 1)[0]
+                         and selections and sample.selected_source(selections[-1].cursor) == text[begin:end])
+        window.path.setFocus()
+        focused = set()
+        if capture:
+            for _ in range(40):
+                target = QApplication.focusWidget()
+                if target is None or target in focused:
+                    break
+                focused.add(target)
+                QApplication.sendEvent(target, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Tab,
+                                                         Qt.KeyboardModifier.NoModifier))
+            window.path.setText("Demo documents")
+            if not window.grab().save(capture):
+                application.exit(1)
+                window.close()
+                return
         data = {"matches": len(window.report.hits), "methods": sorted(hit.method for hit in window.report.hits),
                 "warnings": len(window.report.issues), "highlighting": highlighted, "drag_and_drop": True,
                 "busy": window.busy, "backend": "qt", "bidi": bidi,
+                "keyboard": {window.path, window.query, window.go}.issubset(focused),
                 "pages": sorted(hit.page for hit in window.report.hits if hit.page is not None),
                 "distribution": distribution_channel(), "updates_managed": window.updates.managed,
                 "cache_namespaces": [path.parent.name for path in cache_paths()]}
@@ -111,14 +136,21 @@ def main():
 
         return read_probe(*args[1:])
     fallback = args[:1] == ["--tk"]
+    if fallback and distribution_channel() == "store":
+        return 2
     if fallback:
         args = args[1:]
     use_qt = not fallback and find_spec("PySide6") is not None
+    if use_qt and len(args) == 5 and args[:1] == [SMOKE_FLAG] and args[3] == "--capture":
+        return _qt_smoke(*args[1:3], capture=args[4])
     if args[:1] == [SMOKE_FLAG] and (len(args) == 3 or args[3:] == ["--ocr"]):
         smoke = _qt_smoke if use_qt else _desktop_smoke
         return smoke(*args[1:3], ocr=len(args) == 4)
     if use_qt:
         from .qt_desktop import main as gui
         return gui()
+    if distribution_channel() == "store":
+        remove_retired_store_cache()
+        return 2
     from .gui import main as gui
     return gui()
