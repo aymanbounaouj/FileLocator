@@ -1,0 +1,78 @@
+name: Trace Store 1.0.6.0 Windows runtime origins
+on:
+  push:
+    branches: [codex/store-1.0.6.0-runtime-review]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  trace:
+    if: github.repository_id == '1493157359'
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Compare exact MSIX DLLs with Windows, SDK and Visual Studio files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'kezunor-runtime-origin'
+          gh run download 49457753441 --repo $env:GITHUB_REPOSITORY --name kezunor-msix-review --dir $root
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $msix = (Get-ChildItem -LiteralPath $root -Filter '*.msix').FullName
+          $expected = '25cdf4e8d9824bd79403a17ab3f44da2a5ec732e28d7131caf850a58010ae5c7'
+          if ((Get-FileHash -LiteralPath $msix).Hash -ne $expected) { throw 'MSIX SHA-256 mismatch.' }
+          $pattern = '^(ucrtbase|msvcp140(?:_[12])?|vcruntime140(?:_1)?)\.dll$'
+          $package = [System.IO.Compression.ZipFile]::OpenRead($msix)
+          try {
+            $packed = foreach ($entry in $package.Entries) {
+              if ($entry.Name -notmatch $pattern) { continue }
+              $stream = $entry.Open()
+              try { $digest = (Get-FileHash -InputStream $stream).Hash.ToLowerInvariant() }
+              finally { $stream.Dispose() }
+              [ordered]@{ member = $entry.FullName.Replace('\','/'); sha256 = $digest }
+            }
+          } finally { $package.Dispose() }
+          if (@($packed).Count -ne 11) { throw 'Unexpected runtime inventory count.' }
+          function Read-Source($source, $path, [bool]$recurse = $false) {
+            if (!(Test-Path -LiteralPath $path)) { return }
+            $resolved = (Resolve-Path -LiteralPath $path).Path
+            Get-ChildItem -LiteralPath $resolved -File -Recurse:$recurse | Where-Object {
+              $_.Name -match $pattern -and $_.FullName -notmatch '(?i)debug_nonredist|\\(?:x86|arm64)\\'
+            } | ForEach-Object {
+              $rel = $_.FullName.Substring($resolved.Length).TrimStart('\').Replace('\','/')
+              [ordered]@{
+                source = $source
+                member = $rel
+                version = $_.VersionInfo.FileVersionRaw.ToString()
+                sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant()
+              }
+            }
+          }
+          $sdk = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Windows Kits/10/Redist/ucrt/DLLs/x64'
+          $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -property installationPath
+          if (!$vs -or $LASTEXITCODE) { throw 'Visual Studio toolchain was not found.' }
+          $sources = @(
+            Read-Source 'Windows System32' (Join-Path $env:SystemRoot 'System32')
+            Read-Source 'Windows SDK UCRT x64 redist' $sdk
+            Read-Source 'Visual Studio VC redist' (Join-Path $vs 'VC/Redist/MSVC') $true
+          )
+          foreach ($entry in $packed) {
+            $entry['matches'] = @($sources | Where-Object { $_.sha256 -eq $entry.sha256 })
+          }
+          [ordered]@{
+            msix_sha256 = $expected
+            runner_image = $env:ImageOS
+            runner_image_version = $env:ImageVersion
+            runner_build = [Environment]::OSVersion.Version.ToString()
+            members = $packed
+            sources = $sources
+          } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath store-runtime-origin.json -Encoding utf8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: store-1.0.6.0-runtime-origins
+          path: store-runtime-origin.json
+          if-no-files-found: error
+          retention-days: 7
