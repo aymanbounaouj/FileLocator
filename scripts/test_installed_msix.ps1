@@ -65,6 +65,29 @@ function Invoke-StateProbe($phase) {
     return $result
 }
 
+function Inspect-PackagedAccessibility {
+    $appProcess = $null
+    try {
+        $processId = [PackageActivation]::Start("$family!Kezunor", '')
+        $appProcess = Get-Process -Id $processId -ErrorAction Stop
+        $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
+        $measurement = & $powershell -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot 'inspect_store_uia.ps1') `
+            -AppProcessId $processId
+        if ($LASTEXITCODE) { throw 'UI Automation inspection did not finish.' }
+        return ($measurement | ConvertFrom-Json)
+    } catch {
+        return @{status='NOT RUN'; reason='Installed UI Automation inspection was unavailable'}
+    } finally {
+        if ($appProcess -and !$appProcess.HasExited) {
+            $appProcess.Refresh()
+            if (!$appProcess.CloseMainWindow() -or !$appProcess.WaitForExit(10000)) {
+                if (!$appProcess.HasExited) { $appProcess.Kill() }
+                $appProcess.WaitForExit(5000) | Out-Null
+            }
+        }
+    }
+}
+
 function Confirm-Coexistence($installer, $variant, $executable) {
     $installed = Join-Path $root.FullName $variant
     $instance = Start-Process -FilePath $installer -ArgumentList "/S /D=$installed" -Wait -PassThru -WindowStyle Hidden
@@ -171,6 +194,11 @@ try {
         throw ('Installed Tk verification failed: ' + ($result | ConvertTo-Json -Depth 6 -Compress))
     }
     $observed += $result
+    if ($result.desktop_quality.synthetic_preview_screenshot) {
+        Copy-Item -LiteralPath (Join-Path $root.FullName 'tk.preview.png') `
+            -Destination (Join-Path (Split-Path $Evidence) 'tk-preview.png')
+    }
+    $accessibility = Inspect-PackagedAccessibility
     try {
         $ocr = Invoke-StateProbe 'ocr'
     } catch {
@@ -199,6 +227,7 @@ try {
         baseline_version=$BaselineVersion.ToString(); upgraded_version=$Version.ToString()
         launch_checks=$observed; clean_install=$seed; retained=$retention; reinstalled=$reinstalled
         coexistence=$coexistence; external_files_preserved=$true; ocr=$ocr
+        ui_automation=$accessibility
         packaged_executable_network_check=$networkEvidence
     } | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path $Evidence
 

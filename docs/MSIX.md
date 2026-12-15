@@ -1,6 +1,6 @@
 # Microsoft Store candidate
 
-Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.4.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds. This number does not change the application release status.
+Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The Tk-only review MSIX uses package version 1.0.5.0, with the fourth field reserved for Microsoft. The Store review remains held until the installed mixed-script preview and accessibility meet the acceptance criteria.
 
 | Partner Center field | Owner-provided value |
 | --- | --- |

@@ -44,7 +44,9 @@ def _desktop_smoke(folder, output, *, ocr=False):
             except tk.TclError:
                 pass
         if data["distribution"] == "store":
-            data["desktop_quality"] = _store_tk_quality(app)
+            from .store_desktop_review import assess_tk_preview
+
+            data["desktop_quality"] = assess_tk_preview(app, snapshot=Path(output).with_suffix(".preview.png"))
         try:
             with Path(output).open("x", encoding="utf-8") as receipt:
                 json.dump(data, receipt)
@@ -54,36 +56,6 @@ def _desktop_smoke(folder, output, *, ocr=False):
     root.after(50, check)
     root.mainloop()
     return 0
-
-
-def _store_tk_quality(app):
-    """Measure the real frozen preview without changing the user's preferences."""
-    labels = []
-    for language in ("en", "fr", "ar"):
-        app.lang = language
-        app._localize()
-        labels.append(app.text("search"))
-    sample = "البحث المحلي (Q4 2026)."
-    preview = app.preview
-    preview.configure(state="normal")
-    preview.delete("1.0", "end")
-    preview.insert("1.0", sample, "rtl")
-    preview.configure(state="disabled")
-    preview.see("1.0")
-    app.root.update_idletasks()
-    indexes = (0, 2, 4, sample.index("Q"), sample.index("Q") + 1)
-    positions = [preview.bbox(f"1.{offset}") for offset in indexes]
-    x = [box[0] if box else None for box in positions]
-    rtl = None not in x and x[0] > x[1] > x[2] and x[3] < x[4]
-    core = {str(widget) for widget in (app.path_entry, app.query_entry, app.go)}
-    current = app.path_entry.tk_focusNext()
-    seen = set()
-    while current is not None and str(current) not in seen:
-        seen.add(str(current))
-        current = current.tk_focusNext()
-    return {"localized_search_labels": len(set(labels)), "arabic_preview_rtl": rtl,
-            "arabic_mixed_run_x": x, "logical_preview_preserved": preview.get("1.0", "end-1c") == sample,
-            "all_core_fields_in_focus_cycle": core <= seen}
 
 
 def _qt_smoke(folder, output, *, ocr=False):

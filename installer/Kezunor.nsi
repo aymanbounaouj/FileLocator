@@ -40,13 +40,26 @@ VIFileVersion "${NUMERIC_VERSION}"
 
 !macro RequireClosedApplication Executable
   ${If} ${FileExists} "$INSTDIR\${Executable}"
-    System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3'
-    ${If} $3 == -1
-      MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
-      SetErrorLevel 2
-      Quit
-    ${EndIf}
-    System::Call 'kernel32::CloseHandle(p r3)'
+    ; File inspection can briefly prevent an exclusive open after a process exits.
+    StrCpy $R9 20
+    ${Do}
+      System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Executable}", i 0xC0000000, i 0, p 0, i 3, i 0x80, p 0)p.r3 ?e'
+      Pop $R8
+      ${If} $3 != -1
+        System::Call 'kernel32::CloseHandle(p r3)'
+        ${ExitDo}
+      ${EndIf}
+      ; Retry only ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.
+      ${If} $R9 == 0
+      ${OrIf} $R8 < 32
+      ${OrIf} $R8 > 33
+        MessageBox MB_OK|MB_ICONSTOP "Close ${PRODUCT_NAME} and any legacy app instance and check that you have access to its installation folder, then try again." /SD IDOK
+        SetErrorLevel 2
+        Quit
+      ${EndIf}
+      IntOp $R9 $R9 - 1
+      Sleep 100
+    ${Loop}
   ${EndIf}
 !macroend
 

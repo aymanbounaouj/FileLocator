@@ -22,7 +22,7 @@ FOUNDATION = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10}"
 RESCAP = "{http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities}"
 LOGOS = {"StoreLogo": 50, "Square150x150Logo": 150, "Square44x44Logo": 44}
 BLOCK_BYTES = 65536
-LIFECYCLE_BASELINE = "1.0.3.0"
+LIFECYCLE_BASELINE = "1.0.4.0"
 BLOCK_MAP = "{http://schemas.microsoft.com/appx/2010/blockmap}"
 DOCX_TEMPLATE_SOURCE = ("_internal", "docx", "templates", "default-docx-template")
 

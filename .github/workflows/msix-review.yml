@@ -137,6 +137,7 @@ jobs:
           path: |
             release-output/msix-lifecycle.json
             release-output/wack-summary.json
+            release-output/tk-preview.png
           if-no-files-found: warn
           retention-days: 14
   certification-evidence:
@@ -185,9 +186,15 @@ jobs:
       - name: Require installed Arabic layout and keyboard quality
         shell: pwsh
         run: |
-          $result = (Get-Content evidence/msix-lifecycle.json -Raw | ConvertFrom-Json).launch_checks[0].desktop_quality
+          $receipt = Get-Content evidence/msix-lifecycle.json -Raw | ConvertFrom-Json
+          $result = $receipt.launch_checks[0].desktop_quality
           $result | ConvertTo-Json
+          $receipt.ui_automation | ConvertTo-Json
           if (!$result.arabic_preview_rtl -or !$result.logical_preview_preserved -or
+              @($result.mixed_script_cases).Count -ne 3 -or
+              @($result.mixed_script_cases | Where-Object {!$_.source_offsets -or !$_.highlight -or !$_.unchanged -or !$_.export -or !$_.copy}).Count -ne 0 -or
+              $receipt.ui_automation.status -ne 'MEASURED' -or $receipt.ui_automation.named_editable_fields -lt 2 -or
+              $receipt.ui_automation.named_search_buttons -lt 1 -or
               !$result.all_core_fields_in_focus_cycle -or $result.localized_search_labels -ne 3) {
             throw 'The Tk Store candidate did not meet multilingual and keyboard quality requirements.'
           }

@@ -142,10 +142,10 @@ def smoke(artifact, zip_path, upgrade_from=None):
                 if not executable.exists() and registry_value(KEY, "UninstallString") is None:
                     break
                 time.sleep(.1)
-            assert not (target / EXECUTABLE_NAME).exists()
-            assert not (target / LEGACY_EXECUTABLE_NAME).exists()
-            assert not executable.exists()
-            assert registry_value(KEY, "UninstallString") is None
+            remaining = [name for name in (EXECUTABLE_NAME, LEGACY_EXECUTABLE_NAME, executable.name)
+                         if (target / name).exists()]
+            registered = registry_value(KEY, "UninstallString") is not None
+            assert not remaining and not registered, f"Uninstall incomplete: files={remaining}, registered={registered}"
 
         try:
             install()
