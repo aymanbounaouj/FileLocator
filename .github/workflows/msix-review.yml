@@ -1,14 +1,14 @@
 name: Verify Store candidate
 on:
   push:
-    branches: [codex/kezunor-store-privacy]
+    branches: [codex/kezunor-store-runtime-fix]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   windows:
-    if: github.repository_id == '1493157359' && github.ref == 'refs/heads/codex/kezunor-store-privacy'
+    if: github.repository_id == '1493157359' && github.ref == 'refs/heads/codex/kezunor-store-runtime-fix'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -68,13 +68,28 @@ jobs:
           if (@($zip).Count -ne 1) { throw 'Expected one native Windows payload.' }
           New-Item -ItemType Directory -Path release-output/store | Out-Null
           $msix = "release-output/store/$($zip.BaseName).msix"
-          python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --output $msix
+          $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio/Installer/vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -property installationPath
+          if (!$vs -or $LASTEXITCODE) { throw 'Visual Studio installation unavailable.' }
+          $relative = python -c "from scripts.build_msix import CRT_REDIST_DIRECTORY; print(CRT_REDIST_DIRECTORY)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $crt = Join-Path $vs "VC/Redist/MSVC/$relative"
+          $runtimeDlls = @('msvcp140.dll','msvcp140_1.dll','msvcp140_2.dll','vcruntime140.dll','vcruntime140_1.dll')
+          foreach ($dll in $runtimeDlls) {
+            $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $crt $dll)
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+              throw "The pinned Visual Studio redistributable signature failed for $dll."
+            }
+          }
+          python scripts/build_msix.py --portable $zip.FullName --makeappx $makeappx --crt-directory $crt --output $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/build_msix.py --verify $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/release_sbom.py --commit $env:GITHUB_SHA --output-directory release-output/store --artifact $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/store_inventory.py $msix $makeappx release-output/store/STORE-COMPONENTS.json (Get-FileHash -LiteralPath $msix).Hash.ToLowerInvariant()
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "from pathlib import Path; import sys; from zipfile import ZipFile; with_archive=ZipFile(sys.argv[1]); Path('release-output/store/STORE-RUNTIME-REDIST.json').write_bytes(with_archive.read('notices/STORE-RUNTIME-REDIST.json'))" $msix
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $files = Get-ChildItem release-output/store -File
           python scripts/checksums.py --output release-output/store/SHA256SUMS.txt $files.FullName

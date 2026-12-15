@@ -2,6 +2,7 @@
 import argparse
 import base64
 from hashlib import sha256
+import json
 import os
 from pathlib import Path, PurePosixPath
 import shutil
@@ -25,6 +26,16 @@ BLOCK_BYTES = 65536
 LIFECYCLE_BASELINE = "1.0.2.0"
 BLOCK_MAP = "{http://schemas.microsoft.com/appx/2010/blockmap}"
 DOCX_TEMPLATE_SOURCE = ("_internal", "docx", "templates", "default-docx-template")
+CRT_REDIST_DIRECTORY = "14.52.37025/x64/Microsoft.VC145.CRT"
+CRT_FILE_VERSION = "14.52.37029.0"
+CRT_SHA256 = {
+    "msvcp140.dll": "59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685",
+    "msvcp140_1.dll": "1c6522f4d005539109aa040f063659704bfda94a224142f50942573cfbcf7ec9",
+    "msvcp140_2.dll": "56318c983acc3914f8523be61f6b1f1c91e6c1ae4b6c531169882aa59baaec6b",
+    "vcruntime140.dll": "eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0",
+    "vcruntime140_1.dll": "a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63",
+}
+CRT_NOTICE = "notices/STORE-RUNTIME-REDIST.json"
 
 
 def package_family():
@@ -51,6 +62,31 @@ def validate_manifest(raw, version=STORE_VERSION):
     capabilities = [(item.tag, item.get("Name")) for item in document.find(FOUNDATION + "Capabilities")]
     if capabilities != [(RESCAP + "Capability", "runFullTrust")]:
         raise ValueError("Expected only the full-trust desktop capability")
+
+
+def audited_runtime(files):
+    members = {}
+    for name, digest in files.items():
+        path = PurePosixPath(name)
+        dll = path.name.casefold()
+        if path.parts[0] != "_internal":
+            continue
+        if dll == "ucrtbase.dll":
+            raise ValueError("The Store package must use the Windows system UCRT")
+        if dll.startswith(("msvcp140", "vcruntime140", "concrt140")) and dll.endswith(".dll"):
+            if CRT_SHA256.get(dll) != digest:
+                raise ValueError(f"Unexpected Store runtime DLL: {name}")
+            members[name] = digest
+    if {PurePosixPath(name).name.casefold() for name in members} != set(CRT_SHA256):
+        raise ValueError("The Store runtime inventory is incomplete")
+    return {
+        "product": "Microsoft Visual C++ 2026 x64 Redistributable",
+        "redist_directory": f"VC/Redist/MSVC/{CRT_REDIST_DIRECTORY}",
+        "version": CRT_FILE_VERSION,
+        "license_reference": "https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution",
+        "ucrt": "Supplied by Windows",
+        "members": dict(sorted(members.items())),
+    }
 
 
 def verify_msix(package, expected=None, version=STORE_VERSION):
@@ -85,10 +121,22 @@ def verify_msix(package, expected=None, version=STORE_VERSION):
                     "_internal/docx/templates/default.docx", *(f"Assets/{key}.png" for key in LOGOS)}
         if not required.issubset(files):
             raise ValueError("Missing executable, artwork or licenses")
+        if version == STORE_VERSION:
+            recorded = json.loads(archive.read(names[CRT_NOTICE]))
+            if recorded != audited_runtime(files):
+                raise ValueError("The packaged runtime evidence does not match the MSIX")
         return len(files)
 
 
-def stage_portable(source, folder):
+def stage_portable(source, folder, *, redist=None):
+    runtime = {}
+    seen_runtime = {}
+    if redist is not None:
+        for name, expected in CRT_SHA256.items():
+            data = (redist / name).read_bytes()
+            if sha256(data).hexdigest() != expected:
+                raise ValueError(f"The Visual Studio CRT source differs from the reviewed bytes: {name}")
+            runtime[name] = data
     with ZipFile(source) as archive:
         seen = set()
         for entry in archive.infolist():
@@ -106,13 +154,27 @@ def stage_portable(source, folder):
                 continue
             if name != EXECUTABLE_NAME and path.parts[0] not in {"_internal", "notices"}:
                 raise ValueError(f"Unexpected portable payload root: {name}")
+            dll = path.name.casefold() if path.parts[0] == "_internal" else ""
+            if redist is not None and dll == "ucrtbase.dll":
+                continue
             output = folder.joinpath(*path.parts)
             output.parent.mkdir(parents=True, exist_ok=True)
+            if dll in runtime:
+                with output.open("xb") as destination:
+                    destination.write(runtime[dll])
+                seen_runtime[name] = CRT_SHA256[dll]
+                continue
+            if redist is not None and dll.startswith(("msvcp140", "vcruntime140", "concrt140")) and dll.endswith(".dll"):
+                raise ValueError(f"Unreviewed runtime DLL: {name}")
             with archive.open(entry) as source_file, output.open("xb") as destination:
                 shutil.copyfileobj(source_file, destination)
+    if redist is not None:
+        with (folder / CRT_NOTICE).open("x", encoding="utf-8") as notice:
+            json.dump(audited_runtime(seen_runtime), notice, indent=2)
+            notice.write("\n")
 
 
-def build(portable, makeappx, destination, *, lifecycle_baseline=False):
+def build(portable, makeappx, destination, *, redist, lifecycle_baseline=False):
     from PIL import Image
 
     if destination.exists():
@@ -128,7 +190,7 @@ def build(portable, makeappx, destination, *, lifecycle_baseline=False):
         validate_manifest(manifest, version)
     with TemporaryDirectory(prefix="kezunor-msix-") as staging:
         folder = Path(staging)
-        stage_portable(portable, folder)
+        stage_portable(portable, folder, redist=redist)
         (folder / "AppxManifest.xml").write_bytes(manifest)
         artwork = folder / "Assets"
         artwork.mkdir()
@@ -156,16 +218,18 @@ def main():
     parser.add_argument("--portable", type=Path)
     parser.add_argument("--makeappx", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--crt-directory", type=Path, help="Visual Studio x64 CRT directory from the official REDIST list")
     parser.add_argument("--lifecycle-baseline", action="store_true", help="Build the lower-version test fixture")
     config = parser.parse_args()
-    if config.verify and not any((config.portable, config.makeappx, config.output, config.lifecycle_baseline)):
+    if config.verify and not any((config.portable, config.makeappx, config.output, config.crt_directory,
+                                  config.lifecycle_baseline)):
         print(f"Verified {verify_msix(config.verify)} MSIX payload files and {STORE_FAMILY}")
-    elif not config.verify and all((config.portable, config.makeappx, config.output)):
+    elif not config.verify and all((config.portable, config.makeappx, config.output, config.crt_directory)):
         build(config.portable.resolve(strict=True), config.makeappx.resolve(strict=True), config.output.resolve(),
-              lifecycle_baseline=config.lifecycle_baseline)
+              redist=config.crt_directory.resolve(strict=True), lifecycle_baseline=config.lifecycle_baseline)
         print(f"Built and verified {config.output.name}")
     else:
-        parser.error("Use --verify PACKAGE or provide --portable, --makeappx and --output")
+        parser.error("Use --verify PACKAGE or provide --portable, --makeappx, --crt-directory and --output")
 
 
 if __name__ == "__main__":

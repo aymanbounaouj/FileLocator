@@ -136,6 +136,19 @@ def inventory(commit, artifacts=()):
         dependencies["pyside6-essentials"].add("Qt")
     if "NSIS (setup stub)" in native:
         dependencies[root].add("NSIS (setup stub)")
+    if any(path.suffix == ".msix" for path in artifacts):
+        from build_msix import CRT_FILE_VERSION, CRT_REDIST_DIRECTORY
+
+        name = "Microsoft Visual C++ Runtime"
+        native[name] = named_component(name, CRT_FILE_VERSION)
+        native[name]["externalReferences"] = [{
+            "type": "license", "url": "https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution",
+        }]
+        native[name]["properties"] = [{"name": "filelocator:redist-directory", "value": CRT_REDIST_DIRECTORY}]
+        references[name] = native[name]["bom-ref"]
+        dependencies["CPython"] = {name}
+        if "Qt" in native:
+            dependencies.setdefault("Qt", set()).add(name)
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": serial.urn, "version": 1,
         "metadata": {"component": application, "properties": [

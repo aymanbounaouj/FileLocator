@@ -1,6 +1,6 @@
 # Microsoft Store candidate
 
-Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.6.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds.
+Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.7.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds.
 
 | Partner Center field | Owner-provided value |
 | --- | --- |
@@ -14,6 +14,8 @@ Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MS
 ## Build and review
 
 Use Windows SDK MakeAppx with the frozen Windows portable artifact from the same clean commit. The manifest targets Windows 10 version 2004 and later desktop systems on x64. The package includes its Python, Qt and Tk runtime and third-party notices. The Store build retains the compiled python-docx templates and omits an expanded authoring tree that uses OPC names reserved by MakeAppx. It declares runFullTrust for the existing Win32 desktop process, user-selected local paths, and contained parser subprocesses. It does not request broadFileSystemAccess or add a background update service.
+
+The Store build stages the Microsoft Visual C++ DLLs from the pinned Visual Studio x64 REDIST directory. Each source DLL must match the recorded SHA-256 and pass Microsoft Authenticode verification in CI. The MSIX uses the Windows system UCRT. The packaged and external STORE-RUNTIME-REDIST.json record every runtime path, digest, version and vendor source. Confirm the publisher's authorization under the applicable Microsoft Distributable Code terms before submission. [Microsoft REDIST list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution) · [Windows system UCRT](https://learn.microsoft.com/en-us/cpp/windows/universal-crt-deployment)
 
 The review workflow verifies the manifest, allowed payload, block hashes, licenses and SHA-256 manifest. It can create a signed test copy in an isolated Windows runner. The review artifact stays unsigned until Microsoft applies Store signing. The separation lets the same application release ship independently through the existing unsigned GitHub installer and portable ZIP.
 
