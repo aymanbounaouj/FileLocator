@@ -103,14 +103,36 @@ def test_preview_pages_render_current_release_and_keep_noindex(tmp_path):
     _, preview = catalog.channels(rows)
     download_base = catalog.download_base(preview["tag"])
     assert "noindex" in home and "0.4" in home and 'href="downloads/index.html#windows"' in home
-    for suffix in ("-windows-x86_64-setup.exe", "-macos-arm64.tar.gz"):
-        asset, = (asset for asset in preview["assets"] if asset["name"].endswith(suffix))
-        assert download_base + asset["name"] in downloads
+    for name in catalog.required_assets(preview["tag"]):
+        assert download_base + name in downloads
     assert "SHA-256" in downloads
     archive = releases.split('id="archive"', 1)[1]
     for row in rows:
         assert (catalog.download_base(row["tag"]) in archive) is (row != preview)
     assert 'dir="rtl"' in (location / "ar" / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("locale", "alt", "recommended"), [
+    ("en", "Get Kezunor from the Microsoft Store", "Microsoft Store (recommended)"),
+    ("fr", "Obtenir Kezunor sur le Microsoft Store", "Microsoft Store (recommandé)"),
+    ("ar", "احصل على Kezunor من متجر Microsoft", "متجر Microsoft (الخيار الموصى به)"),
+])
+def test_store_badges_recommend_the_store_and_render_offline(tmp_path, locale, alt, recommended):
+    location = tmp_path / "portal"
+    subprocess.run([sys.executable, "website/build.py", str(location)], cwd=ROOT, check=True)
+    localized = location if locale == "en" else location / locale
+    image = f"microsoft-store-{locale}.svg"
+    assert (location / image).read_bytes() == (ROOT / "website" / image).read_bytes()
+    href = '<a class="store-badge" href="https://apps.microsoft.com/detail/9NXFVBZXWBR2">'
+    home, downloads = localized / "index.html", localized / "downloads" / "index.html"
+    for page in (home, downloads):
+        markup = page.read_text(encoding="utf-8")
+        relative_image = "../" * len(page.parent.relative_to(location).parts) + image
+        assert f'{href}<img src="{relative_image}" width="161" height="44" alt="{alt}"></a>' in markup
+        assert recommended in markup
+        assert "get.microsoft.com" not in markup
+    windows = downloads.read_text(encoding="utf-8").split('id="windows"', 1)[1].split("</section>", 1)[0]
+    assert windows.index(href) < windows.index("-windows-x86_64-setup.exe")
 
 
 @pytest.mark.parametrize(("locale", "label"), [("fr", "Politique de signature du code"), ("ar", "سياسة توقيع البرمجيات")])

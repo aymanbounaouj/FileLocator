@@ -1,6 +1,6 @@
-# Microsoft Store candidate
+# Microsoft Store distribution
 
-Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The review MSIX uses package version 1.0.7.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds.
+Install the free Windows x64 edition from the [official Microsoft Store listing](https://apps.microsoft.com/detail/9NXFVBZXWBR2). Kezunor 0.4 Release Candidate 2 uses application version 0.4.0rc2. The MSIX submitted for review used package version 1.0.7.0, with the fourth field reserved for Microsoft. Advance the Store package version independently for future accepted builds.
 
 | Partner Center field | Owner-provided value |
 | --- | --- |
@@ -33,7 +33,7 @@ Windows protects the integrity of the installed package. The [Store publisher te
 
 ## Publication
 
-The Store entry remains pending. On **Product identity** in Partner Center, compare the manifest name and publisher. Upload the exact approved unsigned MSIX under **Packages**. Add the Store privacy policy URL, reviewed listing and licensing materials, and certification notes on runFullTrust, offline processing and optional OCR. Under **Submission options → Publishing hold options**, choose **Don't publish this submission until I select Publish now** and confirm it in the submission summary. Begin with an eligible private audience if applicable. Require installed compatibility, exact owner approval and Microsoft certification before publishing. Store signing covers the Store-delivered app. [Microsoft publishing hold](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options)
+For future updates, compare the manifest name and publisher under **Product identity** in Partner Center. Upload the exact approved unsigned MSIX under **Packages**. Add the Store privacy policy URL, reviewed listing and licensing materials, and certification notes on runFullTrust, offline processing and optional OCR. Under **Submission options → Publishing hold options**, choose **Don't publish this submission until I select Publish now** and confirm it in the submission summary. Begin with an eligible private audience if applicable. Require installed compatibility, exact owner approval and Microsoft certification before publishing. Store signing covers the Store-delivered app. [Microsoft publishing hold](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/manage-submission-options)
 
 [Microsoft package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-package-requirements) · [Store readiness](https://learn.microsoft.com/en-us/windows/apps/publish/store-readiness-checklist) · [Packaged desktop behavior](https://learn.microsoft.com/en-us/windows/uwp/porting/desktop-to-uwp-behind-the-scenes) · [Existing installation and rollback](INSTALLATION.md)
 

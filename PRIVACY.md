@@ -13,7 +13,7 @@ Avoid attaching private documents, search reports, paths, or unredacted screensh
 
 ## Software update checks
 
-Local search, preview and OCR work offline. In the installer and portable editions, the Qt desktop contacts GitHub when you select **Check for updates** or explicitly enable automatic checks in **Settings → Updates**. Automatic checks are off by default and pause during private sessions. A manual check in a private session leaves the saved last-check time intact. The Microsoft Store candidate relies on the Store for updates and makes no GitHub update requests.
+Local search, preview and OCR work offline. In the installer and portable editions, the Qt desktop contacts GitHub when you select **Check for updates** or explicitly enable automatic checks in **Settings → Updates**. Automatic checks are off by default and pause during private sessions. A manual check in a private session leaves the saved last-check time intact. Microsoft Store manages updates for the Store edition. Its GitHub update checker is disabled.
 
 GitHub receives ordinary connection data such as your IP address, request time, a generic update-check label and the requested public repository routes. Requests carry no login, search query, file name, local path, document content, cache data, installed version, platform or machine identifier. Channel, opt-in, timing, snooze and skip preferences stay on this device. The dialog opens GitHub in your default browser only when you choose to open the release. The browser applies its own connection and cookie settings. [Update design and trust boundaries](docs/UPDATE_SYSTEM.md)
 

@@ -1,5 +1,11 @@
 # Software updates
 
+## Microsoft Store edition
+
+Microsoft Store manages updates for the [Store edition](https://apps.microsoft.com/detail/9NXFVBZXWBR2). Check for updates in the Microsoft Store Library, or let the Store update the app according to your Windows settings. GitHub Stable and Preview checks apply to standalone editions. The Store listing currently offers Kezunor 0.4 RC2.
+
+## Standalone editions
+
 The Qt desktop checks for compatible releases while document search stays local. **Help → Check for updates** starts a manual check. **Settings → Updates** shows the installed version, release channel, the last successful check and the automatic check preference.
 
 Stable shows newer final releases. Preview also considers newer alpha, beta and release candidates. For a matching release, open its official GitHub page to choose the listed package. Windows lists the installer first and the portable ZIP as an alternative when both are published. Search and app startup remain available without an internet connection. The Tk desktop offers a manual browser link from Help.

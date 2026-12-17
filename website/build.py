@@ -15,10 +15,12 @@ LANGUAGES = {"en": "English", "fr": "Français", "ar": "العربية"}
 PAGES = ("home", "features", "downloads", "releases", "changelog", "updates", "documentation",
          "installation", "security", "privacy", "troubleshooting", "support", "about")
 PRIMARY = ("features", "downloads", "releases", "documentation", "security")
+STORE_URL = "https://apps.microsoft.com/detail/9NXFVBZXWBR2"
 MEDIA = {"site.css": SITE / "site.css", "theme.js": SITE / "theme.js",
          "desktop.png": ROOT / "docs/images/kezunor-search.png",
          "desktop-ar.png": ROOT / "docs/images/kezunor-arabic.png",
-         "mark.png": ROOT / "filelocator/icon.png"}
+         "mark.png": ROOT / "filelocator/icon.png",
+         **{f"microsoft-store-{locale}.svg": SITE / f"microsoft-store-{locale}.svg" for locale in LANGUAGES}}
 
 
 def route(locale, page):
@@ -28,6 +30,13 @@ def route(locale, page):
 
 def link(label, target, classes=""):
     return f'<a class="{escape(classes)}" href="{escape(target, quote=True)}">{escape(label)}</a>'
+
+
+def store_badge(locale, text, relative_asset):
+    image = relative_asset(f"microsoft-store-{locale}.svg")
+    alt = escape(text["store_alt"], quote=True)
+    return (f'<a class="store-badge" href="{STORE_URL}">'
+            f'<img src="{image}" width="161" height="44" alt="{alt}"></a>')
 
 
 def release_status(row, text):
@@ -61,7 +70,7 @@ def asset_line(asset, row, text, label, signature):
     )
 
 
-def primary_downloads(row, text, signing_url):
+def primary_downloads(row, text, signing_url, badge):
     packages = (
         ("windows", (("-setup.exe", "installer"), ("-windows-x86_64.zip", "portable"))),
         ("macos", (("-macos-arm64.tar.gz", "desktop"),)),
@@ -72,6 +81,11 @@ def primary_downloads(row, text, signing_url):
     parts = [f'<nav class="jump" aria-label="{escape(text["platform_filter"])}">{nav}</nav>']
     for platform, choices in packages:
         lines = []
+        if platform == "windows":
+            lines.append(
+                f'<li class="asset"><div class="asset-main"><div><strong>{escape(text["store_recommended"])}</strong>'
+                f'<small>{escape(text["store_details"])}</small></div>{badge}</div></li>'
+            )
         for suffix, label in choices:
             asset, = (item for item in row["assets"] if item["name"].endswith(suffix))
             signature = text[{"windows": "unsigned", "python": "python_status"}.get(platform, "native_status")]
@@ -134,14 +148,16 @@ def page_content(page, locale, locale_data, releases, to, relative_asset, guide_
             f'<section class="hero wrap"><div class="hero-copy"><p class="eyebrow">{escape(text["tagline"])}</p>'
             f'<h1>{escape(lead[0])}<em>{escape(lead[1])}</em></h1>'
             f'<p class="intro">{escape(locale_data["intro"][page])}</p><div class="actions">'
-            f'{link(text["get"], to("downloads"), "button primary")}{link(text["explore"], to("features"), "quiet")}</div>'
+            f'{link(text["get"], to("downloads"), "button primary")}{store_badge(locale, text, relative_asset)}'
+            f'{link(text["explore"], to("features"), "quiet")}</div>'
             f'<a class="release-note" href="{to("releases")}"><span aria-hidden="true"></span>{escape(release_status(current,text))}'
             f' <bdi>{tag}</bdi></a></div>'
             f'<figure class="desktop"><img src="{relative_asset(screen)}" alt="{escape(text["image_alt"], quote=True)}">'
             f'<figcaption>{escape(text["image_alt"])}</figcaption></figure></section>'
         )
         home_rows = "".join(
-            f'<li><span><strong>{escape(text[platform])}</strong><small>{escape(text[platform+"_req"])}</small></span>'
+            f'<li><span><strong>{escape(text[platform])}</strong>'
+            f'<small>{escape(text["store_recommended"] if platform == "windows" else text[platform+"_req"])}</small></span>'
             f'{link(text["download"] + " · " + text[platform],to("downloads")+"#"+platform,"quiet")}</li>'
             for platform in ("windows","macos","linux")
         )
@@ -152,8 +168,9 @@ def page_content(page, locale, locale_data, releases, to, relative_asset, guide_
 
     lead = f'<header class="page-title"><h1>{escape(locale_data["lead"][page])}</h1><p>{escape(locale_data["intro"][page])}</p></header>'
     if page == "downloads":
-        hint = f'<p class="chosen-release"><strong>{escape(release_status(current,text))}</strong> <bdi>{tag}</bdi> · <bdi>{escape(current["date"][:10])}</bdi></p>'
-        body = hint + primary_downloads(current, text, signing_url)
+        hint = (f'<p class="chosen-release"><bdi>GitHub</bdi> · <strong>{escape(release_status(current,text))}</strong>'
+                f' <bdi>{tag}</bdi> · <bdi>{escape(current["date"][:10])}</bdi></p>')
+        body = hint + primary_downloads(current, text, signing_url, store_badge(locale, text, relative_asset))
     elif page == "releases":
         body = release_center(releases, text, signing_url)
     else:

@@ -2,15 +2,17 @@
 
 ## Kezunor 0.4 Release Candidate 2
 
-Download a package from the [official prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.2) and [verify its checksum and provenance](RELEASE_VERIFICATION.md). The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned.
+### Microsoft Store (recommended for Windows)
+
+On Windows 10 or 11 x64, open the [free Microsoft Store listing](https://apps.microsoft.com/detail/9NXFVBZXWBR2), confirm the publisher is Ayman Bounaouj and select **Get** or **Install**. Microsoft Store manages installation and updates. See the [Store compatibility and migration guide](MSIX.md) for package data and rollback.
+
+### Standalone downloads
+
+Download a package from the [official GitHub prerelease](https://github.com/aymanbounaouj/Kezunor/releases/tag/v0.4.0-rc.2) and [verify its checksum and provenance](RELEASE_VERIFICATION.md). The standalone Windows installer and portable executable are unsigned.
 
 On Windows, run setup for a per-user installation or extract the portable ZIP and open `Kezunor.exe` alongside its bundled runtime. Existing FileLocator users need a manual first upgrade. [Migration and rollback](MIGRATION.md).
 
 On Ubuntu-compatible Linux x64, extract the archive and start `Kezunor/Kezunor`. On Apple silicon, extract the archive and open `Kezunor.app`. See the [Qt runtime prerequisites](QT_DISTRIBUTION.md#linux-native-prerequisites) and [optional OCR setup](OCR.md).
-
-## Microsoft Store candidate
-
-The x64 MSIX candidate is in review. See the [Store compatibility and migration guide](MSIX.md) for package data, updates and rollback. The GitHub installer and portable ZIP are the current Windows downloads.
 
 ## Historical installation for FileLocator RC2
 

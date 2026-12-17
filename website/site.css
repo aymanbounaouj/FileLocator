@@ -76,7 +76,9 @@ a:hover { text-decoration-thickness: .13em; }
 .hero h1 em { display: block; color: var(--accent); font-style: normal; }
 :lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { letter-spacing: 0; line-height: 1.35; }
 .intro, .page-title p { font-size: clamp(1.08rem, 1.8vw, 1.28rem); color: var(--muted); margin-block-start: 1.1rem; max-inline-size: 51ch; }
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.1rem; margin-block: 1.55rem .95rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.1rem; margin-block: 1.55rem .95rem; }
+.store-badge { display: inline-block; border-radius: var(--radius-control); }
+.store-badge img { display: block; }
 .button, .quiet { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 675; }
 .button { padding: .55rem 1.05rem; border-radius: var(--radius-control); text-decoration: none; line-height: 1.35; }
 .button.primary { background: var(--accent-fill); color: var(--on-accent); }
