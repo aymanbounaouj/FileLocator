@@ -1,12 +1,14 @@
 # Security and privacy
 
-Kezunor searches the file or directory you select. Text, document paths, matches, and previews are processed locally. The app has no account, telemetry or cloud OCR. The Qt update checker requests public release metadata on demand or with automatic-check consent. Installing dependencies and running the dependency audit use network services.
+Kezunor searches the file or directory you select. Text, document paths, matches, and previews are processed locally. The app has no account, telemetry or cloud OCR. The standalone Qt update checker requests public release metadata on demand or with automatic-check consent. The Microsoft Store edition uses Store-managed updates. Installing dependencies and running the dependency audit use network services.
+
+Install the Windows Store edition from the [official listing](https://apps.microsoft.com/detail/9NXFVBZXWBR2). Microsoft signs the package it delivers. For standalone GitHub downloads, use the [release checksums and attestations](docs/RELEASE_VERIFICATION.md) and review the [code signing policy](docs/CODE_SIGNING.md).
 
 ## Local content and reports
 
 The default search reads source files and keeps results in memory. Exports create a new file at the chosen location. Desktop exports offer filename-only paths and a choice of text fields. Store reports in a private directory. See [Privacy](PRIVACY.md) for private sessions, cache behavior, and operating-system limitations.
 
-The local cache is disabled by default. Enabling it stores extracted text and absolute paths in the current user's application data directory, without application-level encryption. The UI asks for consent each session. The CLI requires the explicit flag. Clear the cache before sharing an account or device. Clearing removes the entries and invalidates active writers. Operating-system snapshots, backups, and prior exports can retain copies.
+The Store edition keeps its extraction cache in session memory. The standalone persistent cache is disabled by default. Enabling it stores extracted text and absolute paths in the current user's application data directory, without application-level encryption. The UI asks for consent each session. The CLI requires the explicit flag. Clear the cache before sharing an account or device. Clearing removes the entries and invalidates active writers. Operating-system snapshots, backups, and prior exports can retain copies.
 
 ## Document parsing
 

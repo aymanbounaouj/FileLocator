@@ -6,11 +6,11 @@ This prerelease uses Python version `0.4.0rc2`. [Kezunor 0.4 RC2](https://github
 
 | Platform | Download |
 | --- | --- |
-| Windows x64 | [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64.zip) |
+| Windows x64 | [Microsoft Store (recommended)](https://apps.microsoft.com/detail/9NXFVBZXWBR2) · [Installer](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64-setup.exe) · [Portable ZIP](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-windows-x86_64.zip) |
 | Linux x64 | [Ubuntu-compatible archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-linux-x86_64.tar.gz) |
 | macOS Apple silicon | [ARM64 archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/Kezunor-0.4.0rc2-macos-arm64.tar.gz) |
 
-The x64 installer is recommended for Windows. The portable ZIP runs from a separate folder. Both Windows executables are unsigned. [Installation](INSTALLATION.md) · [Migration and rollback](MIGRATION.md).
+Microsoft Store offers Kezunor for free and manages installation and updates on supported Windows x64 systems. The standalone installer and portable ZIP remain available through GitHub. Both standalone Windows executables are unsigned. [Installation](INSTALLATION.md) · [Migration and rollback](MIGRATION.md)
 
 - Python distribution. [Wheel](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/kezunor_desktop-0.4.0rc2-py3-none-any.whl) · [Source archive](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/kezunor_desktop-0.4.0rc2.tar.gz).
 - Verification. [SHA-256 manifest](https://github.com/aymanbounaouj/Kezunor/releases/download/v0.4.0-rc.2/SHA256SUMS.txt) · [Build provenance guide](RELEASE_VERIFICATION.md).

@@ -1,6 +1,6 @@
 # Code signing policy
 
-Kezunor 0.4 Release Candidate 1 has unsigned Windows installer and portable executables. The released files can be verified using the official GitHub checksums and provenance. The project currently has no trusted signing publisher. [Download and verification instructions](RELEASE_VERIFICATION.md)
+The standalone GitHub Windows installer and portable executables for Kezunor 0.4 RC1 and RC2 are unsigned. Use the official GitHub checksums and provenance to verify these files. Microsoft signs the package delivered through the Store. [Download and verification instructions](RELEASE_VERIFICATION.md)
 
 ## Windows messages
 
@@ -17,7 +17,7 @@ Do not turn off Windows security controls. The release verification establishes 
 
 ## Microsoft Store and direct downloads
 
-The Store review path uses MSIX. Microsoft signs approved Store packages through its distribution process. The Windows installer and portable launcher distributed separately through GitHub have their own Authenticode status. [MSIX candidate](MSIX.md)
+The published Microsoft Store edition uses MSIX. Microsoft signs the Store-delivered package and manages updates. The standalone GitHub installer and portable launcher have their own Authenticode status. [Official Store listing](https://apps.microsoft.com/detail/9NXFVBZXWBR2) · [MSIX distribution](MSIX.md)
 
 ## Future trusted signing
 
@@ -29,4 +29,4 @@ The Store review path uses MSIX. Microsoft signs approved Store packages through
 
 SignPath Foundation offers free signing to projects it accepts. Kezunor has a public MIT repository, published Windows packages, ongoing development, license notices, an installation and uninstall path, and a privacy policy. Eligibility still depends on provider review of bundled components, repository ownership, roles, MFA, artifact rules and its terms. A Foundation certificate would identify the Foundation as publisher. [SignPath Foundation terms](https://signpath.org/terms) · [Privacy](../PRIVACY.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
-Microsoft documents free Partner Center onboarding. Identity and account eligibility, package certification and the Store-specific release path would still need independent owner approval and testing. [Partner Center enrollment](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account?tabs=individual) · [Store certification](https://learn.microsoft.com/en-us/windows/apps/publish/faq/get-your-app-certified)
+Future Store packages also require independent testing, owner approval and Microsoft certification. [Partner Center enrollment](https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account?tabs=individual) · [Store certification](https://learn.microsoft.com/en-us/windows/apps/publish/faq/get-your-app-certified)

@@ -54,7 +54,10 @@
       "unsigned": "Windows binaries are unsigned.",
       "native_status": "Native build provenance verified. Platform signing is not asserted here.",
       "python_status": "Python source provenance verified.",
-      "windows_req": "Windows x64. Install per user or run the extracted ZIP.",
+      "windows_req": "Windows 10/11 x64.",
+      "store_recommended": "Microsoft Store (recommended)",
+      "store_details": "Free. Microsoft Store manages installation and updates.",
+      "store_alt": "Get Kezunor from the Microsoft Store",
       "linux_req": "Ubuntu-compatible x64 Linux. See the Qt runtime requirements.",
       "macos_req": "Apple silicon (ARM64).",
       "python_req": "Python 3.10 or newer. For source installs, use an isolated environment.",
@@ -86,10 +89,10 @@
     "intro": {
       "home": "Search PDFs, Word documents, spreadsheets and notes on your device.",
       "features": "Search your documents and see exactly where the text appears.",
-      "downloads": "Choose your platform and verify the package before opening it.",
+      "downloads": "Install from Microsoft Store on Windows or choose a verified standalone package.",
       "releases": "Published builds, source commits and verification records from the official repository.",
       "changelog": "Changes in the current preview and the history of earlier builds.",
-      "updates": "Choose Stable or Preview. Kezunor checks for updates only when requested or enabled.",
+      "updates": "Microsoft Store manages its own updates. Standalone editions use Stable or Preview.",
       "documentation": "Start searching, learn the formats, or check how Kezunor handles your files.",
       "installation": "Choose a native package or use Python. FileLocator users make a manual first upgrade.",
       "security": "Verify what you download and understand the protections in the application.",
@@ -130,6 +133,11 @@
       ],
       "updates": [
         [
+          "Microsoft Store updates",
+          "Open Library in the Microsoft Store to check for app updates. The Store edition uses Microsoft Store servicing.",
+          "docs/MSIX.md"
+        ],
+        [
           "Stable and Preview",
           "Stable excludes prereleases. Preview can offer the newest supported prerelease to an older installation. The app discovers the project by permanent repository ID.",
           "docs/UPDATE_SYSTEM.md"
@@ -159,7 +167,12 @@
       ],
       "installation": [
         [
-          "Windows",
+          "Microsoft Store",
+          "The free Microsoft Store edition is recommended for Windows 10/11 x64. Microsoft Store manages installation and updates.",
+          "docs/MSIX.md"
+        ],
+        [
+          "Standalone Windows downloads",
           "Close FileLocator before an in-place upgrade. Run the x64 installer for a per-user installation and retain the registered path. For portable use, unpack the ZIP into a separate folder.",
           "docs/MIGRATION.md"
         ],
@@ -172,11 +185,6 @@
           "Migration and rollback",
           "Keep your original files and exports in place. If you need to roll back, use the verified historical package and the migration guide.",
           "docs/MIGRATION.md"
-        ],
-        [
-          "Microsoft Store candidate",
-          "The Windows x64 Store package is in preparation. Store signing applies to the Store package. The GitHub installer and portable ZIP have their own signature status.",
-          "docs/MSIX.md"
         ]
       ],
       "security": [
@@ -187,7 +195,7 @@
         ],
         [
           "Code signing policy",
-          "The current Windows installer and portable executable are unsigned. SmartScreen reputation and publisher signing are separate. Leave Windows protections enabled.",
+          "Microsoft signs the Store package for delivery. The GitHub Windows installer and portable executable are unsigned. SmartScreen reputation and code signing are separate. Leave Windows protections enabled.",
           "docs/CODE_SIGNING.md"
         ],
         [
@@ -209,7 +217,7 @@
         ],
         [
           "Updates and website",
-          "The update check contacts GitHub when requested or enabled. This static site stores only your selected theme locally. GitHub serves the site and downloads under its own privacy policy.",
+          "The Store manages updates for its edition. Standalone editions contact GitHub for updates when requested or enabled. This static site stores only your chosen theme. Microsoft and GitHub apply their own privacy policies.",
           "PRIVACY.md"
         ]
       ],
@@ -311,7 +319,10 @@
       "unsigned": "Les exécutables Windows sont sans signature.",
       "native_status": "Provenance de compilation vérifiée. La signature du système n’est pas attestée ici.",
       "python_status": "Provenance du paquet Python vérifiée.",
-      "windows_req": "Windows x64. Installez pour votre compte ou utilisez le ZIP extrait.",
+      "windows_req": "Windows 10/11 x64.",
+      "store_recommended": "Microsoft Store (recommandé)",
+      "store_details": "Gratuit. Le Microsoft Store gère l’installation et les mises à jour.",
+      "store_alt": "Obtenir Kezunor sur le Microsoft Store",
       "linux_req": "Linux x64 compatible Ubuntu. Consultez les prérequis Qt.",
       "macos_req": "Apple silicon (ARM64).",
       "python_req": "Python 3.10 ou ultérieur. Utilisez un environnement isolé pour installer les sources.",
@@ -343,10 +354,10 @@
     "intro": {
       "home": "Recherchez dans vos PDF, documents Word, feuilles de calcul et notes sur votre appareil.",
       "features": "Recherchez dans vos documents et repérez précisément le passage trouvé.",
-      "downloads": "Choisissez votre plateforme et vérifiez le paquet avant de l’ouvrir.",
+      "downloads": "Installez Kezunor depuis le Microsoft Store sous Windows ou choisissez un paquet autonome vérifié.",
       "releases": "Versions publiées, commits source et preuves de vérification issus du dépôt officiel.",
       "changelog": "Modifications de l’aperçu actuel et historique des versions antérieures.",
-      "updates": "Choisissez Stable ou Aperçu. Kezunor vérifie les mises à jour sur demande ou après activation.",
+      "updates": "Le Microsoft Store gère ses mises à jour. Les versions autonomes utilisent le canal Stable ou Aperçu.",
       "documentation": "Lancez une recherche, découvrez les formats ou consultez le traitement des fichiers.",
       "installation": "Choisissez un paquet natif ou Python. Les utilisateurs de FileLocator effectuent une première mise à niveau manuelle.",
       "security": "Vérifiez vos téléchargements et consultez les protections de l’application.",
@@ -387,6 +398,11 @@
       ],
       "updates": [
         [
+          "Mises à jour du Microsoft Store",
+          "Ouvrez la bibliothèque du Microsoft Store pour rechercher les mises à jour de l’application. Le Store gère les mises à jour de son édition.",
+          "docs/MSIX.md"
+        ],
+        [
           "Stable et Aperçu",
           "Le canal Stable exclut les préversions. Aperçu peut proposer une préversion compatible à une installation plus ancienne. Le dépôt est repéré par son identifiant permanent.",
           "docs/UPDATE_SYSTEM.md"
@@ -416,7 +432,12 @@
       ],
       "installation": [
         [
-          "Windows",
+          "Microsoft Store",
+          "L’édition gratuite du Microsoft Store est recommandée pour Windows 10/11 x64. Le Store gère l’installation et les mises à jour.",
+          "docs/MSIX.md"
+        ],
+        [
+          "Téléchargements autonomes pour Windows",
           "Fermez FileLocator avant la mise à niveau. Exécutez l’installateur x64 pour votre compte en gardant le dossier enregistré. Extrayez la version portable dans un dossier séparé.",
           "docs/MIGRATION.md"
         ],
@@ -429,11 +450,6 @@
           "Migration et retour arrière",
           "Laissez les documents et exports en place. Le guide et les archives vérifiées permettent de revenir à la version précédente.",
           "docs/MIGRATION.md"
-        ],
-        [
-          "Préversion pour le Microsoft Store",
-          "Le paquet Windows x64 pour le Microsoft Store est en préparation. La signature du Store s’applique à ce paquet. L’installateur et le ZIP portable sur GitHub ont leur propre statut de signature.",
-          "docs/MSIX.md"
         ]
       ],
       "security": [
@@ -444,7 +460,7 @@
         ],
         [
           "Signature du code",
-          "L’installateur et la version portable Windows ne sont pas signés. La réputation SmartScreen et la signature de l’éditeur sont distinctes. Gardez les protections actives.",
+          "Microsoft signe le paquet distribué par le Store. L’installateur et l’exécutable portable pour Windows sur GitHub ne sont pas signés. La réputation SmartScreen et la signature du code sont distinctes. Gardez les protections actives.",
           "docs/CODE_SIGNING.md"
         ],
         [
@@ -466,7 +482,7 @@
         ],
         [
           "Site et mises à jour",
-          "La vérification consulte GitHub sur demande ou après activation. Le site mémorise seulement le thème choisi. GitHub héberge le site et les téléchargements.",
+          "Le Store gère les mises à jour de son édition. Les versions autonomes consultent GitHub sur demande ou après activation. Ce site statique mémorise uniquement le thème choisi. Microsoft et GitHub appliquent leurs propres politiques de confidentialité.",
           "PRIVACY.md"
         ]
       ],
@@ -568,7 +584,10 @@
       "unsigned": "ملفات ويندوز التنفيذية غير موقّعة.",
       "native_status": "تم التحقق من مصدر البناء. لا تعرض الصفحة إثبات توقيع النظام.",
       "python_status": "تم التحقق من مصدر حزمة بايثون.",
-      "windows_req": "ويندوز بمعمارية x64. ثبّت لحسابك أو شغّل الحزمة بعد استخراجها.",
+      "windows_req": "ويندوز 10 أو 11 بمعمارية x64.",
+      "store_recommended": "متجر Microsoft (الخيار الموصى به)",
+      "store_details": "مجانًا. يدير متجر Microsoft التثبيت والتحديثات.",
+      "store_alt": "احصل على Kezunor من متجر Microsoft",
       "linux_req": "لينكس x64 المتوافق مع أوبونتو. راجع متطلبات Qt.",
       "macos_req": "شرائح Apple silicon بمعمارية ARM64.",
       "python_req": "بايثون 3.10 أو أحدث. استخدم بيئة معزولة لتثبيت المصدر.",
@@ -600,10 +619,10 @@
     "intro": {
       "home": "ابحث في ملفات PDF ومستندات وورد وجداول البيانات والملاحظات على جهازك.",
       "features": "ابحث في ملفاتك واعرف موضع النص المطابق بدقة.",
-      "downloads": "اختر منصتك وتحقق من الحزمة قبل فتحها.",
+      "downloads": "ثبّت Kezunor من متجر Microsoft على ويندوز أو اختر حزمة مستقلة تم التحقق منها.",
       "releases": "الإصدارات المنشورة والتزامات المصدر وأدلة التحقق من المستودع الرسمي.",
       "changelog": "تغييرات الإصدار التجريبي الحالي وسجل الإصدارات السابقة.",
-      "updates": "اختر القناة المستقرة أو التجريبية. يبدأ التحقق عند طلبه أو تفعيله.",
+      "updates": "يدير متجر Microsoft تحديثات نسخته. تستخدم النسخ المستقلة القناة المستقرة أو التجريبية.",
       "documentation": "تعرّف على البحث وصيغ الملفات وطريقة معالجة المستندات.",
       "installation": "اختر حزمة لمنصتك أو استخدم بايثون. الترقية الأولى من FileLocator يدوية.",
       "security": "تحقق من تنزيلاتك وتعرّف على وسائل الحماية داخل التطبيق.",
@@ -644,6 +663,11 @@
       ],
       "updates": [
         [
+          "تحديثات متجر Microsoft",
+          "افتح المكتبة في متجر Microsoft للتحقق من تحديثات التطبيق. يدير المتجر تحديثات نسخته.",
+          "docs/MSIX.md"
+        ],
+        [
           "القناتان المستقرة والتجريبية",
           "تستبعد القناة المستقرة الإصدارات التجريبية. تستطيع القناة التجريبية اقتراح إصدار متوافق أحدث. يعتمد الاكتشاف على معرّف المستودع الدائم.",
           "docs/UPDATE_SYSTEM.md"
@@ -673,7 +697,12 @@
       ],
       "installation": [
         [
-          "ويندوز",
+          "متجر Microsoft",
+          "نوصي بالنسخة المجانية من متجر Microsoft لويندوز 10 أو 11 بمعمارية x64. يدير المتجر التثبيت والتحديثات.",
+          "docs/MSIX.md"
+        ],
+        [
+          "تنزيلات ويندوز المستقلة",
           "أغلق FileLocator قبل ترقية التثبيت. شغّل مثبت x64 لحسابك واحتفظ بمسار التثبيت المسجّل. استخرج النسخة المحمولة في مجلد منفصل.",
           "docs/MIGRATION.md"
         ],
@@ -686,11 +715,6 @@
           "الترحيل والرجوع",
           "احتفظ بالمستندات الأصلية والتصديرات في أماكنها. استخدم الدليل والحزم السابقة الموثقة للرجوع عند الحاجة.",
           "docs/MIGRATION.md"
-        ],
-        [
-          "نسخة قيد الإعداد لمتجر Microsoft",
-          "تجري تهيئة حزمة ويندوز x64 للمتجر. يسري توقيع المتجر على حزمته. لمثبّت GitHub وملف ZIP المحمول حالة توقيع مستقلة.",
-          "docs/MSIX.md"
         ]
       ],
       "security": [
@@ -701,7 +725,7 @@
         ],
         [
           "سياسة توقيع الشفرة",
-          "المثبّت والبرنامج المحمول لويندوز غير موقّعين. تختلف سمعة SmartScreen عن توقيع الناشر. أبقِ حماية ويندوز مفعّلة.",
+          "توقّع Microsoft الحزمة التي يوزّعها متجرها. مثبّت ويندوز والبرنامج المحمول على GitHub غير موقّعين. تختلف سمعة SmartScreen عن توقيع الشفرة. أبقِ حماية ويندوز مفعّلة.",
           "docs/CODE_SIGNING.md"
         ],
         [
@@ -723,7 +747,7 @@
         ],
         [
           "الموقع والتحديثات",
-          "يتصل التطبيق بـ GitHub للتحقق عند الطلب أو التفعيل. يخزن الموقع خيار المظهر فقط لدى المتصفح. يستضيف GitHub الموقع والتنزيلات.",
+          "يدير المتجر تحديثات نسخته. تتصل النسخ المستقلة بـ GitHub للتحقق من التحديثات عند الطلب أو بعد تفعيلها. يحفظ هذا الموقع الثابت خيار المظهر فقط. تطبّق Microsoft وGitHub سياسات الخصوصية الخاصة بهما.",
           "PRIVACY.md"
         ]
       ],
